@@ -10,6 +10,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   'auth/popup-closed-by-user': 'Sign-in was cancelled',
   'auth/popup-blocked': 'The sign-in popup was blocked by the browser',
   'auth/requires-recent-login': 'Please sign in again to do this',
+  'auth/expired-action-code': 'This link has expired. Please request a new one',
+  'auth/invalid-action-code': 'This link is invalid or was already used',
   'permission-denied': 'You do not have permission to do this'
 };
 

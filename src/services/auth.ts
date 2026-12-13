@@ -3,6 +3,7 @@ import {
   GoogleAuthProvider,
   browserLocalPersistence,
   browserSessionPersistence,
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   reauthenticateWithCredential,
@@ -12,6 +13,7 @@ import {
   signInWithPopup,
   signOut as firebaseSignOut,
   updatePassword,
+  verifyPasswordResetCode,
   type User
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -54,6 +56,14 @@ export const authService = {
 
   sendPasswordReset(email: string): Promise<void> {
     return sendPasswordResetEmail(auth, email);
+  },
+
+  verifyResetCode(code: string): Promise<string> {
+    return verifyPasswordResetCode(auth, code);
+  },
+
+  confirmPasswordReset(code: string, newPassword: string): Promise<void> {
+    return confirmPasswordReset(auth, code, newPassword);
   },
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {

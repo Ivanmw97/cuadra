@@ -5,6 +5,7 @@ import Transactions from '../views/Transactions.vue';
 import Stats from '../views/Stats.vue';
 import Budgets from '../views/Budgets.vue';
 import Auth from '../views/Auth.vue';
+import ResetPassword from '../views/ResetPassword.vue';
 import { useUserStore } from '../store/user';
 
 // GitHub Pages redirect support using spa-github-pages (preserve query + hash)
@@ -20,7 +21,13 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/auth'
+      // Firebase email links land on the app root with mode/oobCode in the query
+      redirect: to => (to.query.oobCode ? { path: '/reset-password', query: to.query } : '/auth')
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: ResetPassword
     },
     {
       path: '/auth',
