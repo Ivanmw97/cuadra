@@ -67,6 +67,7 @@ import ProgressBar from '../components/ui/ProgressBar.vue';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
+import { withoutId } from '../lib/objects';
 import { useToast } from '../composables/useToast';
 import { budgetStatus } from '../lib/budgets';
 import { currentMonth } from '../lib/dates';
@@ -144,8 +145,9 @@ async function remove() {
     confirmingDelete.value = true;
     return;
   }
+  const budget = withoutId(editingBudget.value);
   if (await budgets.remove(editingBudget.value.id)) {
-    toast.success('Presupuesto borrado');
+    toast.success('Presupuesto borrado', { label: 'Deshacer', run: () => void budgets.add(budget) });
     formOpen.value = false;
   }
 }

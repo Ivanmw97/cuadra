@@ -33,7 +33,10 @@ function resetDataStores() {
   if (ids.includes('goals')) useGoalStore().$reset();
   if (ids.includes('debts')) useDebtStore().$reset();
   if (ids.includes('recurring')) useRecurringStore().$reset();
-  if (ids.includes('spaces')) useSpaceStore().$reset();
+  if (ids.includes('spaces')) {
+    useSpaceStore().stopSync();
+    useSpaceStore().$reset();
+  }
 }
 
 // Los datos de invitado nunca deben llegar a una cuenta: al cambiar de identidad se vacían la memoria y el almacenamiento local.

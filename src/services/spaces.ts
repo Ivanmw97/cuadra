@@ -1,5 +1,5 @@
 import {
-  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where
+  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, onSnapshot, query, setDoc, updateDoc, where
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { SharedExpense, Space, SpaceLook, SpaceMember } from '../types/Space';
@@ -14,6 +14,19 @@ export const spacesService = {
   async listMine(userId: string): Promise<Space[]> {
     const snap = await getDocs(query(spacesCol(), where('memberIds', 'array-contains', userId)));
     return snap.docs.map(d => toSpace(d.id, d.data()));
+  },
+
+  // Los avisos de escucha devuelven la función que los detiene.
+  watchMine(userId: string, onData: (spaces: Space[]) => void, onError: (error: Error) => void): () => void {
+    return onSnapshot(query(spacesCol(), where('memberIds', 'array-contains', userId)), snap => onData(snap.docs.map(d => toSpace(d.id, d.data()))), onError);
+  },
+
+  watchInvites(email: string, onData: (spaces: Space[]) => void, onError: (error: Error) => void): () => void {
+    return onSnapshot(query(spacesCol(), where('invitedEmails', 'array-contains', email.toLowerCase())), snap => onData(snap.docs.map(d => toSpace(d.id, d.data()))), onError);
+  },
+
+  watchExpenses(spaceId: string, onData: (expenses: SharedExpense[]) => void, onError: (error: Error) => void): () => void {
+    return onSnapshot(expensesOf(spaceId), snap => onData(snap.docs.map(d => ({ ...d.data(), id: d.id }) as SharedExpense)), onError);
   },
 
   async listInvites(email: string): Promise<Space[]> {

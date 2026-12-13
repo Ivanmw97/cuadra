@@ -6,6 +6,7 @@ export interface Toast {
   id: number;
   kind: ToastKind;
   message: string;
+  action?: { label: string; run: () => void };
 }
 
 const toasts = reactive<Toast[]>([]);
@@ -16,17 +17,17 @@ function dismiss(id: number) {
   if (index !== -1) toasts.splice(index, 1);
 }
 
-function show(message: string, kind: ToastKind = 'success') {
+function show(message: string, kind: ToastKind = 'success', action?: Toast['action']) {
   const id = nextId++;
-  toasts.push({ id, kind, message });
-  setTimeout(() => dismiss(id), kind === 'error' ? 6000 : 3500);
+  toasts.push({ id, kind, message, action });
+  setTimeout(() => dismiss(id), kind === 'error' || action ? 7000 : 3500);
 }
 
 export function useToast() {
   return {
     toasts,
     dismiss,
-    success: (message: string) => show(message, 'success'),
+    success: (message: string, action?: Toast['action']) => show(message, 'success', action),
     error: (message: string) => show(message, 'error')
   };
 }

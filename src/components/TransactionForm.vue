@@ -57,6 +57,7 @@ import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
+import { withoutId } from '../lib/objects';
 import { useToast } from '../composables/useToast';
 import { parseMoney } from '../lib/money';
 import { today } from '../lib/dates';
@@ -134,10 +135,18 @@ async function remove() {
     confirmingDelete.value = true;
     return;
   }
-  if (await transactions.remove(props.editing.id)) {
-    toast.success('Movimiento borrado');
+  const target = props.editing;
+  const removed = target.transferId ? transactions.transactions.filter(t => t.transferId === target.transferId) : [target];
+  if (await transactions.remove(target.id)) {
+    // Los movimientos enlazados a un espacio no se restauran: perderían su vínculo.
+    const restorable = !removed.some(t => t.spaceId || t.spaceExpenseId);
+    toast.success('Movimiento borrado', restorable ? { label: 'Deshacer', run: () => void restore(removed) } : undefined);
     open.value = false;
   }
+}
+
+async function restore(items: Transaction[]) {
+  for (const item of items) await transactions.add(withoutId(item));
 }
 
 async function submitTransfer(cents: number) {

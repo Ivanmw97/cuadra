@@ -77,6 +77,7 @@ import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useRecurringStore } from '../store/recurring';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
+import { withoutId } from '../lib/objects';
 import { useToast } from '../composables/useToast';
 import { iconIdFor } from '../lib/icons';
 import { shortDate, today } from '../lib/dates';
@@ -218,8 +219,9 @@ async function remove() {
     confirmingDelete.value = true;
     return;
   }
+  const rule = withoutId(editing.value);
   if (await recurring.remove(editing.value.id)) {
-    toast.success('Gasto fijo borrado');
+    toast.success('Gasto fijo borrado', { label: 'Deshacer', run: () => void recurring.add(rule) });
     formOpen.value = false;
   }
 }

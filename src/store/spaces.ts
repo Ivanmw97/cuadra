@@ -10,6 +10,12 @@ function me(): { id: string; member: SpaceMember } | null {
   return { id: user.id, member: { name: user.email.split('@')[0], email: user.email.toLowerCase() } };
 }
 
+let stopSpaces: (() => void) | null = null;
+let stopInvites: (() => void) | null = null;
+const stopExpenses = new Map<string, () => void>();
+
+const byDateDesc = (list: SharedExpense[]) => [...list].sort((a, b) => b.date.localeCompare(a.date));
+
 export const useSpaceStore = defineStore('spaces', {
   state: () => ({
     spaces: [] as Space[],
@@ -46,6 +52,41 @@ export const useSpaceStore = defineStore('spaces', {
         await Promise.all(mine.map(s => this.loadExpenses(s.id)));
       });
       this.isLoading = false;
+    },
+
+    // Escucha los cambios en directo: gastos nuevos, pagos y invitaciones llegan sin recargar.
+    startSync() {
+      this.stopSync();
+      const user = me();
+      if (!user) return;
+      const fail = (error: Error) => (this.error = error.message || 'Se perdió la conexión con los espacios');
+
+      stopSpaces = spacesService.watchMine(user.id, list => {
+        this.spaces = list;
+        const ids = new Set(list.map(s => s.id));
+        for (const [id, stop] of stopExpenses) {
+          if (ids.has(id)) continue;
+          stop();
+          stopExpenses.delete(id);
+          delete this.expenses[id];
+        }
+        for (const id of ids) {
+          if (stopExpenses.has(id)) continue;
+          stopExpenses.set(id, spacesService.watchExpenses(id, items => (this.expenses[id] = byDateDesc(items)), fail));
+        }
+      }, fail);
+
+      stopInvites = spacesService.watchInvites(user.member.email, list => {
+        this.invites = list.filter(s => !s.memberIds.includes(user.id));
+      }, fail);
+    },
+
+    stopSync() {
+      stopSpaces?.();
+      stopInvites?.();
+      stopExpenses.forEach(stop => stop());
+      stopSpaces = stopInvites = null;
+      stopExpenses.clear();
     },
 
     // Vuelve a leer los espacios y sus gastos sin vaciar la pantalla, para ver los avisos nuevos.
