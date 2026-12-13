@@ -60,33 +60,6 @@
   </AppCard>
 
   <AppCard class="flex flex-col gap-4">
-    <h2 class="font-display text-lg font-semibold">Pagos recurrentes</h2>
-    <p class="text-sm text-muted">Se añaden solos como movimientos cuando llega su fecha, la próxima vez que abras Cuadra.</p>
-    <ul v-if="recurring.rules.length" class="flex flex-col divide-y divide-line">
-      <li v-for="rule in recurring.rules" :key="rule.id" class="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-        <Repeat :size="16" class="text-muted" aria-hidden="true" />
-        <span class="min-w-32 flex-1 truncate font-medium">{{ rule.description }}</span>
-        <span class="text-muted">{{ frequencyLabel[rule.frequency] }} · próximo {{ shortDate(rule.nextDate) }}</span>
-        <span class="tabular-nums font-medium">{{ rule.type === 'income' ? '+' : '−' }}{{ formatMoney(rule.amountCents) }}</span>
-        <AppButton variant="ghost" @click="toggleRule(rule)">{{ rule.active ? 'Pausar' : 'Reanudar' }}</AppButton>
-        <button type="button" class="flex size-11 items-center justify-center rounded-lg text-muted hover:text-neg" :aria-label="`Borrar ${rule.description}`" @click="removeRule(rule)">
-          <Trash2 :size="16" aria-hidden="true" />
-        </button>
-      </li>
-    </ul>
-    <form class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" novalidate @submit.prevent="addRule">
-      <AppField v-model="ruleDescription" label="Descripción" placeholder="Ej. Alquiler" :error="ruleErrors.description" />
-      <AppField v-model="ruleAmount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="ruleErrors.amount" />
-      <AppSelect v-model="ruleType" label="Tipo" :options="[{ value: 'expense', label: 'Gasto' }, { value: 'income', label: 'Ingreso' }]" />
-      <AppSelect v-model="ruleCategory" label="Categoría" :options="ruleCategoryOptions" />
-      <AppSelect v-if="ruleType === 'expense' && cards.length" v-model="rulePayWith" label="Pagar con" :options="payOptions" />
-      <AppSelect v-model="ruleFrequency" label="Frecuencia" :options="[{ value: 'weekly', label: 'Cada semana' }, { value: 'monthly', label: 'Cada mes' }, { value: 'yearly', label: 'Cada año' }]" />
-      <AppField v-model="ruleDate" label="Primera fecha" type="date" />
-      <div class="sm:col-span-2 lg:col-span-3"><AppButton type="submit" variant="secondary" :icon="Plus">Añadir pago recurrente</AppButton></div>
-    </form>
-  </AppCard>
-
-  <AppCard class="flex flex-col gap-4">
     <h2 class="font-display text-lg font-semibold">Tus datos</h2>
     <p class="text-sm text-muted">Descarga una copia completa o restáurala en otra cuenta. Al importar se añaden los datos a los que ya tienes.</p>
     <div class="flex flex-wrap gap-2.5">
@@ -124,9 +97,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Download, Landmark, Plus, Repeat, Trash2, Upload } from '@lucide/vue';
+import { Download, Landmark, Plus, Trash2, Upload } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppModal from '../components/ui/AppModal.vue';
@@ -149,14 +122,11 @@ import { useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { buildBackup, parseBackup } from '../lib/backup';
 import { wipePersonalData } from '../lib/wipe';
-import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useAppData } from '../composables/useAppData';
-import { today, shortDate } from '../lib/dates';
+import { today } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { download } from '../lib/export';
-import { formatMoney, parseMoney } from '../lib/money';
 import type { Category } from '../types/Category';
-import type { Frequency, RecurringRule } from '../types/Recurring';
 import type { TransactionType } from '../types/Transaction';
 
 const router = useRouter();
@@ -170,8 +140,6 @@ const recurring = useRecurringStore();
 const theme = useTheme();
 const toast = useToast();
 const { profile, load, save } = useProfile();
-
-const frequencyLabel: Record<Frequency, string> = { weekly: 'Cada semana', monthly: 'Cada mes', yearly: 'Cada año' };
 
 const firstName = ref('');
 const lastName = ref('');
@@ -246,48 +214,6 @@ async function removeCategory(category: Category) {
   }
   if (await categories.remove(category.id)) toast.success('Categoría borrada');
 }
-
-const ruleDescription = ref('');
-const ruleAmount = ref('');
-const { cards, options: payOptions, cardIdOf } = usePayWith();
-const rulePayWith = ref(ACCOUNT);
-const ruleType = ref<TransactionType>('expense');
-const ruleCategory = ref('');
-const ruleFrequency = ref<Frequency>('monthly');
-const ruleDate = ref(today());
-const ruleErrors = reactive({ description: '', amount: '' });
-
-const ruleCategoryOptions = computed(() => categories.ofType(ruleType.value).map(c => ({ value: c.id, label: c.name })));
-watch([ruleCategoryOptions], () => {
-  if (!ruleCategoryOptions.value.some(o => o.value === ruleCategory.value)) ruleCategory.value = ruleCategoryOptions.value[0]?.value ?? '';
-}, { immediate: true });
-
-async function addRule() {
-  const cents = parseMoney(ruleAmount.value);
-  ruleErrors.description = ruleDescription.value.trim() ? '' : 'Añade una descripción.';
-  ruleErrors.amount = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
-  if (ruleErrors.description || ruleErrors.amount || !cents || !ruleDate.value) return;
-
-  const created = await recurring.add({
-    type: ruleType.value,
-    description: ruleDescription.value.trim(),
-    categoryId: ruleCategory.value,
-    amountCents: cents,
-    frequency: ruleFrequency.value,
-    nextDate: ruleDate.value,
-    active: true,
-    ...(ruleType.value === 'expense' ? cardIdOf(rulePayWith.value) : {})
-  });
-  if (!created) return;
-
-  toast.success('Pago recurrente añadido');
-  ruleDescription.value = ruleAmount.value = '';
-  // Si la primera fecha ya pasó, se generan ya los movimientos que tocaban.
-  await recurring.applyDue();
-}
-
-const toggleRule = (rule: RecurringRule) => recurring.update({ ...rule, active: !rule.active });
-const removeRule = (rule: RecurringRule) => recurring.remove(rule.id);
 
 const fileInput = ref<HTMLInputElement>();
 const importing = ref(false);

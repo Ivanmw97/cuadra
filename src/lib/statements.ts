@@ -111,3 +111,18 @@ export function statementsFor(debt: Debt, transactions: Transaction[], today: st
 export function unsettledSpent(debt: Debt, transactions: Transaction[], today: string): number {
   return statementsFor(debt, transactions, today).reduce((sum, s) => sum + s.spent, 0);
 }
+
+// Meses que faltan para liquidar una deuda con pago fijo y los intereses que costará; null si el pago no cubre ni los intereses.
+export function payoff(balanceCents: number, aprPercent: number, paymentCents: number): { months: number; interestCents: number } | null {
+  if (balanceCents <= 0 || paymentCents <= 0) return null;
+  let balance = balanceCents;
+  let interestCents = 0;
+  for (let months = 1; months <= 600; months++) {
+    const interest = Math.round((balance * aprPercent) / 1200);
+    interestCents += interest;
+    balance += interest - paymentCents;
+    if (balance <= 0) return { months, interestCents };
+    if (interest >= paymentCents) return null;
+  }
+  return null;
+}

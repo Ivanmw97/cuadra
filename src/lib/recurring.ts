@@ -24,3 +24,9 @@ export function dueOccurrences(rule: RecurringRule, today: string): DueResult {
   }
   return { dates, nextDate: next };
 }
+
+// Lo que cuesta al mes una regla, para poder sumar semanales, mensuales y anuales.
+export function monthlyEquivalent(rule: Pick<RecurringRule, 'amountCents' | 'frequency'>): number {
+  if (rule.frequency === 'weekly') return Math.round((rule.amountCents * 52) / 12);
+  return rule.frequency === 'yearly' ? Math.round(rule.amountCents / 12) : rule.amountCents;
+}

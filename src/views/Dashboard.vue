@@ -92,7 +92,7 @@
   <AppCard class="flex flex-col gap-3.5">
     <div class="flex items-center">
       <h2 class="flex-1 font-display text-base font-semibold">Próximos 14 días</h2>
-      <RouterLink to="/settings" class="text-[13px] font-semibold text-accent hover:underline">Gestionar recurrentes</RouterLink>
+      <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline">Gastos fijos</RouterLink>
     </div>
     <ul v-if="upcoming.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <li v-for="rule in upcoming" :key="rule.id" class="flex flex-col gap-2.5 rounded-xl bg-hover p-3.5">

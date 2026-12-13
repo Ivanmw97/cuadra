@@ -65,7 +65,10 @@
         </div>
         <p v-if="!upcoming(debt).length" class="text-sm text-muted">Los gastos que apuntes con esta tarjeta aparecerán aquí.</p>
       </template>
-      <p v-else-if="nextPayment(debt)" class="rounded-xl bg-bg p-3.5 text-sm">
+      <p v-else-if="payoffInfo(debt)" class="rounded-xl bg-bg p-3.5 text-sm">
+        Te quedan <span class="font-semibold">{{ payoffInfo(debt)!.months }} {{ payoffInfo(debt)!.months === 1 ? 'pago' : 'pagos' }}</span>: terminas de pagar en <span class="font-semibold">{{ payoffInfo(debt)!.end }}</span><template v-if="payoffInfo(debt)!.interestCents > 0"> y los intereses sumarán {{ formatMoney(payoffInfo(debt)!.interestCents) }}</template>.
+      </p>
+      <p v-if="debt.kind !== 'card' && nextPayment(debt)" class="rounded-xl bg-bg p-3.5 text-sm">
         Próximo pago el <span class="font-medium">{{ shortDate(nextPayment(debt)!.chargeOn) }}</span>: <span class="font-semibold tabular-nums">{{ formatMoney(nextPayment(debt)!.toPay) }}</span>
       </p>
 
@@ -92,7 +95,7 @@
   <AppModal v-model="formOpen" :title="editing ? 'Editar deuda' : 'Nueva deuda'">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppSelect v-model="kind" label="Tipo" :options="kindOptions" />
-      <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco" :error="errors.name" />
+      <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco, préstamo del coche" :error="errors.name" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
       <div v-if="kind !== 'card'" class="grid gap-4 sm:grid-cols-2">
@@ -185,7 +188,7 @@ import { useDebtStore } from '../store/debts';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
-import { planPaidCount, planPayment, planRemaining, plansBalance, statementsFor, type Statement } from '../lib/statements';
+import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
 import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 
@@ -196,7 +199,7 @@ const toast = useToast();
 
 const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
 const kindIcon = { card: CreditCard, loan: Landmark, other: UserRound };
-const kindOptions = (Object.keys(kindLabel) as DebtKind[]).map(value => ({ value, label: kindLabel[value] }));
+const kindOptions = (Object.keys(kindLabel) as DebtKind[]).map(value => ({ value, label: value === 'loan' ? 'Préstamo (coche, hipoteca…)' : kindLabel[value] }));
 
 const formatRate = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const upcoming = (debt: Debt): Statement[] => statementsFor(debt, transactions.transactions, today()).filter(s => !s.due);
@@ -206,7 +209,19 @@ const usage = (debt: Debt) => Math.min((used(debt) / debt.limitCents) * 100, 100
 const closedMonth = (debt: Debt) => debt.closedThrough ?? shiftMonth(currentMonth(), -1);
 const activePlans = (debt: Debt) => (debt.plans ?? []).filter(p => planRemaining(p, closedMonth(debt)) > 0 || p.startMonth > closedMonth(debt));
 const fixedMonthly = (debt: Debt) => (debt.kind === 'card' ? upcoming(debt)[0]?.fixed ?? 0 : debt.minPaymentCents);
-const nextPayment = (debt: Debt) => upcoming(debt).find(s => s.toPay > 0);
+const payoffInfo = (debt: Debt) => {
+  const result = debt.kind === 'card' ? null : payoff(debt.balanceCents, debt.aprPercent, debt.minPaymentCents);
+  if (!result) return null;
+  const end = monthLabel(shiftMonth(shiftMonth(closedMonth(debt), 1), result.months - 1)).toLowerCase();
+  return { ...result, end };
+};
+// Si el pago de este mes ya se cobró, el siguiente es el del mes que viene.
+const nextPayment = (debt: Debt) => {
+  const pending = upcoming(debt).find(s => s.toPay > 0);
+  if (pending || debt.kind === 'card') return pending;
+  const next = statementFor(debt, shiftMonth(closedMonth(debt), 1), 0, today());
+  return next.toPay > 0 ? next : undefined;
+};
 
 const history = (id: string) => transactions.transactions.filter(t => t.debtId === id || t.cardId === id).slice(0, 3);
 
