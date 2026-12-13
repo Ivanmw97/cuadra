@@ -11,7 +11,7 @@
 
   <section v-if="goals.goals.length" class="grid gap-4 md:grid-cols-2">
     <AppCard v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-3">
-      <CardArt :skin-id="skinIdOf(goal)" class="min-h-32">
+      <CardArt :skin-id="skinIdOf(goal)" set="goal" compact class="min-h-28">
         <div class="flex items-start justify-between gap-3">
           <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(goal.icon ?? 'hucha')" :size="20" aria-hidden="true" /></span>
           <Chip v-if="goal.savedCents >= goal.targetCents" tone="good">Conseguida</Chip>
@@ -52,7 +52,7 @@
   <AppModal v-model="formOpen" :title="editing ? 'Editar meta' : 'Nueva meta de ahorro'">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Viaje a Japón" :error="errors.name" />
-      <SkinPicker v-model="skin" label="Portada de la meta" />
+      <SkinPicker v-model="skin" set="goal" label="Portada de la meta" />
       <IconPicker v-model="icon" />
       <AppField v-model="target" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="errors.target" />
       <AppField v-if="!editing" v-model="initial" label="Ya tengo ahorrado (€)" inputmode="decimal" placeholder="Opcional" :error="errors.initial" />
@@ -104,7 +104,7 @@ import { useGoalStore } from '../store/goals';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
-import { CARD_SKINS } from '../lib/cardSkins';
+import { ART_SETS, artByKey } from '../lib/artSets';
 import { goalReachedMonth } from '../lib/goals';
 import { iconComponent } from '../lib/icons';
 import { formatMoney, parseMoney } from '../lib/money';
@@ -116,7 +116,7 @@ const categories = useCategoryStore();
 const toast = useToast();
 
 // Las metas anteriores a las portadas usan el diseño que corresponde a su color.
-const skinIdOf = (goal: Goal) => goal.skin ?? CARD_SKINS[goal.color % CARD_SKINS.length].id;
+const skinIdOf = (goal: Goal) => goal.skin ?? artByKey('goal', goal.id);
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? Math.min((goal.savedCents / goal.targetCents) * 100, 100) : 0);
 const reachedMonth = (goal: Goal) => goalReachedMonth(goal, currentMonth());
 const history = (id: string) => transactions.transactions.filter(t => t.goalId === id).slice(0, 3);
@@ -131,7 +131,7 @@ const target = ref('');
 const initial = ref('');
 const monthly = ref('');
 const contribDay = ref('');
-const skin = ref(CARD_SKINS[0].id);
+const skin = ref(ART_SETS.goal[0].id);
 const icon = ref('hucha');
 const errors = reactive({ name: '', target: '', initial: '', monthly: '', contribDay: '' });
 const resetErrors = () => Object.assign(errors, { name: '', target: '', initial: '', monthly: '', contribDay: '' });
@@ -139,7 +139,7 @@ const resetErrors = () => Object.assign(errors, { name: '', target: '', initial:
 function openNew() {
   editing.value = null;
   name.value = target.value = initial.value = monthly.value = contribDay.value = '';
-  skin.value = CARD_SKINS[goals.goals.length % CARD_SKINS.length].id;
+  skin.value = ART_SETS.goal[goals.goals.length % ART_SETS.goal.length].id;
   icon.value = 'hucha';
   resetErrors();
   confirmingDelete.value = false;

@@ -14,7 +14,7 @@
       <AppButton :icon="Plus" @click="openNew">Añadir gasto</AppButton>
     </PageHeader>
 
-    <CardArt :skin-id="space.skin ?? skinByKey(space.id)" class="min-h-28">
+    <CardArt :skin-id="space.skin ?? artByKey('space', space.id)" set="space" compact class="min-h-24">
       <div class="flex items-start justify-between gap-3">
         <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(space.icon ?? 'familia')" :size="20" aria-hidden="true" /></span>
         <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium hover:bg-current/10" @click="openLook"><Palette :size="16" aria-hidden="true" /> Personalizar</button>
@@ -86,7 +86,7 @@
 
     <AppModal v-model="lookOpen" title="Personalizar el espacio">
       <div class="flex flex-col gap-4">
-        <SkinPicker v-model="lookSkin" label="Portada" />
+        <SkinPicker v-model="lookSkin" set="space" label="Portada" />
         <IconPicker v-model="lookIcon" />
         <div class="flex justify-end gap-2.5">
           <AppButton variant="ghost" @click="lookOpen = false">Cancelar</AppButton>
@@ -144,7 +144,7 @@ import UserAvatar from '../components/ui/Avatar.vue';
 import ExpenseForm from '../components/ExpenseForm.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useToast } from '../composables/useToast';
-import { skinByKey } from '../lib/cardSkins';
+import { artByKey } from '../lib/artSets';
 import { shortDate } from '../lib/dates';
 import { iconComponent } from '../lib/icons';
 import { formatMoney } from '../lib/money';
@@ -169,7 +169,7 @@ const lookIcon = ref('');
 
 function openLook() {
   if (!space.value) return;
-  lookSkin.value = space.value.skin ?? skinByKey(space.value.id);
+  lookSkin.value = space.value.skin ?? artByKey('space', space.value.id);
   lookIcon.value = space.value.icon ?? 'familia';
   lookOpen.value = true;
 }

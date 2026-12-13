@@ -6,7 +6,7 @@
       style="background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.03) 54%, transparent 70%)"
       aria-hidden="true"
     />
-    <div class="relative flex flex-1 flex-col justify-between gap-3 p-5">
+    <div :class="['relative flex flex-1 flex-col justify-between gap-3', compact ? 'p-4' : 'p-5']">
       <slot />
     </div>
   </div>
@@ -14,8 +14,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { skinOf } from '../../lib/cardSkins';
+import { artOf, type ArtSet } from '../../lib/artSets';
 
-const props = defineProps<{ skinId?: string }>();
-const skin = computed(() => skinOf(props.skinId));
+const props = withDefaults(defineProps<{ skinId?: string; set?: ArtSet; compact?: boolean }>(), { set: 'card', compact: false });
+const skin = computed(() => artOf(props.set, props.skinId));
 </script>

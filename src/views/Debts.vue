@@ -24,19 +24,19 @@
       <AppButton variant="secondary" :icon="Plus" @click="openNew(current.key)">{{ current.add }}</AppButton>
     </div>
     <p v-if="!current.items.length" class="text-sm text-muted">{{ current.empty }}</p>
-    <div class="grid gap-4 md:grid-cols-2">
+    <div :class="current.key === 'card' ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'grid gap-4 md:grid-cols-2'">
     <template v-for="debt in current.items" :key="debt.id">
       <button v-if="debt.kind === 'card'" type="button" class="rounded-2xl text-left transition-transform hover:-translate-y-0.5" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
-        <CardArt :skin-id="debt.skin" class="aspect-[16/10]">
+        <CardArt :skin-id="debt.skin" compact class="aspect-[1.7/1]">
           <div class="flex items-start justify-between gap-3">
             <span class="min-w-0 truncate font-semibold">{{ debt.name }}</span>
             <CreditCard :size="20" aria-hidden="true" />
           </div>
           <div>
             <p class="text-xs opacity-70">Deuda financiada</p>
-            <p class="font-display text-3xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</p>
+            <p class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</p>
           </div>
-          <div class="flex flex-col gap-2 text-[13px]">
+          <div class="flex flex-col gap-1.5 text-xs">
             <template v-if="debt.limitCents > 0">
               <div class="h-1.5 overflow-hidden rounded-full bg-current/20"><div class="h-full rounded-full bg-current" :style="{ width: `${usage(debt)}%` }" /></div>
               <p class="flex justify-between gap-2 opacity-80"><span>Gastado este mes {{ formatMoney(upcoming(debt)[0]?.spent ?? 0) }}</span><span class="tabular-nums">Disponible {{ formatMoney(Math.max(debt.limitCents - used(debt), 0)) }}</span></p>
@@ -45,19 +45,23 @@
           </div>
         </CardArt>
       </button>
-      <button v-else type="button" class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-left transition-colors hover:bg-hover sm:p-6" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
-        <div class="flex items-center gap-3">
-          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
-            <component :is="debtIcon(debt)" :size="20" aria-hidden="true" />
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold">{{ debt.name }}</p>
-            <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}</p>
+      <button v-else type="button" class="rounded-2xl text-left transition-transform hover:-translate-y-0.5" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
+        <CardArt :skin-id="debt.skin ?? artByKey('loan', debt.id)" set="loan" compact class="min-h-32">
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-current/15">
+              <component :is="debtIcon(debt)" :size="20" aria-hidden="true" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold">{{ debt.name }}</p>
+              <p class="truncate text-xs opacity-75">{{ debt.lender || kindLabel[debt.kind] }}</p>
+            </div>
+            <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
           </div>
-          <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
-        </div>
-        <p v-if="payoffInfo(debt)" class="text-[13px] text-muted">{{ payoffInfo(debt)!.months }} {{ payoffInfo(debt)!.months === 1 ? 'pago' : 'pagos' }} hasta {{ payoffInfo(debt)!.end }}</p>
-        <p v-if="nextPayment(debt)" class="text-[13px] font-medium">Próximo pago el {{ shortDate(nextPayment(debt)!.chargeOn) }} · {{ formatMoney(nextPayment(debt)!.toPay) }}</p>
+          <div class="flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-xs">
+            <span v-if="payoffInfo(debt)" class="opacity-80">{{ payoffInfo(debt)!.months }} {{ payoffInfo(debt)!.months === 1 ? 'pago' : 'pagos' }} hasta {{ payoffInfo(debt)!.end }}</span>
+            <span v-if="nextPayment(debt)" class="font-medium">Próximo pago el {{ shortDate(nextPayment(debt)!.chargeOn) }} · {{ formatMoney(nextPayment(debt)!.toPay) }}</span>
+          </div>
+        </CardArt>
       </button>
     </template>
     </div>
@@ -81,7 +85,7 @@
         </span>
         <div class="min-w-0 flex-1">
           <h2 class="truncate font-semibold">{{ debt.name }}</h2>
-          <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}<template v-if="debt.aprPercent > 0 && debt.kind !== 'card'"> · {{ formatRate(debt.aprPercent) }} % TAE</template></p>
+          <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}<template v-if="debt.lender"> · {{ debt.lender }}</template><template v-if="debt.aprPercent > 0 && debt.kind !== 'card'"> · {{ formatRate(debt.aprPercent) }} % TAE</template></p>
         </div>
         <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
       </div>
@@ -154,7 +158,12 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppSelect v-if="kind !== 'card'" v-model="kind" label="Tipo" :options="kindOptions" />
       <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco, préstamo del coche" :error="errors.name" />
+      <template v-if="kind === 'loan'">
+        <AppSelect v-model="lenderChoice" label="¿De dónde viene?" :options="LENDER_OPTIONS" />
+        <AppField v-if="lenderChoice === OTHER_LENDER" v-model="lenderOther" label="Entidad o persona" placeholder="Ej. Financiera del concesionario" />
+      </template>
       <SkinPicker v-if="kind === 'card'" v-model="skin" label="Diseño de la tarjeta" />
+      <SkinPicker v-else v-model="bannerSkin" set="loan" label="Banner" />
       <IconPicker v-if="kind !== 'card'" v-model="icon" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
@@ -254,6 +263,8 @@ import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/d
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
 import { DEFAULT_SKIN } from '../lib/cardSkins';
+import { ART_SETS, artByKey } from '../lib/artSets';
+import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '../lib/banks';
 import { iconComponent } from '../lib/icons';
 import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 
@@ -324,6 +335,9 @@ const editing = ref<Debt | null>(null);
 const confirmingDelete = ref(false);
 const kind = ref<string>('card');
 const skin = ref(DEFAULT_SKIN);
+const bannerSkin = ref(ART_SETS.loan[0].id);
+const lenderChoice = ref(BANKS[0]);
+const lenderOther = ref('');
 const icon = ref('banco');
 const name = ref('');
 const balance = ref('');
@@ -372,6 +386,9 @@ function openNew(group: 'card' | 'other') {
   editing.value = null;
   kind.value = group === 'card' ? 'card' : 'loan';
   skin.value = DEFAULT_SKIN;
+  bannerSkin.value = ART_SETS.loan[debts.debts.length % ART_SETS.loan.length].id;
+  lenderChoice.value = BANKS[0];
+  lenderOther.value = '';
   icon.value = 'banco';
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
   planRows.value = [];
@@ -384,6 +401,10 @@ function edit(debt: Debt) {
   detailId.value = null;
   editing.value = debt;
   skin.value = debt.skin ?? DEFAULT_SKIN;
+  bannerSkin.value = debt.skin ?? artByKey('loan', debt.id);
+  const known = BANKS.includes(debt.lender ?? '');
+  lenderChoice.value = !debt.lender || known ? debt.lender || BANKS[0] : OTHER_LENDER;
+  lenderOther.value = debt.lender && !known ? debt.lender : '';
   icon.value = debt.icon ?? (debt.kind === 'other' ? 'familia' : 'banco');
   kind.value = debt.kind;
   name.value = debt.name;
@@ -433,9 +454,12 @@ async function submit() {
   if (Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
 
   const closedThrough = editing.value ? closedMonth(editing.value) : shiftMonth(currentMonth(), -1);
-  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : { icon: icon.value }) };
+  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : { skin: bannerSkin.value, icon: icon.value }) };
 
   let saved: Omit<Debt, 'id'> & { id?: string } = { ...editing.value, ...data, closedThrough };
+  const lender = kind.value === 'loan' ? (lenderChoice.value === OTHER_LENDER ? lenderOther.value.trim() : lenderChoice.value) : '';
+  if (lender) saved.lender = lender;
+  else delete saved.lender;
   if (isCard) {
     // La primera cuota que falta es la del próximo cargo; hacia atrás se cuentan los pagos que el usuario ya hizo.
     const next = shiftMonth(closedThrough, 1);

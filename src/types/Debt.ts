@@ -27,4 +27,6 @@ export interface Debt {
   skin?: string;
   // Icono de un préstamo u otra deuda (lib/icons.ts).
   icon?: string;
+  // Entidad o persona de la que viene un préstamo.
+  lender?: string;
 }

@@ -6,8 +6,8 @@ export interface CardSkin {
   shine: boolean;
 }
 
-const svg = (markup: string) => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`;
-const open = "<svg xmlns='http://www.w3.org/2000/svg'";
+export const svg = (markup: string) => `url("data:image/svg+xml,${encodeURIComponent(markup)}")`;
+export const open = "<svg xmlns='http://www.w3.org/2000/svg'";
 
 const topo = svg(
   `${open} viewBox='0 0 400 250' preserveAspectRatio='xMidYMid slice' fill='none'>${Array.from({ length: 9 }, (_, i) => {
@@ -31,8 +31,5 @@ export const CARD_SKINS: CardSkin[] = [
 ];
 
 export const DEFAULT_SKIN = CARD_SKINS[0].id;
-
-// Diseño estable para algo que aún no eligió uno, según su id.
-export const skinByKey = (key: string) => CARD_SKINS[[...key].reduce((sum, char) => sum + char.charCodeAt(0), 0) % CARD_SKINS.length].id;
 
 export const skinOf = (id?: string) => CARD_SKINS.find(s => s.id === id) ?? CARD_SKINS[0];

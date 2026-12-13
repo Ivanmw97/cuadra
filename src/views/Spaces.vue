@@ -21,7 +21,7 @@
 
     <section v-if="spaces.spaces.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <RouterLink v-for="space in spaces.spaces" :key="space.id" :to="`/spaces/${space.id}`" class="group">
-        <CardArt :skin-id="space.skin ?? skinByKey(space.id)" class="h-full min-h-40 transition group-hover:-translate-y-0.5">
+        <CardArt :skin-id="space.skin ?? artByKey('space', space.id)" set="space" compact class="h-full min-h-32 transition group-hover:-translate-y-0.5">
           <div class="flex items-start justify-between gap-2">
             <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(space.icon ?? 'familia')" :size="20" aria-hidden="true" /></span>
             <ArrowRight :size="16" aria-hidden="true" />
@@ -44,7 +44,7 @@
   <AppModal v-model="createOpen" title="Nuevo espacio">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="create">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Piso, Viaje a Roma, Pareja" :error="nameError" />
-      <SkinPicker v-model="skin" label="Portada" />
+      <SkinPicker v-model="skin" set="space" label="Portada" />
       <IconPicker v-model="icon" />
       <div class="flex justify-end gap-2.5">
         <AppButton variant="ghost" @click="createOpen = false">Cancelar</AppButton>
@@ -70,7 +70,7 @@ import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
-import { CARD_SKINS, skinByKey } from '../lib/cardSkins';
+import { ART_SETS, artByKey } from '../lib/artSets';
 import { iconComponent } from '../lib/icons';
 import type { Space } from '../types/Space';
 
@@ -83,7 +83,7 @@ const createOpen = ref(false);
 const name = ref('');
 const nameError = ref('');
 const creating = ref(false);
-const skin = ref(CARD_SKINS[0].id);
+const skin = ref(ART_SETS.space[0].id);
 const icon = ref('familia');
 
 async function create() {
