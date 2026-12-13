@@ -154,24 +154,7 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppSelect v-if="kind !== 'card'" v-model="kind" label="Tipo" :options="kindOptions" />
       <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco, préstamo del coche" :error="errors.name" />
-      <fieldset v-if="kind === 'card'" class="flex flex-col gap-2">
-        <legend class="text-[13px] font-medium text-ink">Diseño de la tarjeta</legend>
-        <div class="grid grid-cols-4 gap-2">
-          <button
-            v-for="option in CARD_SKINS"
-            :key="option.id"
-            type="button"
-            :aria-pressed="skin === option.id"
-            :aria-label="option.name"
-            :title="option.name"
-            :class="['rounded-2xl p-0.5 ring-2 transition', skin === option.id ? 'ring-accent' : 'ring-transparent hover:ring-line']"
-            @click="skin = option.id"
-          >
-            <CardArt :skin-id="option.id" class="aspect-[16/10]" />
-          </button>
-        </div>
-        <p class="text-xs text-muted">{{ skinOf(skin).name }}</p>
-      </fieldset>
+      <SkinPicker v-if="kind === 'card'" v-model="skin" label="Diseño de la tarjeta" />
       <IconPicker v-if="kind !== 'card'" v-model="icon" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
@@ -261,6 +244,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import CardArt from '../components/ui/CardArt.vue';
 import IconPicker from '../components/ui/IconPicker.vue';
+import SkinPicker from '../components/ui/SkinPicker.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
@@ -269,7 +253,7 @@ import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
-import { CARD_SKINS, DEFAULT_SKIN, skinOf } from '../lib/cardSkins';
+import { DEFAULT_SKIN } from '../lib/cardSkins';
 import { iconComponent } from '../lib/icons';
 import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 

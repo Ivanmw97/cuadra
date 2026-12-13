@@ -11,15 +11,20 @@
 
   <section v-if="goals.goals.length" class="grid gap-4 md:grid-cols-2">
     <AppCard v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-3">
-      <div class="flex items-center gap-2">
-        <CategoryDot :color="goal.color" />
-        <h2 class="flex-1 truncate font-semibold">{{ goal.name }}</h2>
-        <Chip v-if="goal.savedCents >= goal.targetCents" tone="good">Conseguida</Chip>
-      </div>
+      <CardArt :skin-id="skinIdOf(goal)" class="min-h-32">
+        <div class="flex items-start justify-between gap-3">
+          <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(goal.icon ?? 'hucha')" :size="20" aria-hidden="true" /></span>
+          <Chip v-if="goal.savedCents >= goal.targetCents" tone="good">Conseguida</Chip>
+        </div>
+        <div>
+          <h2 class="truncate font-semibold">{{ goal.name }}</h2>
+          <p class="font-display text-3xl font-bold tabular-nums">{{ Math.round(percentOf(goal)) }} %</p>
+        </div>
+      </CardArt>
       <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
       <p class="flex justify-between text-sm">
         <span class="tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} de {{ formatMoney(goal.targetCents) }}</span>
-        <span class="tabular-nums font-medium">{{ Math.round(percentOf(goal)) }} %</span>
+        <span v-if="goal.targetCents > goal.savedCents" class="tabular-nums font-medium">Faltan {{ formatMoney(goal.targetCents - goal.savedCents) }}</span>
       </p>
       <p v-if="goal.monthlyCents" class="rounded-xl bg-bg p-3 text-[13px] text-muted">
         Aportas <span class="font-medium tabular-nums text-ink">{{ formatMoney(goal.monthlyCents) }}</span> el día {{ goal.contribDay || 1 }} de cada mes<template v-if="reachedMonth(goal)">; a este ritmo la consigues en <span class="font-medium text-ink">{{ monthLabel(reachedMonth(goal)!).toLowerCase() }}</span></template>.
@@ -47,6 +52,8 @@
   <AppModal v-model="formOpen" :title="editing ? 'Editar meta' : 'Nueva meta de ahorro'">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Viaje a Japón" :error="errors.name" />
+      <SkinPicker v-model="skin" label="Portada de la meta" />
+      <IconPicker v-model="icon" />
       <AppField v-model="target" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="errors.target" />
       <AppField v-if="!editing" v-model="initial" label="Ya tengo ahorrado (€)" inputmode="decimal" placeholder="Opcional" :error="errors.initial" />
       <div class="grid gap-4 sm:grid-cols-2">
@@ -85,17 +92,21 @@ import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
-import CategoryDot from '../components/ui/CategoryDot.vue';
+import CardArt from '../components/ui/CardArt.vue';
 import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
+import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '../store/goals';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
+import { CARD_SKINS } from '../lib/cardSkins';
 import { goalReachedMonth } from '../lib/goals';
+import { iconComponent } from '../lib/icons';
 import { formatMoney, parseMoney } from '../lib/money';
 import type { Goal } from '../types/Goal';
 
@@ -104,6 +115,8 @@ const transactions = useTransactionStore();
 const categories = useCategoryStore();
 const toast = useToast();
 
+// Las metas anteriores a las portadas usan el diseño que corresponde a su color.
+const skinIdOf = (goal: Goal) => goal.skin ?? CARD_SKINS[goal.color % CARD_SKINS.length].id;
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? Math.min((goal.savedCents / goal.targetCents) * 100, 100) : 0);
 const reachedMonth = (goal: Goal) => goalReachedMonth(goal, currentMonth());
 const history = (id: string) => transactions.transactions.filter(t => t.goalId === id).slice(0, 3);
@@ -118,12 +131,16 @@ const target = ref('');
 const initial = ref('');
 const monthly = ref('');
 const contribDay = ref('');
+const skin = ref(CARD_SKINS[0].id);
+const icon = ref('hucha');
 const errors = reactive({ name: '', target: '', initial: '', monthly: '', contribDay: '' });
 const resetErrors = () => Object.assign(errors, { name: '', target: '', initial: '', monthly: '', contribDay: '' });
 
 function openNew() {
   editing.value = null;
   name.value = target.value = initial.value = monthly.value = contribDay.value = '';
+  skin.value = CARD_SKINS[goals.goals.length % CARD_SKINS.length].id;
+  icon.value = 'hucha';
   resetErrors();
   confirmingDelete.value = false;
   formOpen.value = true;
@@ -131,6 +148,8 @@ function openNew() {
 
 function edit(goal: Goal) {
   editing.value = goal;
+  skin.value = skinIdOf(goal);
+  icon.value = goal.icon ?? 'hucha';
   name.value = goal.name;
   target.value = (goal.targetCents / 100).toFixed(2).replace('.', ',');
   monthly.value = goal.monthlyCents ? (goal.monthlyCents / 100).toFixed(2).replace('.', ',') : '';
@@ -167,8 +186,8 @@ async function submit() {
   if (Object.values(errors).some(Boolean) || !targetCents || initialCents === null || monthlyCents === null) return;
 
   const ok = editing.value
-    ? await goals.update(withSchedule({ ...editing.value, name: name.value.trim(), targetCents }, monthlyCents, day))
-    : !!(await goals.add(withSchedule({ name: name.value.trim(), targetCents, savedCents: initialCents, color: goals.goals.length % 8 }, monthlyCents, day, true)));
+    ? await goals.update(withSchedule({ ...editing.value, name: name.value.trim(), targetCents, skin: skin.value, icon: icon.value }, monthlyCents, day))
+    : !!(await goals.add(withSchedule({ name: name.value.trim(), targetCents, savedCents: initialCents, color: goals.goals.length % 8, skin: skin.value, icon: icon.value }, monthlyCents, day, true)));
   if (ok) {
     toast.success('Meta guardada');
     formOpen.value = false;
