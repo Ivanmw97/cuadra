@@ -50,6 +50,7 @@
       <IconPicker v-model="icon" />
       <AppField v-model="date" :label="editing ? 'Próximo cobro' : 'Primer cobro'" type="date" :error="errors.date" />
       <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
+      <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
       <p v-if="!editing" class="-mt-1 text-xs text-muted">Si la fecha ya pasó, se apuntan los cobros que tocaban hasta hoy.</p>
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
@@ -76,6 +77,7 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useRecurringStore } from '../store/recurring';
+import { useAccountChoice } from '../composables/useAccountChoice';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { withoutId } from '../lib/objects';
 import { useToast } from '../composables/useToast';
@@ -127,6 +129,8 @@ const icon = ref('recibo');
 const frequency = ref<Frequency>('monthly');
 const date = ref(today());
 const payWith = ref(ACCOUNT);
+const { accountId, options: accountOptions, visible: accountsVisible, reset: resetAccount, payload: accountPayload } = useAccountChoice();
+const showAccount = computed(() => accountsVisible.value && (type.value === 'income' || payWith.value === ACCOUNT));
 const errors = reactive({ description: '', amount: '', date: '' });
 
 const categoryOptions = computed(() => categories.ofType(type.value).map(c => ({ value: c.id, label: c.name })));
@@ -142,6 +146,7 @@ function openNew() {
   frequency.value = 'monthly';
   date.value = today();
   payWith.value = ACCOUNT;
+  resetAccount();
   categoryId.value = categoryOptions.value[0]?.value ?? '';
   Object.assign(errors, { description: '', amount: '', date: '' });
   confirmingDelete.value = false;
@@ -158,6 +163,7 @@ function edit(rule: RecurringRule) {
   frequency.value = rule.frequency;
   date.value = rule.nextDate;
   payWith.value = rule.cardId ?? ACCOUNT;
+  resetAccount(rule.accountId);
   Object.assign(errors, { description: '', amount: '', date: '' });
   confirmingDelete.value = false;
   formOpen.value = true;
@@ -186,7 +192,8 @@ async function submit() {
     nextDate: date.value,
     active: editing.value?.active ?? true,
     icon: icon.value,
-    ...(type.value === 'expense' ? cardIdOf(payWith.value) : {})
+    ...(type.value === 'expense' ? cardIdOf(payWith.value) : {}),
+    ...(showAccount.value ? accountPayload() : {})
   };
 
   saving.value = true;
@@ -195,6 +202,7 @@ async function submit() {
     // setDoc reemplaza el documento: sin cardId en `data`, la tarjeta anterior se quita.
     const merged: RecurringRule = { ...editing.value, ...data };
     if (!('cardId' in data)) delete merged.cardId;
+    if (!('accountId' in data)) delete merged.accountId;
     ok = await recurring.update(merged);
   } else {
     ok = !!(await recurring.add(data));

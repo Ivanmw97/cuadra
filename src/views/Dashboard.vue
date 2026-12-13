@@ -20,7 +20,7 @@
           <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
         </div>
       </div>
-      <ChartCanvas v-if="hasData" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
+      <ChartCanvas v-if="hasData" :key="openingBalance" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
       <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo." />
     </AppCard>
 

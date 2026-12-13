@@ -8,6 +8,7 @@
   <AppCard class="relative z-20 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
     <AppField v-model="search" label="Buscar" :icon="Search" placeholder="Descripción" inputmode="search" />
     <AppSelect v-model="typeFilter" label="Tipo" :options="[{ value: 'all', label: 'Todos' }, { value: 'expense', label: 'Gastos' }, { value: 'income', label: 'Ingresos' }]" />
+    <AppSelect v-if="accounts.active.length > 1" v-model="accountFilter" label="Cuenta" :options="[{ value: 'all', label: 'Todas' }, ...accounts.accounts.map(a => ({ value: a.id, label: a.name }))]" />
     <AppSelect v-model="categoryFilter" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
     <div class="flex flex-col gap-1.5">
       <span class="text-[13px] font-medium">Mes</span>
@@ -40,6 +41,8 @@ import { computed, ref, watch } from 'vue';
 import { ArrowLeftRight, Download, Plus, Search } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
+import { accountIdOf } from '../lib/accounts';
+import { useAccountStore } from '../store/accounts';
 import { useScope } from '../composables/useScope';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
@@ -59,11 +62,13 @@ const PAGE_SIZE = 20;
 
 const transactions = useTransactionStore();
 const { apply: applyScope } = useScope();
+const accounts = useAccountStore();
 const categories = useCategoryStore();
 
 const search = ref('');
 const typeFilter = ref('all');
 const categoryFilter = ref('all');
+const accountFilter = ref('all');
 const month = ref(currentMonth());
 const page = ref(1);
 
@@ -76,6 +81,7 @@ const filtered = computed(() => {
     monthOf(t.date) === month.value &&
     (typeFilter.value === 'all' || t.type === typeFilter.value) &&
     (categoryFilter.value === 'all' || t.categoryId === categoryFilter.value) &&
+    (accountFilter.value === 'all' || (!t.cardId && accountIdOf(t, accounts.accounts) === accountFilter.value)) &&
     (!query || t.description.toLowerCase().includes(query))
   );
 });
@@ -83,7 +89,7 @@ const filtered = computed(() => {
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)));
 const pageItems = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE));
 
-watch([search, typeFilter, categoryFilter, month], () => (page.value = 1));
+watch([search, typeFilter, categoryFilter, accountFilter, month], () => (page.value = 1));
 
 function openNew() {
   editing.value = null;

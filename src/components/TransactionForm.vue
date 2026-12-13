@@ -18,6 +18,7 @@
 
         <AppSelect v-if="transfer" v-model="fromCard" label="Sacar de la tarjeta" :options="cardOptions" />
         <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+        <AppSelect v-if="showAccount" v-model="accountId" :label="transfer ? 'Entra en la cuenta' : type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
         <PaymentFromMember v-if="canReceive" v-model:space="paySpace" v-model:person="payPerson" />
         <template v-if="canShare">
           <AppSelect v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
@@ -51,6 +52,7 @@ import AppModal from './ui/AppModal.vue';
 import AppSelect from './ui/AppSelect.vue';
 import PaymentFromMember from './PaymentFromMember.vue';
 import Segmented from './ui/Segmented.vue';
+import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useSharedRecord } from '../composables/useSharedRecord';
@@ -72,6 +74,8 @@ const toast = useToast();
 
 const { cards, options: payOptions, cardIdOf } = usePayWith();
 const payWith = ref(ACCOUNT);
+const { accountId, options: accountOptions, visible: accountsVisible, reset: resetAccount, remember: rememberAccount, payload: accountPayload } = useAccountChoice();
+const showAccount = computed(() => accountsVisible.value && !isPayment.value && !props.editing?.statementOf && (transfer.value || type.value === 'income' || payWith.value === ACCOUNT));
 const type = ref<TransactionType>('expense');
 const transfer = ref(false);
 const fromCard = ref('');
@@ -127,6 +131,7 @@ watch(open, isOpen => {
   date.value = t?.date ?? today();
   categoryId.value = t?.categoryId ?? categoryOptions.value[0]?.value ?? '';
   payWith.value = t?.cardId ?? ACCOUNT;
+  resetAccount(t?.accountId);
 });
 
 async function remove() {
@@ -157,10 +162,11 @@ async function submitTransfer(cents: number) {
   const label = description.value.trim();
   const income = await categories.ensure('Traspasos', 'income', 4);
   const expense = await categories.ensure('Traspasos', 'expense', 4);
-  const toAccount = income && (await transactions.add({ type: 'income', description: label || `Traspaso desde ${card.name}`, categoryId: income.id, amountCents: cents, date: date.value, transferId }));
+  const toAccount = income && (await transactions.add({ type: 'income', description: label || `Traspaso desde ${card.name}`, categoryId: income.id, amountCents: cents, date: date.value, transferId, ...accountPayload() }));
   const onCard = expense && toAccount && (await transactions.add({ type: 'expense', description: label || 'Traspaso a tu cuenta', categoryId: expense.id, amountCents: cents, date: date.value, cardId: card.id, transferId }));
   saving.value = false;
   if (onCard) {
+    rememberAccount();
     toast.success('Traspaso añadido');
     open.value = false;
   } else if (toAccount) {
@@ -201,9 +207,14 @@ async function submit() {
     date: date.value,
     ...(type.value === 'expense' && !props.editing?.statementOf ? cardIdOf(payWith.value) : {})
   };
+  const usesAccount = showAccount.value;
   // Al volver a "Mi cuenta" se quita la tarjeta del movimiento.
   const base: Partial<Transaction> = { ...props.editing };
   if (data.type === 'income' || payWith.value === ACCOUNT) delete base.cardId;
+  if (usesAccount) {
+    delete base.accountId;
+    Object.assign(data, accountPayload());
+  }
 
   saving.value = true;
   let ok: boolean;
@@ -216,6 +227,7 @@ async function submit() {
   saving.value = false;
 
   if (ok) {
+    if (usesAccount) rememberAccount();
     toast.success(props.editing ? 'Movimiento actualizado' : 'Movimiento añadido');
     open.value = false;
   }

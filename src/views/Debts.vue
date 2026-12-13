@@ -204,6 +204,7 @@
           Deuda financiada: <span class="font-semibold tabular-nums">{{ formatMoney(rowsBalance) }}</span> · cuota fija al mes: <span class="font-semibold tabular-nums">{{ formatMoney(rowsMonthly) }}</span>
         </p>
       </fieldset>
+      <AppSelect v-if="accountsVisible" v-model="accountId" :label="kind === 'card' ? 'Cuenta de la que se cobra' : 'Cuenta del préstamo (cobros y dinero recibido)'" :options="accountOptions" />
       <AppField v-model="dueDay" :label="kind === 'card' ? 'Día del mes en que se cobra la tarjeta (1-31)' : 'Día de cobro (1-31)'" inputmode="numeric" placeholder="Opcional" :error="errors.dueDay" />
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
@@ -271,6 +272,7 @@ import ProgressBar from '../components/ui/ProgressBar.vue';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useTransactionStore } from '../store/transactions';
+import { useAccountChoice } from '../composables/useAccountChoice';
 import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
@@ -285,6 +287,7 @@ const debts = useDebtStore();
 const transactions = useTransactionStore();
 const categories = useCategoryStore();
 const toast = useToast();
+const { accountId, options: accountOptions, visible: accountsVisible, reset: resetAccount, payload: accountPayload } = useAccountChoice();
 
 const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
 const kindIcon = { card: CreditCard, loan: Landmark, other: UserRound };
@@ -401,6 +404,7 @@ const manualPlans = (debt: Debt) => (debt.plans ?? []).filter(p => !p.source);
 
 function openNew(group: 'card' | 'other') {
   editing.value = null;
+  resetAccount();
   kind.value = group === 'card' ? 'card' : 'loan';
   skin.value = DEFAULT_SKIN;
   bannerSkin.value = ART_SETS.loan[debts.debts.length % ART_SETS.loan.length].id;
@@ -419,6 +423,7 @@ function openNew(group: 'card' | 'other') {
 }
 
 function edit(debt: Debt) {
+  resetAccount(debt.accountId);
   detailId.value = null;
   editing.value = debt;
   skin.value = debt.skin ?? DEFAULT_SKIN;
@@ -484,6 +489,9 @@ async function submit() {
   const lender = kind.value === 'loan' ? (lenderChoice.value === OTHER_LENDER ? lenderOther.value.trim() : lenderChoice.value) : '';
   if (lender) saved.lender = lender;
   else delete saved.lender;
+  const accountData = accountPayload();
+  if ('accountId' in accountData) saved.accountId = accountData.accountId;
+  else delete saved.accountId;
   if (isCard) {
     // La primera cuota que falta es la del próximo cargo; hacia atrás se cuentan los pagos que el usuario ya hizo.
     const next = shiftMonth(closedThrough, 1);
@@ -499,7 +507,7 @@ async function submit() {
   const ok = editing.value ? await debts.update(saved as Debt) : !!(created = await debts.add(saved as Omit<Debt, 'id'>));
   if (ok && created && grants && receivedCents) {
     const category = await categories.ensure('Préstamos', 'income', 3);
-    if (category) await transactions.add({ type: 'income', description: `Préstamo: ${created.name}`, categoryId: category.id, amountCents: receivedCents, date: receivedDate.value || today(), loanOf: created.id });
+    if (category) await transactions.add({ type: 'income', description: `Préstamo: ${created.name}`, categoryId: category.id, amountCents: receivedCents, date: receivedDate.value || today(), loanOf: created.id, ...accountData });
   }
   if (ok) {
     toast.success('Deuda guardada');

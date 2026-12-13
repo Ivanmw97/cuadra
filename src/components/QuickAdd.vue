@@ -35,6 +35,7 @@
     <AppField v-model="description" label="Descripción" placeholder="Café con Marta" />
     <PaymentFromMember v-if="type === 'income' && spaces.spaces.length" v-model:space="paySpace" v-model:person="payPerson" />
     <AppSelect v-if="type === 'expense' && cards.length && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+    <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
     <AppSelect v-if="type === 'expense' && spaces.spaces.length" v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
     <p v-if="shareWith && type === 'expense'" class="-mt-2 text-xs text-muted">Sale de tu cuenta entero y se reparte a partes iguales en el espacio.</p>
 
@@ -52,6 +53,7 @@ import AppSelect from './ui/AppSelect.vue';
 import PaymentFromMember from './PaymentFromMember.vue';
 import Segmented from './ui/Segmented.vue';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
+import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
@@ -68,6 +70,8 @@ const toast = useToast();
 
 const { cards, options: payOptions, cardIdOf } = usePayWith();
 const payWith = ref(ACCOUNT);
+const { accountId, options: accountOptions, visible: accountsVisible, remember: rememberAccount, payload: accountPayload } = useAccountChoice();
+const showAccount = computed(() => accountsVisible.value && (type.value === 'income' || payWith.value === ACCOUNT));
 const type = ref<TransactionType>('expense');
 const spaces = useSpaceStore();
 const userStore = useUserStore();
@@ -113,13 +117,15 @@ async function save() {
     categoryId: categoryId.value,
     amountCents: cents,
     date: today(),
-    ...(type.value === 'expense' ? cardIdOf(payWith.value) : {})
+    ...(type.value === 'expense' ? cardIdOf(payWith.value) : {}),
+    ...(showAccount.value ? accountPayload() : {})
   };
   const space = type.value === 'expense' ? spaces.spaces.find(s => s.id === shareWith.value) : undefined;
   const created = space && userStore.user ? await shared.addShared(space, userStore.user.id, data) : await transactions.add(data);
   saving.value = false;
 
   if (created) {
+    if (showAccount.value) rememberAccount();
     toast.success(type.value === 'expense' ? 'Gasto guardado' : 'Ingreso guardado');
     amount.value = '';
     description.value = '';

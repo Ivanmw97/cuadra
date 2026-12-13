@@ -83,7 +83,8 @@ export const useDebtStore = defineStore('debts', {
             amountCents: statement.toPay,
             date: statement.chargeOn,
             debtId: debt.id,
-            ...(card ? { statementOf: debt.id } : {})
+            ...(card ? { statementOf: debt.id } : {}),
+            ...(debt.accountId ? { accountId: debt.accountId } : {})
           });
           if (added) created++;
         }
