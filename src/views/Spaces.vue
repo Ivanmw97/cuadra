@@ -10,8 +10,6 @@
   </AppCard>
 
   <template v-else>
-    <PaymentNotices />
-
     <section v-if="spaces.invites.length" class="flex flex-col gap-3" aria-label="Invitaciones">
       <AppCard v-for="invite in spaces.invites" :key="invite.id" class="flex flex-wrap items-center gap-3 border-accent/30! bg-accent-soft!">
         <Mail :size="18" class="text-accent" aria-hidden="true" />
@@ -73,7 +71,6 @@ import CardArt from '../components/ui/CardArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
-import PaymentNotices from '../components/PaymentNotices.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';

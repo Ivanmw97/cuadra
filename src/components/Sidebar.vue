@@ -10,7 +10,8 @@
   >
     <div class="flex items-center gap-2.5 px-2 pt-2">
       <BrandLogo :size="32" />
-      <span class="font-display text-xl font-bold">Cuadra</span>
+      <span class="flex-1 font-display text-xl font-bold">Cuadra</span>
+      <NotificationBell />
     </div>
 
     <nav aria-label="Principal" class="flex flex-1 flex-col gap-1 overflow-y-auto">
@@ -32,6 +33,7 @@
 <script setup lang="ts">
 import { provide } from 'vue';
 import { ArrowLeftRight, ChartColumn, CreditCard, LayoutDashboard, PiggyBank, Repeat, Settings, Users, Wallet } from '@lucide/vue';
+import NotificationBell from './NotificationBell.vue';
 import SidebarItem from './SidebarItem.vue';
 import UserProfile from './UserProfile.vue';
 import BrandLogo from './ui/BrandLogo.vue';

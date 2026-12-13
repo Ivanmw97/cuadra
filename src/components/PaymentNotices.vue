@@ -1,37 +1,37 @@
 <template>
-  <section v-if="notices.length && preferences.paymentNotices" class="flex flex-col gap-3" aria-label="Avisos de pagos" :style="{ order: 0 }">
-    <AppCard v-for="item in notices" :key="item.expense.id" class="flex flex-wrap items-center gap-3 border-accent/30! bg-accent-soft!">
-      <HandCoins :size="20" class="text-accent" aria-hidden="true" />
-      <p class="min-w-56 flex-1 text-sm">
-        <strong>{{ item.space.members[item.expense.paidBy]?.name ?? 'Alguien' }}</strong> dice que te ha pagado
-        <strong class="tabular-nums">{{ formatMoney(item.expense.amountCents) }}</strong> en <strong>{{ item.space.name }}</strong>
-        <span class="text-muted"> · {{ shortDate(item.expense.date) }}</span>
+  <ul v-if="notices.length" class="flex flex-col gap-2.5" aria-label="Pagos por confirmar">
+    <li v-for="item in notices" :key="item.expense.id" class="flex flex-col gap-3 rounded-xl border border-line p-3.5">
+      <p class="flex items-start gap-2.5 text-sm">
+        <HandCoins :size="18" class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+        <span>
+          <strong>{{ item.space.members[item.expense.paidBy]?.name ?? 'Alguien' }}</strong> dice que te ha pagado
+          <strong class="tabular-nums">{{ formatMoney(item.expense.amountCents) }}</strong> en <strong>{{ item.space.name }}</strong>
+          <span class="text-muted"> · {{ shortDate(item.expense.date) }}</span>
+        </span>
       </p>
-      <AppButton variant="ghost" :loading="busy === item.expense.id" @click="reject(item)">Rechazar</AppButton>
-      <AppButton :loading="busy === item.expense.id" @click="accept(item)">Añadir a mi cuenta</AppButton>
-    </AppCard>
-  </section>
+      <div class="flex justify-end gap-2">
+        <AppButton variant="ghost" :loading="busy === item.expense.id" @click="reject(item)">Rechazar</AppButton>
+        <AppButton :loading="busy === item.expense.id" @click="accept(item)">Añadir a mi cuenta</AppButton>
+      </div>
+    </li>
+  </ul>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { HandCoins } from '@lucide/vue';
 import AppButton from './ui/AppButton.vue';
-import AppCard from './ui/AppCard.vue';
+import { useNotifications } from '../composables/useNotifications';
 import { useSharedRecord } from '../composables/useSharedRecord';
-import { useSpaceStore } from '../store/spaces';
 import { useToast } from '../composables/useToast';
-import { usePreferences } from '../composables/usePreferences';
 import { shortDate } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 
-const spaces = useSpaceStore();
-const { preferences } = usePreferences();
+const { payments: notices } = useNotifications();
 const shared = useSharedRecord();
 const toast = useToast();
 const busy = ref('');
 
-const notices = computed(() => spaces.incomingPayments);
 type Notice = (typeof notices.value)[number];
 
 async function accept(item: Notice) {

@@ -6,8 +6,6 @@
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <PaymentNotices />
-
   <section v-if="isVisible('saldo')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
@@ -239,7 +237,6 @@ import { useScope } from '../composables/useScope';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import Sparkline from '../components/ui/Sparkline.vue';
 import UserAvatar from '../components/ui/Avatar.vue';
-import PaymentNotices from '../components/PaymentNotices.vue';
 import QuickAdd from '../components/QuickAdd.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import { useBudgetStore } from '../store/budgets';

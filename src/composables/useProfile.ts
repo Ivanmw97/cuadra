@@ -52,6 +52,7 @@ export function useProfile() {
 
   const avatarColor = computed(() => profile.value?.avatar_color ?? 0);
   const avatarPhoto = computed(() => profile.value?.avatar_photo ?? null);
+  const avatarId = computed(() => profile.value?.avatar_id ?? null);
 
-  return { profile, displayName, avatarColor, avatarPhoto, load, save };
+  return { profile, displayName, avatarColor, avatarPhoto, avatarId, load, save };
 }

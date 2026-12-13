@@ -8,7 +8,7 @@
   <AppCard class="flex flex-col gap-5">
     <h2 class="font-display text-lg font-semibold">Tu imagen</h2>
     <div class="flex flex-wrap items-center gap-5">
-      <Avatar :name="displayName" :size="88" :color-index="color" :photo="photo" />
+      <Avatar :name="displayName" :size="88" :color-index="color" :photo="photo" :avatar-id="avatarId" />
       <div class="flex flex-col gap-2.5">
         <div class="flex flex-wrap gap-2.5">
           <AppButton variant="secondary" :icon="ImagePlus" :loading="uploading" @click="fileInput?.click()">Subir foto</AppButton>
@@ -18,7 +18,33 @@
         <p class="text-xs text-muted">Se recorta en cuadrado y se guarda reducida.</p>
       </div>
     </div>
-    <fieldset v-if="!photo" class="flex flex-col gap-2">
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-[13px] font-medium text-ink">O elige un avatar</legend>
+      <div class="grid grid-cols-4 gap-3 sm:grid-cols-7">
+        <button
+          type="button"
+          :aria-pressed="!photo && !avatarId"
+          aria-label="Mis iniciales"
+          :class="['mx-auto flex size-14 items-center justify-center rounded-full ring-2 ring-offset-2 ring-offset-surface transition', !photo && !avatarId ? 'ring-ink' : 'ring-transparent hover:ring-line']"
+          @click="chooseInitials"
+        >
+          <Avatar :name="displayName" :size="52" :color-index="color" />
+        </button>
+        <button
+          v-for="item in AVATARS"
+          :key="item.id"
+          type="button"
+          :aria-pressed="!photo && avatarId === item.id"
+          :aria-label="item.name"
+          :title="item.name"
+          :class="['mx-auto flex size-14 items-center justify-center rounded-full ring-2 ring-offset-2 ring-offset-surface transition', !photo && avatarId === item.id ? 'ring-ink' : 'ring-transparent hover:ring-line']"
+          @click="chooseAvatar(item.id)"
+        >
+          <Avatar :name="item.name" :size="52" :avatar-id="item.id" />
+        </button>
+      </div>
+    </fieldset>
+    <fieldset v-if="!photo && !avatarId" class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">Color de tus iniciales</legend>
       <div class="flex flex-wrap gap-2.5">
         <button
@@ -75,12 +101,13 @@ import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { useUserStore } from '../../store/user';
 import { photoToDataUrl } from '../../lib/avatar';
+import { AVATARS } from '../../lib/avatars';
 import { errorMessage } from '../../lib/errors';
 
 const router = useRouter();
 const userStore = useUserStore();
 const toast = useToast();
-const { profile, displayName, avatarColor, avatarPhoto, load, save } = useProfile();
+const { profile, displayName, avatarColor, avatarPhoto, avatarId, load, save } = useProfile();
 const transactions = useTransactionStore();
 const goals = useGoalStore();
 const debts = useDebtStore();
@@ -125,6 +152,8 @@ async function saveProfile() {
 
 const setColor = (index: number) => persist({ avatar_color: index }, 'Color cambiado');
 const removePhoto = () => persist({ avatar_photo: null }, 'Foto quitada');
+const chooseAvatar = (id: string) => persist({ avatar_id: id, avatar_photo: null }, 'Avatar cambiado');
+const chooseInitials = () => persist({ avatar_id: null, avatar_photo: null }, 'Ahora se ven tus iniciales');
 
 async function onPhoto(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -133,7 +162,7 @@ async function onPhoto(event: Event) {
   if (!file) return;
   uploading.value = true;
   try {
-    await persist({ avatar_photo: await photoToDataUrl(file) }, 'Foto actualizada');
+    await persist({ avatar_photo: await photoToDataUrl(file), avatar_id: null }, 'Foto actualizada');
   } catch (error) {
     toast.error(errorMessage(error) || 'No se pudo usar esa imagen');
   } finally {

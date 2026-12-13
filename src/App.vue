@@ -15,7 +15,8 @@
         <button type="button" class="-ml-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-hover" aria-label="Abrir menú" @click="menuOpen = true">
           <Menu :size="20" aria-hidden="true" />
         </button>
-        <span class="font-display text-base font-semibold">{{ route.meta.title }}</span>
+        <span class="flex-1 font-display text-base font-semibold">{{ route.meta.title }}</span>
+        <NotificationBell />
       </div>
 
       <main :key="route.path" class="page mx-auto flex w-full max-w-300 flex-1 flex-col gap-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
@@ -29,6 +30,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Menu } from '@lucide/vue';
+import NotificationBell from './components/NotificationBell.vue';
 import Sidebar from './components/Sidebar.vue';
 import Splash from './components/Splash.vue';
 import ToastHost from './components/ui/ToastHost.vue';
