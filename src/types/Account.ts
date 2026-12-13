@@ -8,6 +8,7 @@ export interface Account {
   initialCents: number;
   color: number;
   icon?: string;
+  bank?: string;
   // La cuenta donde caen los movimientos que no indican otra (los anteriores a que existieran las cuentas).
   main?: boolean;
   // Falso hasta que el usuario indica cuánto dinero tiene en la cuenta.

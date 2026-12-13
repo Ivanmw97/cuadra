@@ -1,5 +1,6 @@
 <template>
-  <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${scopeHint}`">
+  <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${viewAccount ? ` · ${viewAccount.name}` : ''}${scopeHint}`">
+    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="[{ value: 'all', label: 'Todas las cuentas' }, ...accounts.active.map(a => ({ value: a.id, label: a.name }))]" />
     <ScopeFilter />
     <MonthPicker v-model="month" />
     <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
@@ -10,7 +11,7 @@
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
-          <span class="text-[13px] font-medium text-muted">Saldo disponible</span>
+          <span class="text-[13px] font-medium text-muted">{{ viewAccount ? `Saldo de ${viewAccount.name}` : "Saldo disponible" }}</span>
           <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -20,7 +21,7 @@
           <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
         </div>
       </div>
-      <ChartCanvas v-if="hasData" :key="openingBalance" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
+      <ChartCanvas v-if="hasData" :key="`${accountView}-${openingBalance}`" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
       <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo." />
     </AppCard>
 
@@ -269,7 +270,8 @@ import { useProfile } from '../composables/useProfile';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
 import { iconIdFor } from '../lib/icons';
-import { totalBalance, balanceOf } from '../lib/accounts';
+import AppSelect from '../components/ui/AppSelect.vue';
+import { accountIdOf, totalBalance, balanceOf } from '../lib/accounts';
 import AccountSetup from '../components/AccountSetup.vue';
 import IconBadge from '../components/ui/IconBadge.vue';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
@@ -314,10 +316,18 @@ const elapsedDays = computed(() => (isCurrentMonth.value ? Number(today().slice(
 const { scope, scopeSpace, apply: applyScope } = useScope();
 const hasSpaceMoves = computed(() => transactions.transactions.some(t => t.spaceId));
 const scopeHint = computed(() => (!hasSpaceMoves.value || scope.value === 'all' ? '' : scope.value === 'mine' ? ' · solo lo personal' : (scopeSpace.value ? ` · solo ${spaces.byId(scopeSpace.value)?.name ?? 'el espacio'}` : ' · solo lo de espacios')));
-const scoped = computed(() => applyScope(transactions.transactions, hasSpaceMoves.value));
+// Vista por cuenta: solo cuenta el dinero que entra y sale de la cuenta elegida (las compras con tarjeta no tocan ninguna hasta su cargo).
+const accountView = ref('all');
+const viewAccount = computed(() => (accountView.value === 'all' ? undefined : accounts.byId(accountView.value)));
+const accountTransactions = computed(() => {
+  const account = viewAccount.value;
+  if (!account) return transactions.transactions;
+  return transactions.transactions.filter(t => !t.cardId && accountIdOf(t, accounts.accounts) === account.id);
+});
+const scoped = computed(() => applyScope(accountTransactions.value, hasSpaceMoves.value));
 const monthTransactions = computed(() => inMonth(scoped.value, month.value));
 const summary = computed(() => totals(monthTransactions.value));
-const realSummary = computed(() => totals(inMonth(transactions.transactions, month.value)));
+const realSummary = computed(() => totals(inMonth(accountTransactions.value, month.value)));
 const hasData = computed(() => monthTransactions.value.length > 0);
 const byCategory = computed(() => expensesByCategory(monthTransactions.value, categories.categories));
 const recent = computed(() => scoped.value.slice(0, 7));
@@ -325,13 +335,13 @@ const recent = computed(() => scoped.value.slice(0, 7));
 
 const prevMonth = computed(() => shiftMonth(month.value, -1));
 const prevMonthName = computed(() => monthLabel(prevMonth.value).split(' ')[0].toLowerCase());
-const prevTransactions = computed(() => inMonth(transactions.transactions, prevMonth.value));
+const prevTransactions = computed(() => inMonth(accountTransactions.value, prevMonth.value));
 
 // Cargos de tarjeta que aún caen este mes: salen de la cuenta aunque las compras fueran del mes pasado.
 const pendingCardCharges = computed(() => {
   if (!isCurrentMonth.value) return 0;
   return debts.debts
-    .filter(d => d.kind === 'card')
+    .filter(d => d.kind === 'card' && (!viewAccount.value || (d.accountId ?? accounts.mainId) === viewAccount.value.id))
     .flatMap(d => statementsFor(d, transactions.transactions, today()))
     .filter(s => !s.due && s.chargeOn.startsWith(month.value))
     .reduce((sum, s) => sum + s.toPay, 0);
@@ -349,8 +359,9 @@ const cardSpentThisMonth = computed(() => monthTransactions.value.filter(t => t.
 
 // Saldo real: el inicial de las cuentas más todos sus movimientos hasta el final del mes (o hasta hoy).
 const monthEnd = computed(() => (isCurrentMonth.value ? today() : `${month.value}-${String(daysInMonth(month.value)).padStart(2, '0')}`));
-const balanceNow = computed(() => totalBalance(accounts.accounts, transactions.transactions, monthEnd.value));
-const openingBalance = computed(() => totalBalance(accounts.accounts, transactions.transactions, addDays(`${month.value}-01`, -1)));
+const balanceAt = (upTo: string) => (viewAccount.value ? balanceOf(viewAccount.value, accounts.accounts, transactions.transactions, upTo) : totalBalance(accounts.accounts, transactions.transactions, upTo));
+const balanceNow = computed(() => balanceAt(monthEnd.value));
+const openingBalance = computed(() => balanceAt(addDays(`${month.value}-01`, -1)));
 
 const projection = computed(() =>
   (prevTransactions.value.length
@@ -438,7 +449,7 @@ const spaceRows = computed(() => {
 
 function balanceChart() {
   const lastDay = elapsedDays.value;
-  const data = balanceSeries(transactions.transactions, month.value, lastDay).map(c => (c + openingBalance.value) / 100);
+  const data = balanceSeries(accountTransactions.value, month.value, lastDay).map(c => (c + openingBalance.value) / 100);
   const accent = cssVar('--accent');
   const muted = cssVar('--muted');
   return {

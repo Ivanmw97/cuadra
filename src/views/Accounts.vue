@@ -16,7 +16,7 @@
         <IconBadge :icon="account.icon ?? defaultIcon(account.kind)" :color="account.color" />
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate font-semibold">{{ account.name }}</span>
-          <span class="text-xs text-muted">{{ kindLabel(account.kind) }}</span>
+          <span class="truncate text-xs text-muted">{{ account.bank ? `${account.bank} · ` : '' }}{{ kindLabel(account.kind) }}</span>
         </span>
         <Chip v-if="account.main" tone="good">Principal</Chip>
         <Chip v-else-if="account.archived" tone="neutral">Archivada</Chip>
@@ -34,6 +34,10 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Cuenta de ahorro" :error="errors.name" />
       <AppSelect v-model="kind" label="Tipo" :options="ACCOUNT_KINDS.map(k => ({ value: k.value, label: k.label }))" />
+      <template v-if="kind !== 'cash'">
+        <AppSelect v-model="bankChoice" label="Banco" :options="[{ value: '', label: 'Sin banco' }, ...LENDER_OPTIONS]" />
+        <AppField v-if="bankChoice === OTHER_LENDER" v-model="bankOther" label="¿Qué banco?" placeholder="Nombre del banco" :error="errors.bank" />
+      </template>
       <AppField v-model="balance" :label="editing ? 'Saldo actual (€)' : 'Saldo inicial (€)'" inputmode="decimal" placeholder="0,00" :error="errors.balance" :hint="editing ? 'Si no cuadra con tu banco, cámbialo y se ajusta el saldo inicial.' : undefined" />
       <fieldset class="flex flex-col gap-2">
         <legend class="text-[13px] font-medium text-ink">Color</legend>
@@ -55,11 +59,15 @@
         <input v-model="makeMain" type="checkbox" class="mt-0.5 size-4 accent-(--accent)" />
         <span>Es mi cuenta principal (la que se usa si no eliges otra).</span>
       </label>
+      <div v-if="confirmingDelete && editing" class="flex flex-col gap-3 rounded-xl bg-hover p-3.5">
+        <p class="text-sm">{{ usage ? 'Esta cuenta tiene movimientos. Elige a qué cuenta pasan; no se borra ninguno.' : 'Se borrará la cuenta. No tiene movimientos.' }}</p>
+        <AppSelect v-if="usage" v-model="moveTo" label="Pasar sus movimientos a" :options="otherOptions" />
+        <p v-if="editing.initialCents" class="text-xs text-muted">El saldo con el que empezó ({{ formatMoney(editing.initialCents) }}) deja de contar en el total.</p>
+        <p v-if="editing.main" class="text-xs text-muted">Era la principal: la cuenta elegida pasará a serlo.</p>
+      </div>
       <div class="flex flex-wrap items-center justify-end gap-2.5">
-        <template v-if="editing && !editing.main">
-          <AppButton variant="ghost" @click="toggleArchive">{{ editing.archived ? 'Reactivar' : 'Archivar' }}</AppButton>
-          <AppButton variant="danger" :icon="Trash2" class="mr-auto" :disabled="!!usage" :title="usage ? 'Tiene movimientos: archívala en su lugar' : undefined" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
-        </template>
+        <AppButton v-if="editing && !editing.main" variant="ghost" @click="toggleArchive">{{ editing.archived ? 'Reactivar' : 'Archivar' }}</AppButton>
+        <AppButton v-if="editing && accounts.accounts.length > 1" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
         <AppButton type="submit" :loading="saving">Guardar</AppButton>
       </div>
@@ -101,7 +109,10 @@ import { useAccountStore } from '../store/accounts';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
-import { ACCOUNT_KINDS, balanceOf as accountBalance, initialFor, kindLabel, totalBalance } from '../lib/accounts';
+import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, kindLabel, totalBalance } from '../lib/accounts';
+import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '../lib/banks';
+import { useRecurringStore } from '../store/recurring';
+import { useDebtStore } from '../store/debts';
 import { today } from '../lib/dates';
 import { formatMoney, parseMoney, parseSignedMoney } from '../lib/money';
 import type { Account, AccountKind } from '../types/Account';
@@ -110,6 +121,8 @@ const accounts = useAccountStore();
 const transactions = useTransactionStore();
 const categories = useCategoryStore();
 const toast = useToast();
+const recurring = useRecurringStore();
+const debts = useDebtStore();
 
 const showArchived = ref(false);
 const visibleAccounts = computed(() => accounts.accounts.filter(a => showArchived.value || !a.archived));
@@ -128,9 +141,13 @@ const icon = ref('banco');
 const makeMain = ref(false);
 const saving = ref(false);
 const confirmingDelete = ref(false);
-const errors = reactive({ name: '', balance: '', move: '' });
+const bankChoice = ref('');
+const bankOther = ref('');
+const moveTo = ref('');
+const errors = reactive({ name: '', balance: '', move: '', bank: '' });
+const otherOptions = computed(() => accounts.accounts.filter(a => a.id !== editing.value?.id && !a.archived).map(a => ({ value: a.id, label: a.name })));
 
-const usage = computed(() => !!editing.value && transactions.transactions.some(t => t.accountId === editing.value?.id));
+const usage = computed(() => !!editing.value && transactions.transactions.some(t => accountIdOf(t, accounts.accounts) === editing.value?.id));
 
 function openNew() {
   editing.value = null;
@@ -140,8 +157,10 @@ function openNew() {
   color.value = accounts.accounts.length % 8;
   icon.value = 'banco';
   makeMain.value = false;
+  bankChoice.value = '';
+  bankOther.value = '';
   confirmingDelete.value = false;
-  Object.assign(errors, { name: '', balance: '' });
+  Object.assign(errors, { name: '', balance: '', bank: '' });
   formOpen.value = true;
 }
 
@@ -153,8 +172,11 @@ function openEdit(account: Account) {
   color.value = account.color;
   icon.value = account.icon ?? defaultIcon(account.kind);
   makeMain.value = false;
+  const known = BANKS.includes(account.bank ?? '');
+  bankChoice.value = !account.bank ? '' : known ? account.bank : OTHER_LENDER;
+  bankOther.value = account.bank && !known ? account.bank : '';
   confirmingDelete.value = false;
-  Object.assign(errors, { name: '', balance: '' });
+  Object.assign(errors, { name: '', balance: '', bank: '' });
   formOpen.value = true;
 }
 
@@ -162,17 +184,22 @@ async function save() {
   const cents = balance.value.trim() ? parseSignedMoney(balance.value) : 0;
   errors.name = name.value.trim() ? '' : 'Escribe un nombre.';
   errors.balance = cents === null ? 'Escribe un importe válido.' : '';
-  if (errors.name || errors.balance || cents === null) return;
+  const bank = kind.value === 'cash' ? '' : bankChoice.value === OTHER_LENDER ? bankOther.value.trim() : bankChoice.value;
+  errors.bank = bankChoice.value === OTHER_LENDER && !bank ? 'Escribe el nombre del banco.' : '';
+  if (errors.name || errors.balance || errors.bank || cents === null) return;
 
   saving.value = true;
   let ok: boolean;
   if (editing.value) {
     const current = editing.value;
     const initialCents = initialFor(cents, current, accounts.accounts, transactions.transactions, today());
-    ok = await accounts.update({ ...current, name: name.value.trim(), kind: kind.value, color: color.value, icon: icon.value, initialCents, initialSet: true });
+    const next: Account = { ...current, name: name.value.trim(), kind: kind.value, color: color.value, icon: icon.value, initialCents, initialSet: true };
+    if (bank) next.bank = bank;
+    else delete next.bank;
+    ok = await accounts.update(next);
     if (ok && makeMain.value) ok = await accounts.setMain(current.id);
   } else {
-    ok = !!(await accounts.add({ name: name.value.trim(), kind: kind.value, color: color.value, icon: icon.value, initialCents: cents, initialSet: true }));
+    ok = !!(await accounts.add({ name: name.value.trim(), kind: kind.value, color: color.value, icon: icon.value, initialCents: cents, initialSet: true, ...(bank ? { bank } : {}) }));
   }
   saving.value = false;
   if (ok) {
@@ -190,12 +217,44 @@ async function toggleArchive() {
 }
 
 async function remove() {
-  if (!editing.value || usage.value) return;
+  const target = editing.value;
+  if (!target) return;
   if (!confirmingDelete.value) {
+    moveTo.value = otherOptions.value[0]?.value ?? '';
     confirmingDelete.value = true;
     return;
   }
-  if (await accounts.remove(editing.value.id)) {
+  const destination = accounts.byId(moveTo.value);
+  if (usage.value && !destination) return;
+
+  saving.value = true;
+  if (destination) {
+    const asDefault = destination.main || (target.main && accounts.mainId === target.id);
+    // Los movimientos sin cuenta propia caían en la principal: si era esta, hay que marcarlos antes de borrarla.
+    if (target.main && !(await accounts.setMain(destination.id))) return void (saving.value = false);
+    const ids = new Set(transactions.transactions.filter(t => accountIdOf(t, accounts.accounts) === target.id).map(t => t.id));
+    for (const t of transactions.transactions.filter(item => ids.has(item.id))) {
+      const next = { ...t };
+      if (asDefault || destination.main || target.main) delete next.accountId;
+      else next.accountId = destination.id;
+      if (!(await transactions.update(next))) return void (saving.value = false);
+    }
+    for (const rule of recurring.rules.filter(r => r.accountId === target.id)) {
+      const next = { ...rule };
+      if (destination.main || target.main) delete next.accountId;
+      else next.accountId = destination.id;
+      await recurring.update(next);
+    }
+    for (const debt of debts.debts.filter(d => d.accountId === target.id)) {
+      const next = { ...debt };
+      if (destination.main || target.main) delete next.accountId;
+      else next.accountId = destination.id;
+      await debts.update(next);
+    }
+  }
+  const ok = await accounts.remove(target.id);
+  saving.value = false;
+  if (ok) {
     toast.success('Cuenta borrada');
     formOpen.value = false;
   }
