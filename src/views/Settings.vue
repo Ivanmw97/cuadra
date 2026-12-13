@@ -38,6 +38,22 @@
       :options="[{ value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }, { value: 'system', label: 'Sistema' }]"
       @update:model-value="theme.setPreference($event as ThemePreference)"
     />
+    <fieldset class="flex flex-col gap-2.5">
+      <legend class="text-[13px] font-medium text-ink">Color de acento</legend>
+      <div class="flex flex-wrap gap-2.5">
+        <button
+          v-for="option in ACCENTS"
+          :key="option.id"
+          type="button"
+          :aria-pressed="theme.accent.value === option.id"
+          :aria-label="option.name"
+          :title="option.name"
+          :class="['size-11 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', theme.accent.value === option.id ? 'ring-ink' : 'ring-transparent hover:ring-line']"
+          :style="{ backgroundColor: option.swatch }"
+          @click="theme.setAccent(option.id)"
+        />
+      </div>
+    </fieldset>
   </AppCard>
 
   <AppCard class="flex flex-col gap-4">
@@ -118,7 +134,7 @@ import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
 import { authService } from '../services/auth';
 import { useProfile } from '../composables/useProfile';
-import { useTheme, type ThemePreference } from '../composables/useTheme';
+import { ACCENTS, useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { buildBackup, parseBackup } from '../lib/backup';
 import { wipePersonalData } from '../lib/wipe';

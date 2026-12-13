@@ -54,6 +54,16 @@
   color-scheme: dark;
 }
 
+/* Colores de acento elegibles; el esmeralda es el predeterminado y no necesita atributo. */
+:root[data-accent="azul"] { --accent: #1f5fa8; --accent-soft: #e1ecf8; --on-accent: #ffffff; }
+:root[data-accent="violeta"] { --accent: #6b4fa0; --accent-soft: #ece6f6; --on-accent: #ffffff; }
+:root[data-accent="ambar"] { --accent: #a8650b; --accent-soft: #f8ebd0; --on-accent: #ffffff; }
+:root[data-accent="rosa"] { --accent: #b0407a; --accent-soft: #f8e4ee; --on-accent: #ffffff; }
+.dark[data-accent="azul"] { --accent: #6fa3d8; --accent-soft: #1b2a3d; --on-accent: #0a1d33; }
+.dark[data-accent="violeta"] { --accent: #a58be0; --accent-soft: #2a2240; --on-accent: #1a1230; }
+.dark[data-accent="ambar"] { --accent: #e0a93e; --accent-soft: #3a2e12; --on-accent: #2b1c03; }
+.dark[data-accent="rosa"] { --accent: #e07fb0; --accent-soft: #3a1d2c; --on-accent: #2d0d1f; }
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
