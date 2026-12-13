@@ -1,16 +1,21 @@
 <template>
-  <PageHeader title="Deudas" subtitle="Tarjetas de crédito, préstamos y lo que debes, en un solo sitio.">
-    <AppButton :icon="Plus" @click="openNew">Nueva deuda</AppButton>
-  </PageHeader>
+  <PageHeader title="Deudas" subtitle="Tarjetas de crédito, préstamos y lo que debes, en un solo sitio." />
 
   <AppCard v-if="debts.debts.length" class="grid gap-4 sm:grid-cols-3">
-    <div class="flex flex-col"><span class="text-[13px] text-muted">Deuda financiada</span><span class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(totalBalance) }}</span></div>
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Deuda financiada</span><span class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(totalBalance) }}</span><span class="text-xs text-muted">Tarjetas {{ formatMoney(cardsBalance) }} · préstamos {{ formatMoney(totalBalance - cardsBalance) }}</span></div>
     <div class="flex flex-col"><span class="text-[13px] text-muted">Gastado en tarjetas sin cobrar</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(totalUnsettled) }}</span></div>
     <div class="flex flex-col"><span class="text-[13px] text-muted">Próximo cargo</span><span class="font-display text-2xl font-bold tabular-nums">{{ nextCharge }}</span></div>
   </AppCard>
 
-  <section v-if="debts.debts.length" class="grid gap-4 md:grid-cols-2">
-    <AppCard v-for="debt in sorted" :key="debt.id" class="flex flex-col gap-4">
+  <template v-if="debts.debts.length">
+  <section v-for="group in groups" :key="group.key" class="flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="font-display text-lg font-bold">{{ group.title }}</h2>
+      <AppButton variant="secondary" :icon="Plus" @click="openNew(group.key)">{{ group.add }}</AppButton>
+    </div>
+    <p v-if="!group.items.length" class="text-sm text-muted">{{ group.empty }}</p>
+    <div class="grid gap-4 md:grid-cols-2">
+    <AppCard v-for="debt in group.items" :key="debt.id" class="flex flex-col gap-4">
       <div class="flex items-center gap-3">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
           <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
@@ -84,17 +89,22 @@
         <AppButton variant="secondary" :icon="Banknote" :disabled="debt.balanceCents === 0" @click="openPayment(debt)">Registrar pago</AppButton>
       </div>
     </AppCard>
+    </div>
   </section>
+  </template>
 
   <AppCard v-else>
     <EmptyState :icon="CreditCard" title="Sin deudas registradas" text="Añade una tarjeta de crédito, un préstamo o una deuda con alguien para ver cuánto debes y cuándo vence cada pago.">
-      <AppButton :icon="Plus" @click="openNew">Añadir deuda</AppButton>
+      <div class="flex flex-wrap justify-center gap-2.5">
+        <AppButton :icon="Plus" @click="openNew('card')">Nueva tarjeta</AppButton>
+        <AppButton variant="secondary" :icon="Plus" @click="openNew('other')">Nuevo préstamo</AppButton>
+      </div>
     </EmptyState>
   </AppCard>
 
-  <AppModal v-model="formOpen" :title="editing ? 'Editar deuda' : 'Nueva deuda'">
+  <AppModal v-model="formOpen" :title="editing ? (kind === 'card' ? 'Editar tarjeta' : 'Editar deuda') : kind === 'card' ? 'Nueva tarjeta' : 'Nuevo préstamo'">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-      <AppSelect v-model="kind" label="Tipo" :options="kindOptions" />
+      <AppSelect v-if="kind !== 'card'" v-model="kind" label="Tipo" :options="kindOptions" />
       <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco, préstamo del coche" :error="errors.name" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
@@ -199,7 +209,7 @@ const toast = useToast();
 
 const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
 const kindIcon = { card: CreditCard, loan: Landmark, other: UserRound };
-const kindOptions = (Object.keys(kindLabel) as DebtKind[]).map(value => ({ value, label: value === 'loan' ? 'Préstamo (coche, hipoteca…)' : kindLabel[value] }));
+const kindOptions = (Object.keys(kindLabel) as DebtKind[]).filter(value => value !== 'card').map(value => ({ value, label: value === 'loan' ? 'Préstamo (coche, hipoteca…)' : kindLabel[value] }));
 
 const formatRate = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const upcoming = (debt: Debt): Statement[] => statementsFor(debt, transactions.transactions, today()).filter(s => !s.due);
@@ -226,6 +236,11 @@ const nextPayment = (debt: Debt) => {
 const history = (id: string) => transactions.transactions.filter(t => t.debtId === id || t.cardId === id).slice(0, 3);
 
 const sorted = computed(() => [...debts.debts].sort((a, b) => b.balanceCents - a.balanceCents));
+const groups = computed(() => [
+  { key: 'card' as const, title: 'Tarjetas', add: 'Nueva tarjeta', empty: 'Aún no tienes ninguna tarjeta. Añádela para ver su límite, sus cargos y tus financiaciones.', items: sorted.value.filter(d => d.kind === 'card') },
+  { key: 'other' as const, title: 'Préstamos y otras deudas', add: 'Nuevo préstamo', empty: 'Aún no tienes préstamos. Añade el del coche, la hipoteca o lo que debas a alguien.', items: sorted.value.filter(d => d.kind !== 'card') }
+]);
+const cardsBalance = computed(() => debts.debts.filter(d => d.kind === 'card').reduce((sum, d) => sum + d.balanceCents, 0));
 const totalBalance = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceCents, 0));
 const totalUnsettled = computed(() => debts.debts.filter(d => d.kind === 'card').reduce((sum, d) => sum + unsettled(d), 0));
 
@@ -281,9 +296,9 @@ function resetErrors() {
 // Las financiaciones que salen de gastos del mes se gestionan desde la tarjeta; aquí solo las que el usuario escribió.
 const manualPlans = (debt: Debt) => (debt.plans ?? []).filter(p => !p.source);
 
-function openNew() {
+function openNew(group: 'card' | 'other') {
   editing.value = null;
-  kind.value = 'card';
+  kind.value = group === 'card' ? 'card' : 'loan';
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
   planRows.value = [];
   resetErrors();
