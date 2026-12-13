@@ -129,7 +129,7 @@
               <td class="whitespace-nowrap py-3.5 pr-3 text-[13px] text-muted">{{ shortDate(item.date) }}</td>
               <td class="px-3 py-3.5 font-medium">{{ item.description }}</td>
               <td class="px-3 py-3.5">
-                <span class="inline-flex items-center gap-2 text-muted"><CategoryDot :color="categories.byId(item.categoryId)?.color ?? 4" />{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }}</span>
+                <span class="inline-flex items-center gap-2 text-muted"><IconBadge size="sm" :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" />{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }}</span>
               </td>
               <td :class="['whitespace-nowrap py-3.5 pl-3 text-right font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : '']">
                 {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
@@ -198,7 +198,7 @@ import { ChartColumn, Plus, Repeat } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
-import CategoryDot from '../components/ui/CategoryDot.vue';
+import IconBadge from '../components/ui/IconBadge.vue';
 import ChartCanvas from '../components/ui/ChartCanvas.vue';
 import Chip from '../components/ui/Chip.vue';
 import DonutChart from '../components/ui/DonutChart.vue';
@@ -221,6 +221,7 @@ import { useUserStore } from '../store/user';
 import { useProfile } from '../composables/useProfile';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
+import { iconIdFor } from '../lib/icons';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
 import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';

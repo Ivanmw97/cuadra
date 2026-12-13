@@ -7,4 +7,7 @@ export interface Goal {
   monthlyCents?: number;
   contribDay?: number;
   closedThrough?: string;
+  // Portada de la meta: diseño (lib/cardSkins.ts) e icono (lib/icons.ts).
+  skin?: string;
+  icon?: string;
 }

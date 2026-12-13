@@ -60,8 +60,10 @@
     <h2 class="font-display text-lg font-semibold">Categorías</h2>
     <ul class="grid gap-2 sm:grid-cols-2">
       <li v-for="category in categories.categories" :key="category.id" class="flex items-center gap-2.5 rounded-xl border border-line px-3 py-1.5">
-        <CategoryDot :color="category.color" />
-        <span class="flex-1 truncate text-sm">{{ category.name }}</span>
+        <button type="button" class="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left" :aria-label="`Cambiar el icono de ${category.name}`" @click="openCategory(category)">
+          <IconBadge :icon="iconIdFor(category)" :color="category.color" />
+          <span class="flex-1 truncate text-sm">{{ category.name }}</span>
+        </button>
         <Chip tone="neutral">{{ category.type === 'expense' ? 'Gasto' : 'Ingreso' }}</Chip>
         <button type="button" class="flex size-11 items-center justify-center rounded-lg text-muted hover:text-neg" :aria-label="`Borrar ${category.name}`" @click="removeCategory(category)">
           <Trash2 :size="16" aria-hidden="true" />
@@ -74,6 +76,31 @@
       <AppButton type="submit" variant="secondary" :icon="Plus">Añadir</AppButton>
     </form>
   </AppCard>
+
+  <AppModal v-model="categoryOpen" :title="`Icono y color de ${editingCategory?.name ?? ''}`">
+    <div class="flex flex-col gap-4">
+      <IconPicker v-model="categoryIcon" />
+      <fieldset class="flex flex-col gap-2">
+        <legend class="text-[13px] font-medium text-ink">Color</legend>
+        <div class="flex flex-wrap gap-2.5">
+          <button
+            v-for="index in 8"
+            :key="index"
+            type="button"
+            :aria-pressed="categoryColor === index - 1"
+            :aria-label="`Color ${index}`"
+            :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', categoryColor === index - 1 ? 'ring-ink' : 'ring-transparent hover:ring-line']"
+            :style="{ background: `var(--cat-${index - 1})` }"
+            @click="categoryColor = index - 1"
+          />
+        </div>
+      </fieldset>
+      <div class="flex justify-end gap-2.5">
+        <AppButton variant="ghost" @click="categoryOpen = false">Cancelar</AppButton>
+        <AppButton @click="saveCategory">Guardar</AppButton>
+      </div>
+    </div>
+  </AppModal>
 
   <AppCard class="flex flex-col gap-4">
     <h2 class="font-display text-lg font-semibold">Tus datos</h2>
@@ -121,7 +148,8 @@ import AppCard from '../components/ui/AppCard.vue';
 import AppModal from '../components/ui/AppModal.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppSelect from '../components/ui/AppSelect.vue';
-import CategoryDot from '../components/ui/CategoryDot.vue';
+import IconBadge from '../components/ui/IconBadge.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import Chip from '../components/ui/Chip.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import Segmented from '../components/ui/Segmented.vue';
@@ -141,6 +169,7 @@ import { wipePersonalData } from '../lib/wipe';
 import { useAppData } from '../composables/useAppData';
 import { today } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
+import { iconIdFor } from '../lib/icons';
 import { download } from '../lib/export';
 import type { Category } from '../types/Category';
 import type { TransactionType } from '../types/Transaction';
@@ -220,6 +249,30 @@ async function addCategory() {
 
   const created = await categories.add({ name, type: newCategoryType.value, color: categories.categories.length % 8 });
   if (created) newCategory.value = '';
+}
+
+const editingCategory = ref<Category | null>(null);
+const categoryIcon = ref('');
+const categoryColor = ref(0);
+const categoryOpen = computed({
+  get: () => !!editingCategory.value,
+  set: open => {
+    if (!open) editingCategory.value = null;
+  }
+});
+
+function openCategory(category: Category) {
+  editingCategory.value = category;
+  categoryIcon.value = iconIdFor(category);
+  categoryColor.value = category.color;
+}
+
+async function saveCategory() {
+  if (!editingCategory.value) return;
+  if (await categories.update({ ...editingCategory.value, icon: categoryIcon.value, color: categoryColor.value })) {
+    toast.success('Categoría actualizada');
+    editingCategory.value = null;
+  }
 }
 
 async function removeCategory(category: Category) {

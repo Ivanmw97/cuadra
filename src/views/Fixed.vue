@@ -12,7 +12,7 @@
   <AppCard v-if="recurring.rules.length" :padded="false">
     <ul class="flex flex-col divide-y divide-line">
       <li v-for="rule in sorted" :key="rule.id" :class="['flex flex-wrap items-center gap-3 px-5 py-3 text-sm sm:px-6', rule.active ? '' : 'opacity-60']">
-        <CategoryDot :color="categories.byId(rule.categoryId)?.color ?? 4" />
+        <IconBadge :icon="rule.icon ?? iconIdFor(categories.byId(rule.categoryId))" :color="categories.byId(rule.categoryId)?.color ?? 4" />
         <span class="flex min-w-40 flex-1 flex-col">
           <span class="truncate font-medium">{{ rule.description }}</span>
           <span class="truncate text-xs text-muted">
@@ -47,6 +47,7 @@
         <AppSelect v-model="categoryId" label="Categoría" :options="categoryOptions" />
         <AppSelect v-model="frequency" label="Se repite" :options="[{ value: 'weekly', label: 'Cada semana' }, { value: 'monthly', label: 'Cada mes' }, { value: 'yearly', label: 'Cada año' }]" />
       </div>
+      <IconPicker v-model="icon" />
       <AppField v-model="date" :label="editing ? 'Próximo cobro' : 'Primer cobro'" type="date" :error="errors.date" />
       <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
       <p v-if="!editing" class="-mt-1 text-xs text-muted">Si la fecha ya pasó, se apuntan los cobros que tocaban hasta hoy.</p>
@@ -68,7 +69,8 @@ import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
 import AppSelect from '../components/ui/AppSelect.vue';
-import CategoryDot from '../components/ui/CategoryDot.vue';
+import IconBadge from '../components/ui/IconBadge.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { useCategoryStore } from '../store/categories';
@@ -76,6 +78,7 @@ import { useDebtStore } from '../store/debts';
 import { useRecurringStore } from '../store/recurring';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useToast } from '../composables/useToast';
+import { iconIdFor } from '../lib/icons';
 import { shortDate, today } from '../lib/dates';
 import { formatMoney, parseMoney } from '../lib/money';
 import { monthlyEquivalent } from '../lib/recurring';
@@ -90,15 +93,15 @@ const { cards, options: payOptions, cardIdOf } = usePayWith();
 
 const frequencyLabel: Record<Frequency, string> = { weekly: 'Cada semana', monthly: 'Cada mes', yearly: 'Cada año' };
 const ideas = [
-  { label: 'Internet', category: 'Vivienda' },
-  { label: 'Alquiler', category: 'Vivienda' },
-  { label: 'Luz', category: 'Vivienda' },
-  { label: 'Agua', category: 'Vivienda' },
-  { label: 'Móvil', category: 'Suscripciones' },
-  { label: 'Netflix', category: 'Suscripciones' },
-  { label: 'Spotify', category: 'Suscripciones' },
-  { label: 'Gimnasio', category: 'Salud' },
-  { label: 'Seguro', category: 'Vivienda' }
+  { label: 'Internet', category: 'Vivienda', icon: 'internet' },
+  { label: 'Alquiler', category: 'Vivienda', icon: 'casa' },
+  { label: 'Luz', category: 'Vivienda', icon: 'luz' },
+  { label: 'Agua', category: 'Vivienda', icon: 'agua' },
+  { label: 'Móvil', category: 'Suscripciones', icon: 'movil' },
+  { label: 'Netflix', category: 'Suscripciones', icon: 'tele' },
+  { label: 'Spotify', category: 'Suscripciones', icon: 'cine' },
+  { label: 'Gimnasio', category: 'Salud', icon: 'gimnasio' },
+  { label: 'Seguro', category: 'Vivienda', icon: 'seguro' }
 ];
 
 const cardName = (id: string) => debts.debts.find(d => d.id === id)?.name ?? 'tarjeta';
@@ -119,6 +122,7 @@ const description = ref('');
 const amount = ref('');
 const type = ref<TransactionType>('expense');
 const categoryId = ref('');
+const icon = ref('recibo');
 const frequency = ref<Frequency>('monthly');
 const date = ref(today());
 const payWith = ref(ACCOUNT);
@@ -132,6 +136,7 @@ watch(categoryOptions, options => {
 function openNew() {
   editing.value = null;
   description.value = amount.value = '';
+  icon.value = 'recibo';
   type.value = 'expense';
   frequency.value = 'monthly';
   date.value = today();
@@ -144,6 +149,7 @@ function openNew() {
 
 function edit(rule: RecurringRule) {
   editing.value = rule;
+  icon.value = rule.icon ?? iconIdFor(categories.byId(rule.categoryId));
   description.value = rule.description;
   amount.value = (rule.amountCents / 100).toFixed(2).replace('.', ',');
   type.value = rule.type;
@@ -156,8 +162,9 @@ function edit(rule: RecurringRule) {
   formOpen.value = true;
 }
 
-function useIdea(idea: { label: string; category: string }) {
+function useIdea(idea: { label: string; category: string; icon: string }) {
   description.value = idea.label;
+  icon.value = idea.icon;
   const match = categories.ofType('expense').find(c => c.name.toLowerCase() === idea.category.toLowerCase());
   if (match) categoryId.value = match.id;
 }
@@ -177,6 +184,7 @@ async function submit() {
     frequency: frequency.value,
     nextDate: date.value,
     active: editing.value?.active ?? true,
+    icon: icon.value,
     ...(type.value === 'expense' ? cardIdOf(payWith.value) : {})
   };
 

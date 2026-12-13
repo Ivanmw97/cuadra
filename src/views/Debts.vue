@@ -48,7 +48,7 @@
       <button v-else type="button" class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-left transition-colors hover:bg-hover sm:p-6" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
         <div class="flex items-center gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
-            <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
+            <component :is="debtIcon(debt)" :size="20" aria-hidden="true" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="truncate font-semibold">{{ debt.name }}</p>
@@ -77,7 +77,7 @@
     <div v-for="debt in detail ? [detail] : []" :key="debt.id" class="flex flex-col gap-4">
       <div class="flex items-center gap-3">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
-          <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
+          <component :is="debtIcon(debt)" :size="20" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
           <h2 class="truncate font-semibold">{{ debt.name }}</h2>
@@ -172,6 +172,7 @@
         </div>
         <p class="text-xs text-muted">{{ skinOf(skin).name }}</p>
       </fieldset>
+      <IconPicker v-if="kind !== 'card'" v-model="icon" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
       <div v-if="kind !== 'card'" class="grid gap-4 sm:grid-cols-2">
@@ -259,6 +260,7 @@ import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import CardArt from '../components/ui/CardArt.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
@@ -268,6 +270,7 @@ import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/d
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
 import { CARD_SKINS, DEFAULT_SKIN, skinOf } from '../lib/cardSkins';
+import { iconComponent } from '../lib/icons';
 import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 
 const debts = useDebtStore();
@@ -277,6 +280,7 @@ const toast = useToast();
 
 const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
 const kindIcon = { card: CreditCard, loan: Landmark, other: UserRound };
+const debtIcon = (debt: Debt) => (debt.icon ? iconComponent(debt.icon) : kindIcon[debt.kind]);
 const kindOptions = (Object.keys(kindLabel) as DebtKind[]).filter(value => value !== 'card').map(value => ({ value, label: value === 'loan' ? 'Préstamo (coche, hipoteca…)' : kindLabel[value] }));
 
 const formatRate = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
@@ -336,6 +340,7 @@ const editing = ref<Debt | null>(null);
 const confirmingDelete = ref(false);
 const kind = ref<string>('card');
 const skin = ref(DEFAULT_SKIN);
+const icon = ref('banco');
 const name = ref('');
 const balance = ref('');
 const limit = ref('');
@@ -383,6 +388,7 @@ function openNew(group: 'card' | 'other') {
   editing.value = null;
   kind.value = group === 'card' ? 'card' : 'loan';
   skin.value = DEFAULT_SKIN;
+  icon.value = 'banco';
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
   planRows.value = [];
   resetErrors();
@@ -394,6 +400,7 @@ function edit(debt: Debt) {
   detailId.value = null;
   editing.value = debt;
   skin.value = debt.skin ?? DEFAULT_SKIN;
+  icon.value = debt.icon ?? (debt.kind === 'other' ? 'familia' : 'banco');
   kind.value = debt.kind;
   name.value = debt.name;
   balance.value = toInput(debt.balanceCents);
@@ -442,7 +449,7 @@ async function submit() {
   if (Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
 
   const closedThrough = editing.value ? closedMonth(editing.value) : shiftMonth(currentMonth(), -1);
-  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : {}) };
+  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : { icon: icon.value }) };
 
   let saved: Omit<Debt, 'id'> & { id?: string } = { ...editing.value, ...data, closedThrough };
   if (isCard) {

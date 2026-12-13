@@ -25,4 +25,6 @@ export interface Debt {
   closedThrough?: string;
   // Diseño visual elegido para una tarjeta; sin él se usa el predeterminado.
   skin?: string;
+  // Icono de un préstamo u otra deuda (lib/icons.ts).
+  icon?: string;
 }
