@@ -35,7 +35,7 @@ const timers: number[] = [];
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const MIN_MS = reduced ? 1600 : 2600;
-const LEAVE_MS = reduced ? 400 : 900;
+const LEAVE_MS = reduced ? 400 : 800;
 
 function leave() {
   if (leaving.value || !minElapsed.value || !props.ready) return;
@@ -66,15 +66,16 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
   overflow: hidden;
   background: var(--color-brand-deep);
   color: #fff;
-  clip-path: inset(0 0 0 0);
 }
 
+/* La bienvenida se disuelve hacia el espectador mientras la app entra por debajo, sin telón ni cortes. */
 .splash-leaving {
-  animation: curtain 0.9s cubic-bezier(0.76, 0, 0.24, 1) both;
+  pointer-events: none;
+  animation: dissolve 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 .splash-leaving .splash-content {
-  animation: content-out 0.5s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: content-out 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 .splash-glow {
@@ -175,8 +176,8 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
 @keyframes glow { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes load { to { transform: scaleX(1); } }
-@keyframes curtain { to { clip-path: inset(0 0 100% 0); } }
-@keyframes content-out { to { opacity: 0; transform: translateY(-18px) scale(0.97); filter: blur(6px); } }
+@keyframes dissolve { 0% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes content-out { to { opacity: 0; transform: scale(1.12); filter: blur(10px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .splash-logo, .splash-kicker, .splash-letter, .splash-tagline { animation-name: fade-in; animation-duration: 0.6s; }

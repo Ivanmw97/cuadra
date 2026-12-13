@@ -3,7 +3,7 @@
 
   <aside
     :class="[
-      'fixed z-40 flex h-screen w-64 flex-col gap-6 border-r border-line bg-surface p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0',
+      'shell-in fixed z-40 flex h-screen w-64 flex-col gap-6 border-r border-line bg-surface p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0',
       isOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
     aria-label="Barra lateral"

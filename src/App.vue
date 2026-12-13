@@ -11,7 +11,7 @@
     <Sidebar :is-open="menuOpen" @close="menuOpen = false" />
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <div class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+      <div class="shell-in sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
         <button type="button" class="-ml-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-hover" aria-label="Abrir menú" @click="menuOpen = true">
           <Menu :size="20" aria-hidden="true" />
         </button>
