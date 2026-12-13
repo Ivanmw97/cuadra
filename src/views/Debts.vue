@@ -1,21 +1,31 @@
 <template>
   <PageHeader title="Deudas" subtitle="Tarjetas de crédito, préstamos y lo que debes, en un solo sitio." />
 
-  <AppCard v-if="debts.debts.length" class="grid gap-4 sm:grid-cols-3">
-    <div class="flex flex-col"><span class="text-[13px] text-muted">Deuda financiada</span><span class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(totalBalance) }}</span><span class="text-xs text-muted">Tarjetas {{ formatMoney(cardsBalance) }} · préstamos {{ formatMoney(totalBalance - cardsBalance) }}</span></div>
-    <div class="flex flex-col"><span class="text-[13px] text-muted">Gastado en tarjetas sin cobrar</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(totalUnsettled) }}</span></div>
-    <div class="flex flex-col"><span class="text-[13px] text-muted">Próximo cargo</span><span class="font-display text-2xl font-bold tabular-nums">{{ nextCharge }}</span></div>
-  </AppCard>
+  <div v-if="debts.debts.length" class="grid gap-4 sm:grid-cols-2" role="tablist" aria-label="Tipo de deuda">
+    <button
+      v-for="group in groups"
+      :key="group.key"
+      type="button"
+      role="tab"
+      :aria-selected="tab === group.key"
+      :class="['flex flex-col gap-0.5 rounded-2xl border bg-surface p-5 text-left transition-colors sm:p-6', tab === group.key ? 'border-accent bg-accent-soft' : 'border-line hover:bg-hover']"
+      @click="tab = group.key"
+    >
+      <span class="text-[13px] text-muted">{{ group.tile }} · {{ group.items.length }}</span>
+      <span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(group.balance) }}</span>
+      <span class="text-xs text-muted">{{ group.next }}</span>
+    </button>
+  </div>
 
   <template v-if="debts.debts.length">
-  <section v-for="group in groups" :key="group.key" class="flex flex-col gap-3">
+  <section class="flex flex-col gap-3">
     <div class="flex items-center justify-between gap-3">
-      <h2 class="font-display text-lg font-bold">{{ group.title }}</h2>
-      <AppButton variant="secondary" :icon="Plus" @click="openNew(group.key)">{{ group.add }}</AppButton>
+      <h2 class="font-display text-lg font-bold">{{ current.title }}</h2>
+      <AppButton variant="secondary" :icon="Plus" @click="openNew(current.key)">{{ current.add }}</AppButton>
     </div>
-    <p v-if="!group.items.length" class="text-sm text-muted">{{ group.empty }}</p>
+    <p v-if="!current.items.length" class="text-sm text-muted">{{ current.empty }}</p>
     <div class="grid gap-4 md:grid-cols-2">
-    <AppCard v-for="debt in group.items" :key="debt.id" class="flex flex-col gap-4">
+    <AppCard v-for="debt in current.items" :key="debt.id" class="flex flex-col gap-4">
       <div class="flex items-center gap-3">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
           <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
@@ -182,7 +192,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, UserRound } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
@@ -236,18 +246,23 @@ const nextPayment = (debt: Debt) => {
 const history = (id: string) => transactions.transactions.filter(t => t.debtId === id || t.cardId === id).slice(0, 3);
 
 const sorted = computed(() => [...debts.debts].sort((a, b) => b.balanceCents - a.balanceCents));
+const nextCharge = (list: Debt[]) => {
+  const charges = list.map(nextPayment).filter((s): s is Statement => !!s).sort((a, b) => a.chargeOn.localeCompare(b.chargeOn));
+  return charges.length ? `Próximo ${list[0]?.kind === 'card' ? 'cargo' : 'pago'} el ${shortDate(charges[0].chargeOn)} · ${formatMoney(charges[0].toPay)}` : 'Sin cargos próximos';
+};
+const balanceOf = (list: Debt[]) => list.reduce((sum, d) => sum + d.balanceCents, 0);
+const cards = computed(() => sorted.value.filter(d => d.kind === 'card'));
+const loans = computed(() => sorted.value.filter(d => d.kind !== 'card'));
 const groups = computed(() => [
-  { key: 'card' as const, title: 'Tarjetas', add: 'Nueva tarjeta', empty: 'Aún no tienes ninguna tarjeta. Añádela para ver su límite, sus cargos y tus financiaciones.', items: sorted.value.filter(d => d.kind === 'card') },
-  { key: 'other' as const, title: 'Préstamos y otras deudas', add: 'Nuevo préstamo', empty: 'Aún no tienes préstamos. Añade el del coche, la hipoteca o lo que debas a alguien.', items: sorted.value.filter(d => d.kind !== 'card') }
+  { key: 'card' as const, tile: 'Tarjetas', title: 'Tus tarjetas', add: 'Nueva tarjeta', empty: 'Aún no tienes ninguna tarjeta. Añádela para ver su límite, sus cargos y tus financiaciones.', items: cards.value, balance: balanceOf(cards.value), next: nextCharge(cards.value) },
+  { key: 'other' as const, tile: 'Préstamos y otras deudas', title: 'Tus préstamos y otras deudas', add: 'Nuevo préstamo', empty: 'Aún no tienes préstamos. Añade el del coche, la hipoteca o lo que debas a alguien.', items: loans.value, balance: balanceOf(loans.value), next: nextCharge(loans.value) }
 ]);
-const cardsBalance = computed(() => debts.debts.filter(d => d.kind === 'card').reduce((sum, d) => sum + d.balanceCents, 0));
-const totalBalance = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceCents, 0));
-const totalUnsettled = computed(() => debts.debts.filter(d => d.kind === 'card').reduce((sum, d) => sum + unsettled(d), 0));
-
-const nextCharge = computed(() => {
-  const charges = debts.debts.flatMap(d => upcoming(d)).filter(s => s.toPay > 0).sort((a, b) => a.chargeOn.localeCompare(b.chargeOn));
-  return charges.length ? `${shortDate(charges[0].chargeOn)} · ${formatMoney(charges[0].toPay)}` : '—';
+const tab = ref<'card' | 'other'>(debts.debts.some(d => d.kind === 'card') || !debts.debts.length ? 'card' : 'other');
+// Los datos pueden llegar después de abrir la vista: sin tarjetas pero con préstamos, se muestra directamente lo que hay.
+watch(() => debts.debts.length, () => {
+  if (!cards.value.length && loans.value.length) tab.value = 'other';
 });
+const current = computed(() => groups.value.find(g => g.key === tab.value) ?? groups.value[0]);
 
 const formOpen = ref(false);
 const editing = ref<Debt | null>(null);
