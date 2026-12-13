@@ -2,7 +2,7 @@
   <router-link
     :to="to"
     :class="[
-      'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors',
+      'nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors',
       isActive ? 'bg-accent-soft font-semibold text-accent' : 'font-medium text-muted hover:bg-hover hover:text-ink'
     ]"
     @click="closeSidebar?.()"

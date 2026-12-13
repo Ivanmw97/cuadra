@@ -4,20 +4,12 @@
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <div v-if="insight" class="flex flex-wrap items-center gap-3.5 rounded-2xl bg-accent-soft px-5 py-4 text-[15px] font-medium">
-    <ChartColumn :size="22" class="text-accent" aria-hidden="true" />
-    <p class="min-w-60 flex-1">{{ insight }}</p>
-    <RouterLink to="/stats" class="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
-      Ver estadísticas <ArrowRight :size="16" aria-hidden="true" />
-    </RouterLink>
-  </div>
-
   <section class="grid gap-4 lg:grid-cols-[3fr_2fr]">
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
           <span class="text-[13px] font-medium text-muted">Saldo disponible este mes</span>
-          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', summary.balance < 0 ? 'text-neg' : '']">{{ formatMoney(summary.balance) }}</span>
+          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', summary.balance < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="summary.balance" /></span>
         </div>
         <div class="flex flex-wrap gap-2">
           <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
@@ -35,7 +27,7 @@
     <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5!">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
-        <span :class="['whitespace-nowrap font-display text-[26px] font-bold leading-[1.1] tabular-nums', kpi.tone]">{{ kpi.value }}</span>
+        <span :class="['whitespace-nowrap font-display text-[26px] font-bold leading-[1.1] tabular-nums', kpi.tone]"><AnimatedMoney v-if="kpi.cents !== undefined" :cents="kpi.cents" :prefix="kpi.prefix" /><template v-else>{{ kpi.value }}</template></span>
         <span class="text-[13px] text-muted">{{ kpi.hint }}</span>
       </div>
       <Sparkline :values="kpi.series" :color="kpi.color" />
@@ -205,8 +197,9 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { ArrowRight, ChartColumn, Plus, Repeat } from '@lucide/vue';
+import { ChartColumn, Plus, Repeat } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
+import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
@@ -273,7 +266,6 @@ const prevTransactions = computed(() => inMonth(transactions.transactions, prevM
 
 // Se compara con el mismo tramo del mes anterior para que sea justo a mitad de mes.
 const prevDay = computed(() => Math.min(elapsedDays.value, daysInMonth(prevMonth.value)));
-const prevSpentSameSpan = computed(() => totals(prevTransactions.value.filter(t => Number(t.date.slice(8, 10)) <= prevDay.value)).expense);
 const balanceDiff = computed(() => {
   if (!prevTransactions.value.length) return null;
   const prevBalance = balanceSeries(transactions.transactions, prevMonth.value, prevDay.value)[prevDay.value - 1];
@@ -285,21 +277,6 @@ const greeting = computed(() => {
   const salute = hour < 13 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
   const name = displayName.value.split(' ')[0];
   return name && name !== 'Invitado' ? `${salute}, ${name}` : salute;
-});
-
-const insight = computed(() => {
-  if (!hasData.value) return 'Añade tu primer movimiento y aquí verás cómo va tu mes.';
-
-  const parts: string[] = [];
-  if (prevSpentSameSpan.value > 0) {
-    const pct = Math.round((Math.abs(summary.value.expense - prevSpentSameSpan.value) / prevSpentSameSpan.value) * 100);
-    const less = summary.value.expense <= prevSpentSameSpan.value;
-    parts.push(`Llevas un ${pct} % ${less ? 'menos' : 'más'} de gasto que en ${prevMonthName.value}.`);
-  }
-  if (isCurrentMonth.value && summary.value.income > 0) {
-    parts.push(`Al ritmo actual cerrarás ${monthLabel(month.value).split(' ')[0].toLowerCase()} con ${formatMoney(projection.value)} de saldo.`);
-  }
-  return parts.join(' ');
 });
 
 function cumulative(type: 'income' | 'expense'): number[] {
@@ -318,9 +295,9 @@ const kpis = computed(() => {
   const rate = income.map((inc, i) => (inc > 0 ? ((inc - expense[i]) / inc) * 100 : 0));
   const count = (type: string) => monthTransactions.value.filter(t => t.type === type).length;
   return [
-    { label: 'Ingresos', value: `+${formatMoney(summary.value.income)}`, tone: 'text-accent', hint: `${count('income')} ${count('income') === 1 ? 'movimiento' : 'movimientos'}`, series: income, color: 'var(--accent)' },
-    { label: 'Gastos', value: `−${formatMoney(summary.value.expense)}`, tone: 'text-neg', hint: `${count('expense')} ${count('expense') === 1 ? 'movimiento' : 'movimientos'}`, series: expense, color: 'var(--neg)' },
-    { label: 'Ahorro', value: summary.value.income > 0 ? `${summary.value.savingsRate} %` : '—', tone: '', hint: 'de tus ingresos del mes', series: rate, color: 'var(--cat-1)' }
+    { label: 'Ingresos', value: '', cents: summary.value.income, prefix: '+', tone: 'text-accent', hint: `${count('income')} ${count('income') === 1 ? 'movimiento' : 'movimientos'}`, series: income, color: 'var(--accent)' },
+    { label: 'Gastos', value: '', cents: summary.value.expense, prefix: '−', tone: 'text-neg', hint: `${count('expense')} ${count('expense') === 1 ? 'movimiento' : 'movimientos'}`, series: expense, color: 'var(--neg)' },
+    { label: 'Ahorro', cents: undefined as number | undefined, prefix: '', value: summary.value.income > 0 ? `${summary.value.savingsRate} %` : '—', tone: '', hint: 'de tus ingresos del mes', series: rate, color: 'var(--cat-1)' }
   ];
 });
 

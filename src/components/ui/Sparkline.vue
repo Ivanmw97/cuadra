@@ -1,6 +1,6 @@
 <template>
   <svg aria-hidden="true" :width="width" :height="height" :viewBox="`0 0 ${width} ${height}`" class="shrink-0">
-    <polyline :points="points" fill="none" :stroke="color" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline class="spark" pathLength="1" :points="points" fill="none" :stroke="color" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 </template>
 

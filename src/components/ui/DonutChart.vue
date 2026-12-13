@@ -1,5 +1,5 @@
 <template>
-  <svg role="img" :aria-label="label" :width="size" :height="size" viewBox="0 0 140 140" class="shrink-0">
+  <svg role="img" :aria-label="label" :width="size" :height="size" viewBox="0 0 140 140" class="donut shrink-0">
     <circle cx="70" cy="70" r="54" fill="none" stroke="var(--line)" stroke-width="18" />
     <circle
       v-for="slice in slices"

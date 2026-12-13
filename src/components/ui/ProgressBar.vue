@@ -7,7 +7,7 @@
     :aria-label="label"
     class="h-2 overflow-hidden rounded-full bg-hover"
   >
-    <div class="h-full rounded-full transition-[width]" :class="tones[tone]" :style="{ width: `${Math.min(percent, 100)}%` }" />
+    <div class="bar-fill h-full rounded-full transition-[width]" :class="tones[tone]" :style="{ width: `${Math.min(percent, 100)}%` }" />
   </div>
 </template>
 
