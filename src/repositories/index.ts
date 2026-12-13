@@ -3,7 +3,7 @@ import type { Repositories, Repository } from './types';
 import { createLocalRepository } from './local';
 import { createFirestoreRepository } from './firestore';
 
-const COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts', 'accounts'] as const;
+const COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts', 'accounts', 'categoryRules'] as const;
 
 export function getRepositories(): Repositories | null {
   const userStore = useUserStore();

@@ -1,6 +1,7 @@
 <template>
   <PageHeader title="Movimientos" :subtitle="`${filtered.length} ${filtered.length === 1 ? 'movimiento' : 'movimientos'}`">
     <ScopeFilter />
+    <AppButton variant="secondary" :icon="Upload" @click="importOpen = true">Importar extracto</AppButton>
     <AppButton variant="secondary" :icon="Download" @click="exportCsv">Exportar CSV</AppButton>
     <AppButton :icon="Plus" @click="openNew">Añadir movimiento</AppButton>
   </PageHeader>
@@ -36,13 +37,15 @@
   </AppCard>
 
   <TransactionForm v-model="formOpen" :editing="editing" />
+  <ImportStatement v-model="importOpen" />
 
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ArrowLeftRight, Download, Plus, Search } from '@lucide/vue';
+import { ArrowLeftRight, Download, Plus, Search, Upload } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
+import ImportStatement from '../components/ImportStatement.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { accountIdOf } from '../lib/accounts';
 import { useAccountStore } from '../store/accounts';
@@ -72,6 +75,7 @@ const search = ref('');
 const typeFilter = ref('all');
 const categoryFilter = ref('all');
 const accountFilter = ref('all');
+const importOpen = ref(false);
 const filtersActive = computed(() => !!search.value || typeFilter.value !== 'all' || categoryFilter.value !== 'all' || accountFilter.value !== 'all');
 function clearFilters() {
   search.value = '';

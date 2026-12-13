@@ -1,4 +1,5 @@
 import { useAccountStore } from '../store/accounts';
+import { useCategoryRuleStore } from '../store/categoryRules';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
@@ -17,10 +18,11 @@ export function useAppData() {
   const recurring = useRecurringStore();
   const spaces = useSpaceStore();
   const accounts = useAccountStore();
+  const rules = useCategoryRuleStore();
   const toast = useToast();
 
   async function loadAll() {
-    await Promise.all([categories.load(), transactions.load(), budgets.load(), goals.load(), debts.load(), recurring.load(), spaces.load(), accounts.load()]);
+    await Promise.all([categories.load(), transactions.load(), budgets.load(), goals.load(), debts.load(), recurring.load(), spaces.load(), accounts.load(), rules.load()]);
     spaces.startSync();
     const created = await recurring.applyDue();
     const settled = (await debts.settleDue()) + (await goals.applyDue());

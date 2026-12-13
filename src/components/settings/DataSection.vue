@@ -6,6 +6,7 @@
       <AppButton variant="secondary" :icon="Download" @click="exportBackup">Descargar copia (JSON)</AppButton>
       <AppButton variant="secondary" :icon="FileSpreadsheet" @click="exportCsv">Todos los movimientos (CSV)</AppButton>
       <AppButton variant="secondary" :icon="Upload" :loading="importing" @click="fileInput?.click()">Importar copia</AppButton>
+      <AppButton variant="secondary" :icon="Landmark" @click="statementOpen = true">Importar extracto del banco</AppButton>
       <input ref="fileInput" type="file" accept="application/json,.json" class="hidden" @change="importBackup" />
     </div>
   </AppCard>
@@ -15,6 +16,8 @@
     <p class="text-sm text-muted">Elimina movimientos, presupuestos, categorías, pagos recurrentes, ahorros y deudas. Tu cuenta y tus espacios compartidos no se tocan.</p>
     <div><AppButton variant="danger" :icon="Trash2" @click="openWipe">Borrar todos los datos</AppButton></div>
   </AppCard>
+
+  <ImportStatement v-model="statementOpen" />
 
   <AppModal v-model="wipeOpen" title="¿Borrar todos tus datos?">
     <p class="text-sm text-muted">Se eliminarán para siempre todos tus movimientos, presupuestos, categorías, pagos recurrentes, ahorros y deudas. No se puede deshacer. Si quieres conservarlos, descarga antes una copia.</p>
@@ -31,10 +34,11 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Download, FileSpreadsheet, Trash2, Upload } from '@lucide/vue';
+import { Download, FileSpreadsheet, Landmark, Trash2, Upload } from '@lucide/vue';
 import AppButton from '../ui/AppButton.vue';
 import AppCard from '../ui/AppCard.vue';
 import AppModal from '../ui/AppModal.vue';
+import ImportStatement from '../ImportStatement.vue';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '../../store/debts';
@@ -59,6 +63,7 @@ const toast = useToast();
 
 const fileInput = ref<HTMLInputElement>();
 const importing = ref(false);
+const statementOpen = ref(false);
 
 function exportBackup() {
   download(

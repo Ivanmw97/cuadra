@@ -5,6 +5,7 @@ import type { RecurringRule } from '../types/Recurring';
 import type { Goal } from '../types/Goal';
 import type { Debt } from '../types/Debt';
 import type { Account } from '../types/Account';
+import type { CategoryRule } from '../types/CategoryRule';
 
 export interface Repository<T extends { id?: string }> {
   list(): Promise<T[]>;
@@ -21,4 +22,5 @@ export interface Repositories {
   goals: Repository<Goal>;
   debts: Repository<Debt>;
   accounts: Repository<Account>;
+  categoryRules: Repository<CategoryRule>;
 }

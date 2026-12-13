@@ -20,6 +20,28 @@
     </form>
   </AppCard>
 
+  <AppCard class="flex flex-col gap-4">
+    <div class="flex flex-col gap-1">
+      <h2 class="font-display text-lg font-semibold">Reglas automáticas</h2>
+      <p class="text-sm text-muted">Al importar un extracto, si la descripción contiene el texto de una regla se le pone esa categoría. Se crean solas cuando corriges una categoría al importar.</p>
+    </div>
+    <ul v-if="ruleStore.rules.length" class="grid gap-2 sm:grid-cols-2">
+      <li v-for="rule in ruleStore.rules" :key="rule.id" class="flex items-center gap-2.5 rounded-xl border border-line px-3 py-1.5">
+        <span class="min-w-0 flex-1 truncate text-sm">«{{ rule.pattern }}»</span>
+        <span class="shrink-0 text-[13px] text-muted">{{ categories.byId(rule.categoryId)?.name ?? 'Sin categoría' }}</span>
+        <button type="button" class="flex size-11 items-center justify-center rounded-lg text-muted hover:text-neg" :aria-label="`Borrar la regla ${rule.pattern}`" @click="ruleStore.remove(rule.id)">
+          <Trash2 :size="16" aria-hidden="true" />
+        </button>
+      </li>
+    </ul>
+    <p v-else class="text-sm text-muted">Todavía no hay reglas.</p>
+    <form class="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" novalidate @submit.prevent="addRule">
+      <AppField v-model="rulePattern" label="Si la descripción contiene" placeholder="Ej. mercadona" :error="ruleError" />
+      <AppSelect v-model="ruleCategory" label="Categoría" :options="categories.categories.map(c => ({ value: c.id, label: `${c.name} (${c.type === 'expense' ? 'gasto' : 'ingreso'})` }))" />
+      <AppButton type="submit" variant="secondary" :icon="Plus">Añadir</AppButton>
+    </form>
+  </AppCard>
+
   <AppModal v-model="categoryOpen" :title="`Icono y color de ${editingCategory?.name ?? ''}`">
     <div class="flex flex-col gap-4">
       <IconPicker v-model="categoryIcon" />
@@ -57,6 +79,8 @@ import AppSelect from '../ui/AppSelect.vue';
 import Chip from '../ui/Chip.vue';
 import IconBadge from '../ui/IconBadge.vue';
 import IconPicker from '../ui/IconPicker.vue';
+import { useCategoryRuleStore } from '../../store/categoryRules';
+import { normalizeText } from '../../lib/statementImport';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useRecurringStore } from '../../store/recurring';
@@ -89,6 +113,23 @@ async function addCategory() {
 const editingCategory = ref<Category | null>(null);
 const categoryIcon = ref('');
 const categoryColor = ref(0);
+const ruleStore = useCategoryRuleStore();
+const rulePattern = ref('');
+const ruleCategory = ref('');
+const ruleError = ref('');
+
+async function addRule() {
+  const pattern = normalizeText(rulePattern.value);
+  ruleError.value = pattern ? '' : 'Escribe el texto a buscar.';
+  if (!pattern) return;
+  const categoryId = ruleCategory.value || categories.categories[0]?.id;
+  if (!categoryId) return;
+  const existing = ruleStore.rules.find(r => r.pattern === pattern);
+  if (existing) await ruleStore.update({ ...existing, categoryId });
+  else await ruleStore.add({ pattern, categoryId });
+  rulePattern.value = '';
+}
+
 const categoryOpen = computed({
   get: () => !!editingCategory.value,
   set: open => {
