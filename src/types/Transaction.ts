@@ -16,4 +16,6 @@ export interface Transaction {
   statementOf?: string;
   // Traspaso de tarjeta a cuenta: las dos mitades comparten este id. Mueve dinero, pero no es ingreso ni gasto.
   transferId?: string;
+  // Dinero de un préstamo que entra en la cuenta (id de la deuda). Sube el saldo, pero no es un ingreso.
+  loanOf?: string;
 }

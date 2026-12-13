@@ -7,7 +7,9 @@ export function inMonth(transactions: Transaction[], month: string): Transaction
 }
 
 // Un gasto con tarjeta cuenta al comprar, pero el dinero sale de la cuenta con el cargo mensual, que a su vez no es un gasto nuevo.
-const isSpending = (t: Transaction) => t.type === 'expense' && !t.statementOf && !t.transferId;
+// Traspasos y préstamos recibidos mueven dinero, pero no son ingresos ni gastos.
+export const isMovement = (t: Transaction) => !!t.transferId || !!t.loanOf;
+const isSpending = (t: Transaction) => t.type === 'expense' && !t.statementOf && !isMovement(t);
 const isCashOut = (t: Transaction) => t.type === 'expense' && !t.cardId;
 
 export function totals(transactions: Transaction[]) {
@@ -17,7 +19,7 @@ export function totals(transactions: Transaction[]) {
   let cashOut = 0;
   for (const t of transactions) {
     if (t.type === 'income') cashIn += t.amountCents;
-    if (t.type === 'income' && !t.transferId) income += t.amountCents;
+    if (t.type === 'income' && !isMovement(t)) income += t.amountCents;
     if (isSpending(t)) expense += t.amountCents;
     if (isCashOut(t)) cashOut += t.amountCents;
   }

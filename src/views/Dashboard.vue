@@ -253,7 +253,7 @@ import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, 
 import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';
 import { statementsFor } from '../lib/statements';
-import { balanceSeries, expensesByCategory, inMonth, projectedBalance, projectedBalanceFromHistory, spentByCategory, totals } from '../lib/summary';
+import { balanceSeries, isMovement, expensesByCategory, inMonth, projectedBalance, projectedBalanceFromHistory, spentByCategory, totals } from '../lib/summary';
 import type { Goal } from '../types/Goal';
 import type { Transaction } from '../types/Transaction';
 
@@ -338,7 +338,7 @@ function cumulative(type: 'income' | 'expense'): number[] {
   const perDay = new Array<number>(elapsedDays.value).fill(0);
   for (const t of monthTransactions.value) {
     const day = Number(t.date.slice(8, 10));
-    if (t.type === type && !t.statementOf && !t.transferId && day <= perDay.length) perDay[day - 1] += t.amountCents;
+    if (t.type === type && !t.statementOf && !isMovement(t) && day <= perDay.length) perDay[day - 1] += t.amountCents;
   }
   let run = 0;
   return perDay.map(v => (run += v));
@@ -348,7 +348,7 @@ const kpis = computed(() => {
   const income = cumulative('income');
   const expense = cumulative('expense');
   const rate = income.map((inc, i) => (inc > 0 ? ((inc - expense[i]) / inc) * 100 : 0));
-  const count = (type: string) => monthTransactions.value.filter(t => t.type === type && !t.transferId).length;
+  const count = (type: string) => monthTransactions.value.filter(t => t.type === type && !isMovement(t)).length;
   return [
     { label: 'Ingresos', value: '', cents: summary.value.income, prefix: '+', tone: 'text-accent', hint: `${count('income')} ${count('income') === 1 ? 'movimiento' : 'movimientos'}`, series: income, color: 'var(--accent)' },
     { label: 'Gastos', value: '', cents: summary.value.expense, prefix: '−', tone: 'text-neg', hint: `${count('expense')} ${count('expense') === 1 ? 'movimiento' : 'movimientos'}${cardSpentThisMonth.value > 0 ? ` · ${formatMoney(cardSpentThisMonth.value)} con tarjeta` : ''}`, series: expense, color: 'var(--neg)' },

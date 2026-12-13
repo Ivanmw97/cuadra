@@ -140,3 +140,10 @@ describe('traspasos de tarjeta a cuenta', () => {
     expect(cardSpent(transfer, 'card', '2026-12')).toBe(20000);
   });
 })
+
+describe('préstamo recibido en la cuenta', () => {
+  it('sube el saldo sin contar como ingreso del mes', () => {
+    const received: Transaction = { id: 'l', type: 'income', description: 'Préstamo', categoryId: 'c', amountCents: 500000, date: '2026-12-05', loanOf: 'debt' };
+    expect(totals([received])).toMatchObject({ income: 0, expense: 0, balance: 500000 });
+  });
+});

@@ -4,6 +4,9 @@
       <p v-if="editing?.transferId" class="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
         Este movimiento es un traspaso de una tarjeta a tu cuenta, así que existe en las dos. Para cambiarlo, bórralo y créalo de nuevo; se borran los dos a la vez.
       </p>
+      <p v-else-if="editing?.loanOf" class="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
+        Este movimiento es el dinero de un préstamo al entrar en tu cuenta. Para cambiarlo, bórralo y créalo de nuevo.
+      </p>
       <template v-else>
         <Segmented v-model="kind" label="Tipo de movimiento" :options="kindOptions" />
 
@@ -25,7 +28,7 @@
           {{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}
         </AppButton>
         <AppButton variant="ghost" @click="open = false">Cancelar</AppButton>
-        <AppButton v-if="!editing?.transferId" type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir' }}</AppButton>
+        <AppButton v-if="!editing?.transferId && !editing?.loanOf" type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir' }}</AppButton>
       </div>
     </form>
   </AppModal>

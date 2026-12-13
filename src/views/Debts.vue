@@ -166,6 +166,19 @@
       <SkinPicker v-else v-model="bannerSkin" set="loan" label="Banner" />
       <IconPicker v-if="kind !== 'card'" v-model="icon" />
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
+      <fieldset v-if="kind === 'loan' && !editing" class="flex flex-col gap-3 rounded-xl border border-line p-3.5">
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input v-model="receive" type="checkbox" class="size-5 accent-accent" />
+          El dinero ha entrado en mi cuenta
+        </label>
+        <template v-if="receive">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <AppField v-model="receivedAmount" label="Importe recibido (€)" inputmode="decimal" :placeholder="balance || '0,00'" :error="receivedError" />
+            <AppField v-model="receivedDate" label="Fecha" type="date" />
+          </div>
+          <p class="text-xs text-muted">Sube el saldo de tu cuenta y queda en Movimientos, pero no cuenta como ingreso del mes. Déjalo sin marcar si el préstamo ya lo recibiste hace tiempo.</p>
+        </template>
+      </fieldset>
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
       <div v-if="kind !== 'card'" class="grid gap-4 sm:grid-cols-2">
         <AppField v-model="apr" label="TAE (%)" inputmode="decimal" placeholder="Opcional" :error="errors.apr" />
@@ -338,6 +351,10 @@ const skin = ref(DEFAULT_SKIN);
 const bannerSkin = ref(ART_SETS.loan[0].id);
 const lenderChoice = ref(BANKS[0]);
 const lenderOther = ref('');
+const receive = ref(true);
+const receivedAmount = ref('');
+const receivedDate = ref(today());
+const receivedError = ref('');
 const icon = ref('banco');
 const name = ref('');
 const balance = ref('');
@@ -389,6 +406,10 @@ function openNew(group: 'card' | 'other') {
   bannerSkin.value = ART_SETS.loan[debts.debts.length % ART_SETS.loan.length].id;
   lenderChoice.value = BANKS[0];
   lenderOther.value = '';
+  receive.value = true;
+  receivedAmount.value = '';
+  receivedDate.value = today();
+  receivedError.value = '';
   icon.value = 'banco';
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
   planRows.value = [];
@@ -451,7 +472,10 @@ async function submit() {
     row.error = isCard && !parseRow(row) ? 'Revisa el importe, los pagos totales y los ya pagados (menos que el total).' : '';
     plansError ||= !!row.error;
   }
-  if (Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
+  const grants = kind.value === 'loan' && !editing.value && receive.value;
+  const receivedCents = grants ? (receivedAmount.value.trim() ? parseMoney(receivedAmount.value) : balanceCents) : 0;
+  receivedError.value = grants && (receivedCents === null || receivedCents <= 0) ? 'Escribe el importe que te han ingresado.' : '';
+  if (receivedError.value || Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
 
   const closedThrough = editing.value ? closedMonth(editing.value) : shiftMonth(currentMonth(), -1);
   const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : { skin: bannerSkin.value, icon: icon.value }) };
@@ -471,7 +495,12 @@ async function submit() {
     saved = { ...saved, plans, balanceCents: plansBalance(plans, closedThrough), minPaymentCents: 0 };
   }
 
-  const ok = editing.value ? await debts.update(saved as Debt) : !!(await debts.add(saved as Omit<Debt, 'id'>));
+  let created: Debt | undefined;
+  const ok = editing.value ? await debts.update(saved as Debt) : !!(created = await debts.add(saved as Omit<Debt, 'id'>));
+  if (ok && created && grants && receivedCents) {
+    const category = await categories.ensure('Préstamos', 'income', 3);
+    if (category) await transactions.add({ type: 'income', description: `Préstamo: ${created.name}`, categoryId: category.id, amountCents: receivedCents, date: receivedDate.value || today(), loanOf: created.id });
+  }
   if (ok) {
     toast.success('Deuda guardada');
     formOpen.value = false;
