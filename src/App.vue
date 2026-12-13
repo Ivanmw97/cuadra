@@ -43,6 +43,7 @@ import { useAppData } from './composables/useAppData';
 import { useToast } from './composables/useToast';
 import { useProfile } from './composables/useProfile';
 import { splashActive } from './composables/useSplash';
+import { usePreferences } from './composables/usePreferences';
 
 const route = useRoute();
 const router = useRouter();
@@ -53,6 +54,8 @@ const { loadAll } = useAppData();
 const { displayName } = useProfile();
 
 const menuOpen = ref(false);
+const { preferences } = usePreferences();
+if (!preferences.value.splash) splashActive.value = false;
 const showSplash = ref(splashActive.value);
 const dataLoading = ref(true);
 const firstName = computed(() => {

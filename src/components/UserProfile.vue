@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-2 rounded-xl bg-hover p-3">
     <div class="flex items-center gap-3">
-      <Avatar :name="displayName" :size="36" />
+      <Avatar :name="displayName" :size="36" :color-index="avatarColor" :photo="avatarPhoto" />
       <div class="flex min-w-0 flex-col">
         <span class="truncate text-[13px] font-semibold text-ink">{{ displayName }}</span>
         <span class="truncate text-xs text-muted">{{ subtitle }}</span>
@@ -28,12 +28,12 @@ import { useProfile } from '../composables/useProfile';
 
 const router = useRouter();
 const userStore = useUserStore();
-const { displayName, load } = useProfile();
+const { displayName, avatarColor, avatarPhoto, load } = useProfile();
 
 const subtitle = computed(() => (userStore.isGuestMode ? 'Datos solo en este navegador' : (userStore.user?.email ?? '')));
 
 onMounted(load);
-watch(() => userStore.user?.id, load);
+watch(() => [userStore.user?.id, userStore.isGuestMode], load);
 
 async function signOut() {
   if (userStore.isGuestMode) await userStore.setGuestMode(false);

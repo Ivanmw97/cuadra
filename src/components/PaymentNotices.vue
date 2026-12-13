@@ -1,5 +1,5 @@
 <template>
-  <section v-if="notices.length" class="flex flex-col gap-3" aria-label="Avisos de pagos" :style="{ order: 0 }">
+  <section v-if="notices.length && preferences.paymentNotices" class="flex flex-col gap-3" aria-label="Avisos de pagos" :style="{ order: 0 }">
     <AppCard v-for="item in notices" :key="item.expense.id" class="flex flex-wrap items-center gap-3 border-accent/30! bg-accent-soft!">
       <HandCoins :size="20" class="text-accent" aria-hidden="true" />
       <p class="min-w-56 flex-1 text-sm">
@@ -21,10 +21,12 @@ import AppCard from './ui/AppCard.vue';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useToast } from '../composables/useToast';
+import { usePreferences } from '../composables/usePreferences';
 import { shortDate } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 
 const spaces = useSpaceStore();
+const { preferences } = usePreferences();
 const shared = useSharedRecord();
 const toast = useToast();
 const busy = ref('');

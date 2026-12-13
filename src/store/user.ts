@@ -20,7 +20,7 @@ interface UserSignUpData {
 
 type Result = { success: true } | { success: false; error: string };
 
-const GUEST_COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts'];
+const GUEST_COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts', 'profile'];
 const LOCAL_KEYS = ['guestMode', 'userProfile', ...GUEST_COLLECTIONS.map(name => `guest_${name}`)];
 
 function resetDataStores() {
