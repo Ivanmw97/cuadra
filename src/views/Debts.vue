@@ -25,7 +25,56 @@
     </div>
     <p v-if="!current.items.length" class="text-sm text-muted">{{ current.empty }}</p>
     <div class="grid gap-4 md:grid-cols-2">
-    <AppCard v-for="debt in current.items" :key="debt.id" class="flex flex-col gap-4">
+    <template v-for="debt in current.items" :key="debt.id">
+      <button v-if="debt.kind === 'card'" type="button" class="rounded-2xl text-left transition-transform hover:-translate-y-0.5" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
+        <CardArt :skin-id="debt.skin" class="aspect-[16/10]">
+          <div class="flex items-start justify-between gap-3">
+            <span class="min-w-0 truncate font-semibold">{{ debt.name }}</span>
+            <CreditCard :size="20" aria-hidden="true" />
+          </div>
+          <div>
+            <p class="text-xs opacity-70">Deuda financiada</p>
+            <p class="font-display text-3xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</p>
+          </div>
+          <div class="flex flex-col gap-2 text-[13px]">
+            <template v-if="debt.limitCents > 0">
+              <div class="h-1.5 overflow-hidden rounded-full bg-current/20"><div class="h-full rounded-full bg-current" :style="{ width: `${usage(debt)}%` }" /></div>
+              <p class="flex justify-between gap-2 opacity-80"><span>Gastado este mes {{ formatMoney(upcoming(debt)[0]?.spent ?? 0) }}</span><span class="tabular-nums">Disponible {{ formatMoney(Math.max(debt.limitCents - used(debt), 0)) }}</span></p>
+            </template>
+            <p v-if="nextPayment(debt)" class="font-medium">Se cobra el {{ shortDate(nextPayment(debt)!.chargeOn) }} · {{ formatMoney(nextPayment(debt)!.toPay) }}</p>
+          </div>
+        </CardArt>
+      </button>
+      <button v-else type="button" class="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-left transition-colors hover:bg-hover sm:p-6" :aria-label="`Ver el detalle de ${debt.name}`" @click="detailId = debt.id">
+        <div class="flex items-center gap-3">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
+            <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-semibold">{{ debt.name }}</p>
+            <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}</p>
+          </div>
+          <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
+        </div>
+        <p v-if="payoffInfo(debt)" class="text-[13px] text-muted">{{ payoffInfo(debt)!.months }} {{ payoffInfo(debt)!.months === 1 ? 'pago' : 'pagos' }} hasta {{ payoffInfo(debt)!.end }}</p>
+        <p v-if="nextPayment(debt)" class="text-[13px] font-medium">Próximo pago el {{ shortDate(nextPayment(debt)!.chargeOn) }} · {{ formatMoney(nextPayment(debt)!.toPay) }}</p>
+      </button>
+    </template>
+    </div>
+  </section>
+  </template>
+
+  <AppCard v-else>
+    <EmptyState :icon="CreditCard" title="Sin deudas registradas" text="Añade una tarjeta de crédito, un préstamo o una deuda con alguien para ver cuánto debes y cuándo vence cada pago.">
+      <div class="flex flex-wrap justify-center gap-2.5">
+        <AppButton :icon="Plus" @click="openNew('card')">Nueva tarjeta</AppButton>
+        <AppButton variant="secondary" :icon="Plus" @click="openNew('other')">Nuevo préstamo</AppButton>
+      </div>
+    </EmptyState>
+  </AppCard>
+
+  <AppModal v-model="detailOpen" :title="detail?.name ?? ''">
+    <div v-for="debt in detail ? [detail] : []" :key="debt.id" class="flex flex-col gap-4">
       <div class="flex items-center gap-3">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
           <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
@@ -98,24 +147,31 @@
         <AppButton variant="ghost" :icon="Pencil" @click="edit(debt)">Editar</AppButton>
         <AppButton variant="secondary" :icon="Banknote" :disabled="debt.balanceCents === 0" @click="openPayment(debt)">Registrar pago</AppButton>
       </div>
-    </AppCard>
     </div>
-  </section>
-  </template>
-
-  <AppCard v-else>
-    <EmptyState :icon="CreditCard" title="Sin deudas registradas" text="Añade una tarjeta de crédito, un préstamo o una deuda con alguien para ver cuánto debes y cuándo vence cada pago.">
-      <div class="flex flex-wrap justify-center gap-2.5">
-        <AppButton :icon="Plus" @click="openNew('card')">Nueva tarjeta</AppButton>
-        <AppButton variant="secondary" :icon="Plus" @click="openNew('other')">Nuevo préstamo</AppButton>
-      </div>
-    </EmptyState>
-  </AppCard>
+  </AppModal>
 
   <AppModal v-model="formOpen" :title="editing ? (kind === 'card' ? 'Editar tarjeta' : 'Editar deuda') : kind === 'card' ? 'Nueva tarjeta' : 'Nuevo préstamo'">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppSelect v-if="kind !== 'card'" v-model="kind" label="Tipo" :options="kindOptions" />
       <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco, préstamo del coche" :error="errors.name" />
+      <fieldset v-if="kind === 'card'" class="flex flex-col gap-2">
+        <legend class="text-[13px] font-medium text-ink">Diseño de la tarjeta</legend>
+        <div class="grid grid-cols-4 gap-2">
+          <button
+            v-for="option in CARD_SKINS"
+            :key="option.id"
+            type="button"
+            :aria-pressed="skin === option.id"
+            :aria-label="option.name"
+            :title="option.name"
+            :class="['rounded-2xl p-0.5 ring-2 transition', skin === option.id ? 'ring-accent' : 'ring-transparent hover:ring-line']"
+            @click="skin = option.id"
+          >
+            <CardArt :skin-id="option.id" class="aspect-[16/10]" />
+          </button>
+        </div>
+        <p class="text-xs text-muted">{{ skinOf(skin).name }}</p>
+      </fieldset>
       <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
       <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
       <div v-if="kind !== 'card'" class="grid gap-4 sm:grid-cols-2">
@@ -202,6 +258,7 @@ import AppSelect from '../components/ui/AppSelect.vue';
 import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import CardArt from '../components/ui/CardArt.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
@@ -210,6 +267,7 @@ import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
+import { CARD_SKINS, DEFAULT_SKIN, skinOf } from '../lib/cardSkins';
 import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 
 const debts = useDebtStore();
@@ -264,10 +322,20 @@ watch(() => debts.debts.length, () => {
 });
 const current = computed(() => groups.value.find(g => g.key === tab.value) ?? groups.value[0]);
 
+const detailId = ref<string | null>(null);
+const detail = computed(() => debts.debts.find(d => d.id === detailId.value));
+const detailOpen = computed({
+  get: () => !!detail.value,
+  set: open => {
+    if (!open) detailId.value = null;
+  }
+});
+
 const formOpen = ref(false);
 const editing = ref<Debt | null>(null);
 const confirmingDelete = ref(false);
 const kind = ref<string>('card');
+const skin = ref(DEFAULT_SKIN);
 const name = ref('');
 const balance = ref('');
 const limit = ref('');
@@ -314,6 +382,7 @@ const manualPlans = (debt: Debt) => (debt.plans ?? []).filter(p => !p.source);
 function openNew(group: 'card' | 'other') {
   editing.value = null;
   kind.value = group === 'card' ? 'card' : 'loan';
+  skin.value = DEFAULT_SKIN;
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
   planRows.value = [];
   resetErrors();
@@ -322,7 +391,9 @@ function openNew(group: 'card' | 'other') {
 }
 
 function edit(debt: Debt) {
+  detailId.value = null;
   editing.value = debt;
+  skin.value = debt.skin ?? DEFAULT_SKIN;
   kind.value = debt.kind;
   name.value = debt.name;
   balance.value = toInput(debt.balanceCents);
@@ -371,7 +442,7 @@ async function submit() {
   if (Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
 
   const closedThrough = editing.value ? closedMonth(editing.value) : shiftMonth(currentMonth(), -1);
-  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day };
+  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day, ...(isCard ? { skin: skin.value } : {}) };
 
   let saved: Omit<Debt, 'id'> & { id?: string } = { ...editing.value, ...data, closedThrough };
   if (isCard) {
@@ -412,6 +483,7 @@ const financeError = ref('');
 const financeMonthsError = ref('');
 
 function openFinance(debt: Debt, statement: Statement) {
+  detailId.value = null;
   const current = debt.plans?.find(p => p.source === statement.month);
   financing.value = { debt, month: statement.month, spent: statement.spent };
   financeAmount.value = current ? toInput(current.totalCents) : '';
@@ -472,6 +544,7 @@ const paymentError = ref('');
 const recordExpense = ref(true);
 
 function openPayment(debt: Debt) {
+  detailId.value = null;
   paying.value = debt;
   payment.value = '';
   paymentError.value = '';

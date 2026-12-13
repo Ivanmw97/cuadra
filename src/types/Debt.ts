@@ -23,4 +23,6 @@ export interface Debt {
   plans?: FinancingPlan[];
   // Último mes ya liquidado; los siguientes se cobran solos cuando llega su fecha.
   closedThrough?: string;
+  // Diseño visual elegido para una tarjeta; sin él se usa el predeterminado.
+  skin?: string;
 }
