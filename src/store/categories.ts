@@ -43,6 +43,12 @@ export const useCategoryStore = defineStore('categories', {
       return created;
     },
 
+    // Las secciones de Ahorros y Deudas registran sus movimientos en categorías propias, creadas la primera vez que hacen falta.
+    async ensure(name: string, type: TransactionType, color: number) {
+      const existing = this.categories.find(c => c.type === type && c.name.toLowerCase() === name.toLowerCase());
+      return existing ?? (await this.add({ name, type, color }));
+    },
+
     async update(updated: Category) {
       const repos = getRepositories();
       if (!repos) return false;

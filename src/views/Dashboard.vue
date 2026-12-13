@@ -135,7 +135,6 @@
               <span class="font-normal tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} / {{ formatMoney(goal.targetCents) }}</span>
             </div>
             <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
-            <button type="button" class="min-h-9 w-fit text-xs font-semibold text-accent hover:underline" @click="contribute(goal)">Aportar</button>
           </li>
         </ul>
         <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
@@ -172,37 +171,14 @@
   </section>
 
   <TransactionForm v-model="formOpen" :editing="editing" />
-
-  <AppModal v-model="goalOpen" title="Nueva meta de ahorro">
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="createGoal">
-      <AppField v-model="goalName" label="Nombre" placeholder="Ej. Viaje a Japón" :error="goalErrors.name" />
-      <AppField v-model="goalTarget" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="goalErrors.target" />
-      <div class="flex justify-end gap-2.5">
-        <AppButton variant="ghost" @click="goalOpen = false">Cancelar</AppButton>
-        <AppButton type="submit">Crear meta</AppButton>
-      </div>
-    </form>
-  </AppModal>
-
-  <AppModal v-model="contributeOpen" :title="`Aportar a ${contributing?.name ?? ''}`">
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="saveContribution">
-      <AppField v-model="contribution" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="contributionError" />
-      <div class="flex justify-end gap-2.5">
-        <AppButton variant="ghost" @click="contributeOpen = false">Cancelar</AppButton>
-        <AppButton type="submit">Aportar</AppButton>
-      </div>
-    </form>
-  </AppModal>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { ChartColumn, Plus, Repeat } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
-import AppField from '../components/ui/AppField.vue';
-import AppModal from '../components/ui/AppModal.vue';
 import CategoryDot from '../components/ui/CategoryDot.vue';
 import ChartCanvas from '../components/ui/ChartCanvas.vue';
 import Chip from '../components/ui/Chip.vue';
@@ -224,11 +200,10 @@ import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
 import { useProfile } from '../composables/useProfile';
-import { useToast } from '../composables/useToast';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
-import { formatMoney, formatSigned, parseMoney } from '../lib/money';
+import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';
 import { balanceSeries, expensesByCategory, inMonth, projectedBalance, spentByCategory, totals } from '../lib/summary';
 import type { Goal } from '../types/Goal';
@@ -242,7 +217,6 @@ const debts = useDebtStore();
 const recurring = useRecurringStore();
 const spaces = useSpaceStore();
 const userStore = useUserStore();
-const toast = useToast();
 const { displayName } = useProfile();
 
 const month = ref(currentMonth());
@@ -382,49 +356,4 @@ const debtTotal = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceC
 const debtMinimum = computed(() => debts.debts.filter(d => d.balanceCents > 0).reduce((sum, d) => sum + d.minPaymentCents, 0));
 
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? (goal.savedCents / goal.targetCents) * 100 : 0);
-
-const goalOpen = ref(false);
-const goalName = ref('');
-const goalTarget = ref('');
-const goalErrors = reactive({ name: '', target: '' });
-
-async function createGoal() {
-  const target = parseMoney(goalTarget.value);
-  goalErrors.name = goalName.value.trim() ? '' : 'Ponle un nombre.';
-  goalErrors.target = target && target > 0 ? '' : 'Escribe un objetivo mayor que 0.';
-  if (goalErrors.name || goalErrors.target || !target) return;
-
-  const created = await goals.add({ name: goalName.value.trim(), targetCents: target, savedCents: 0, color: goals.goals.length % 8 });
-  if (created) {
-    toast.success('Meta creada');
-    goalOpen.value = false;
-    goalName.value = '';
-    goalTarget.value = '';
-  }
-}
-
-const contributeOpen = ref(false);
-const contributing = ref<Goal | null>(null);
-const contribution = ref('');
-const contributionError = ref('');
-
-function contribute(goal: Goal) {
-  contributing.value = goal;
-  contribution.value = '';
-  contributionError.value = '';
-  contributeOpen.value = true;
-}
-
-async function saveContribution() {
-  const cents = parseMoney(contribution.value);
-  if (!cents || cents <= 0 || !contributing.value) {
-    contributionError.value = 'Escribe un importe mayor que 0.';
-    return;
-  }
-  const ok = await goals.update({ ...contributing.value, savedCents: contributing.value.savedCents + cents });
-  if (ok) {
-    toast.success('Aportación guardada');
-    contributeOpen.value = false;
-  }
-}
 </script>

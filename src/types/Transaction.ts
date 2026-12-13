@@ -8,4 +8,6 @@ export interface Transaction {
   amountCents: number;
   date: string;
   recurringId?: string;
+  goalId?: string;
+  debtId?: string;
 }

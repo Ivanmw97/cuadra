@@ -21,6 +21,12 @@
         <span class="tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} de {{ formatMoney(goal.targetCents) }}</span>
         <span class="tabular-nums font-medium">{{ Math.round(percentOf(goal)) }} %</span>
       </p>
+      <ul v-if="history(goal.id).length" class="flex flex-col gap-1.5 border-t border-line pt-3 text-[13px]">
+        <li v-for="item in history(goal.id)" :key="item.id" class="flex justify-between gap-3 text-muted">
+          <span class="truncate">{{ shortDate(item.date) }} · {{ item.description }}</span>
+          <span :class="['tabular-nums', item.type === 'expense' ? 'text-accent' : '']">{{ item.type === 'expense' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}</span>
+        </li>
+      </ul>
       <div class="flex flex-wrap justify-end gap-1">
         <AppButton variant="ghost" :icon="Pencil" @click="edit(goal)">Editar</AppButton>
         <AppButton variant="ghost" :icon="Minus" :disabled="goal.savedCents === 0" @click="openMove(goal, 'withdraw')">Retirar</AppButton>
@@ -51,6 +57,11 @@
   <AppModal v-model="moveOpen" :title="`${moveKind === 'deposit' ? 'Aportar a' : 'Retirar de'} ${moving?.name ?? ''}`">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submitMove">
       <AppField v-model="amount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="amountError" />
+      <label class="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+        <input v-model="recordMovement" type="checkbox" class="mt-0.5 size-5 accent-accent" />
+        <span v-if="moveKind === 'deposit'">Descontarlo de mi saldo<span class="block text-xs text-muted">Crea un gasto en la categoría Ahorro.</span></span>
+        <span v-else>Sumarlo a mi saldo<span class="block text-xs text-muted">Crea un ingreso en la categoría Ahorro.</span></span>
+      </label>
       <div class="flex justify-end gap-2.5">
         <AppButton variant="ghost" @click="moveOpen = false">Cancelar</AppButton>
         <AppButton type="submit">{{ moveKind === 'deposit' ? 'Aportar' : 'Retirar' }}</AppButton>
@@ -60,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, reactive, ref } from 'vue';
 import { Minus, Pencil, PiggyBank, Plus, Trash2 } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -71,15 +83,21 @@ import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
+import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '../store/goals';
+import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
+import { today, shortDate } from '../lib/dates';
 import { formatMoney, parseMoney } from '../lib/money';
 import type { Goal } from '../types/Goal';
 
 const goals = useGoalStore();
+const transactions = useTransactionStore();
+const categories = useCategoryStore();
 const toast = useToast();
 
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? Math.min((goal.savedCents / goal.targetCents) * 100, 100) : 0);
+const history = (id: string) => transactions.transactions.filter(t => t.goalId === id).slice(0, 3);
 const totalSaved = computed(() => goals.goals.reduce((sum, g) => sum + g.savedCents, 0));
 const totalTarget = computed(() => goals.goals.reduce((sum, g) => sum + g.targetCents, 0));
 
@@ -142,12 +160,14 @@ const moving = ref<Goal | null>(null);
 const moveKind = ref<'deposit' | 'withdraw'>('deposit');
 const amount = ref('');
 const amountError = ref('');
+const recordMovement = ref(true);
 
 function openMove(goal: Goal, kind: 'deposit' | 'withdraw') {
   moving.value = goal;
   moveKind.value = kind;
   amount.value = '';
   amountError.value = '';
+  recordMovement.value = true;
   moveOpen.value = true;
 }
 
@@ -162,9 +182,26 @@ async function submitMove() {
     return;
   }
   const savedCents = moving.value.savedCents + (moveKind.value === 'deposit' ? cents : -cents);
-  if (await goals.update({ ...moving.value, savedCents })) {
-    toast.success(moveKind.value === 'deposit' ? 'Aportación guardada' : 'Retirada guardada');
-    moveOpen.value = false;
+  const goal = moving.value;
+  if (!(await goals.update({ ...goal, savedCents }))) return;
+
+  if (recordMovement.value) {
+    const deposit = moveKind.value === 'deposit';
+    const category = await categories.ensure('Ahorro', deposit ? 'expense' : 'income', 0);
+    if (category) {
+      await transactions.add({
+        type: deposit ? 'expense' : 'income',
+        description: `${deposit ? 'Aportación a' : 'Retirada de'} ${goal.name}`,
+        categoryId: category.id,
+        amountCents: cents,
+        date: today(),
+        goalId: goal.id
+      });
+    }
   }
+  toast.success(moveKind.value === 'deposit' ? 'Aportación guardada' : 'Retirada guardada');
+  moveOpen.value = false;
 }
+
+useOpenFromQuery(openNew);
 </script>

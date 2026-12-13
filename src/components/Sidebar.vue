@@ -13,6 +13,8 @@
       <span class="font-display text-xl font-bold">Cuadra</span>
     </div>
 
+    <CreateMenu />
+
     <nav aria-label="Principal" class="flex flex-1 flex-col gap-1 overflow-y-auto">
       <SidebarItem :icon="LayoutDashboard" label="Resumen" to="/dashboard" />
       <SidebarItem :icon="ArrowLeftRight" label="Movimientos" to="/transactions" />
@@ -32,6 +34,7 @@
 import { provide } from 'vue';
 import { ArrowLeftRight, ChartColumn, CreditCard, LayoutDashboard, PiggyBank, Settings, Users, Wallet } from '@lucide/vue';
 import SidebarItem from './SidebarItem.vue';
+import CreateMenu from './CreateMenu.vue';
 import UserProfile from './UserProfile.vue';
 import BrandLogo from './ui/BrandLogo.vue';
 

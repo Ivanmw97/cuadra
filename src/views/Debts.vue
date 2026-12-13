@@ -35,6 +35,13 @@
         <Chip v-if="debt.dueDay > 0" tone="warn">Vence el día {{ debt.dueDay }}</Chip>
       </div>
 
+      <ul v-if="history(debt.id).length" class="flex flex-col gap-1.5 border-t border-line pt-3 text-[13px]">
+        <li v-for="item in history(debt.id)" :key="item.id" class="flex justify-between gap-3 text-muted">
+          <span class="truncate">{{ shortDate(item.date) }} · {{ item.description }}</span>
+          <span class="tabular-nums">{{ formatMoney(item.amountCents) }}</span>
+        </li>
+      </ul>
+
       <div class="flex justify-end gap-1">
         <AppButton variant="ghost" :icon="Pencil" @click="edit(debt)">Editar</AppButton>
         <AppButton variant="secondary" :icon="Banknote" :disabled="debt.balanceCents === 0" @click="openPayment(debt)">Registrar pago</AppButton>
@@ -71,6 +78,10 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submitPayment">
       <p class="text-sm text-muted">Pendiente: {{ formatMoney(paying?.balanceCents ?? 0) }}</p>
       <AppField v-model="payment" label="Importe pagado (€)" inputmode="decimal" placeholder="0,00" :error="paymentError" />
+      <label class="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+        <input v-model="recordExpense" type="checkbox" class="mt-0.5 size-5 accent-accent" />
+        <span>Registrarlo también como gasto en Movimientos<span class="block text-xs text-muted">Se descuenta de tu saldo del mes, en la categoría Deudas.</span></span>
+      </label>
       <div class="flex justify-end gap-2.5">
         <AppButton variant="ghost" @click="paymentOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Registrar</AppButton>
@@ -80,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, reactive, ref } from 'vue';
 import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, UserRound } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -91,12 +103,17 @@ import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
+import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
+import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
+import { today, shortDate } from '../lib/dates';
 import { formatMoney, parseMoney } from '../lib/money';
 import type { Debt, DebtKind } from '../types/Debt';
 
 const debts = useDebtStore();
+const transactions = useTransactionStore();
+const categories = useCategoryStore();
 const toast = useToast();
 
 const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
@@ -105,6 +122,8 @@ const kindOptions = (Object.keys(kindLabel) as DebtKind[]).map(value => ({ value
 
 const formatRate = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const usage = (debt: Debt) => Math.min((debt.balanceCents / debt.limitCents) * 100, 100);
+
+const history = (id: string) => transactions.transactions.filter(t => t.debtId === id).slice(0, 3);
 
 const sorted = computed(() => [...debts.debts].sort((a, b) => b.balanceCents - a.balanceCents));
 const totalBalance = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceCents, 0));
@@ -204,11 +223,13 @@ const paymentOpen = ref(false);
 const paying = ref<Debt | null>(null);
 const payment = ref('');
 const paymentError = ref('');
+const recordExpense = ref(true);
 
 function openPayment(debt: Debt) {
   paying.value = debt;
   payment.value = '';
   paymentError.value = '';
+  recordExpense.value = true;
   paymentOpen.value = true;
 }
 
@@ -222,9 +243,16 @@ async function submitPayment() {
     paymentError.value = 'Es más de lo que debes.';
     return;
   }
-  if (await debts.update({ ...paying.value, balanceCents: paying.value.balanceCents - cents })) {
-    toast.success('Pago registrado');
-    paymentOpen.value = false;
+  const debt = paying.value;
+  if (!(await debts.update({ ...debt, balanceCents: debt.balanceCents - cents }))) return;
+
+  if (recordExpense.value) {
+    const category = await categories.ensure('Deudas', 'expense', 3);
+    if (category) await transactions.add({ type: 'expense', description: `Pago de ${debt.name}`, categoryId: category.id, amountCents: cents, date: today(), debtId: debt.id });
   }
+  toast.success('Pago registrado');
+  paymentOpen.value = false;
 }
+
+useOpenFromQuery(openNew);
 </script>

@@ -1,9 +1,9 @@
 <template>
   <ToastHost />
 
-  <div v-if="userStore.isLoading && !ready" class="flex min-h-screen items-center justify-center">
-    <BrandLogo :size="48" class="animate-pulse" />
-  </div>
+  <Splash v-if="showSplash" :ready="ready && !dataLoading" :name="firstName" @leave="splashActive = false" @done="finishSplash" />
+
+  <div v-if="userStore.isLoading && !ready" class="flex min-h-screen items-center justify-center bg-bg" />
 
   <RouterView v-else-if="route.meta.bare" />
 
@@ -26,11 +26,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Menu } from '@lucide/vue';
 import Sidebar from './components/Sidebar.vue';
-import BrandLogo from './components/ui/BrandLogo.vue';
+import Splash from './components/Splash.vue';
 import ToastHost from './components/ui/ToastHost.vue';
 import { useUserStore } from './store/user';
 import { useTransactionStore } from './store/transactions';
@@ -41,6 +41,8 @@ import { useRecurringStore } from './store/recurring';
 import { useSpaceStore } from './store/spaces';
 import { useAppData } from './composables/useAppData';
 import { useToast } from './composables/useToast';
+import { useProfile } from './composables/useProfile';
+import { markSplashSeen, splashActive } from './composables/useSplash';
 
 const route = useRoute();
 const router = useRouter();
@@ -48,7 +50,22 @@ const userStore = useUserStore();
 const toast = useToast();
 const { loadAll } = useAppData();
 
+const { displayName } = useProfile();
+
 const menuOpen = ref(false);
+const showSplash = ref(splashActive.value);
+const dataLoading = ref(true);
+const firstName = computed(() => {
+  const name = displayName.value.split(' ')[0];
+  return name && name !== 'Invitado' ? name : '';
+});
+
+function finishSplash() {
+  showSplash.value = false;
+  markSplashSeen();
+}
+
+watch(splashActive, active => document.documentElement.classList.toggle('splash-active', active), { immediate: true });
 const ready = ref(false);
 
 // Cualquier fallo de un store se avisa al usuario en vez de quedarse en silencio.
@@ -62,6 +79,7 @@ onMounted(async () => {
   ready.value = true;
 
   if (userStore.user || userStore.isGuestMode) await loadAll();
+  dataLoading.value = false;
 
   await router.isReady();
   if (route.path === '/') router.push(userStore.user || userStore.isGuestMode ? '/dashboard' : '/auth');

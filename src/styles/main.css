@@ -173,3 +173,12 @@
 @media (prefers-reduced-motion: reduce) {
   .page > *, .nav-item, .bar-fill, .donut, .spark { animation: none; }
 }
+
+/* Mientras dura la bienvenida las entradas esperan, y arrancan cuando se levanta el telón. */
+.splash-active .page > *,
+.splash-active .nav-item,
+.splash-active .bar-fill,
+.splash-active .donut,
+.splash-active .spark {
+  animation-play-state: paused;
+}

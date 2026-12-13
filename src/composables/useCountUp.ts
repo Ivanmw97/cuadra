@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { splashActive } from './useSplash';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,7 +24,10 @@ export function useCountUp(source: () => number, duration = 900) {
     frame = requestAnimationFrame(step);
   }
 
-  watch(source, animate, { immediate: true });
+  // Con la bienvenida en pantalla el contador espera a que se levante para que se vea.
+  watch([source, splashActive], ([to, splash]) => {
+    if (!splash) animate(to);
+  }, { immediate: true });
   onBeforeUnmount(() => cancelAnimationFrame(frame));
 
   return value;
