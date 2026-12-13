@@ -1,14 +1,17 @@
 import { defineStore } from 'pinia';
 import type { Transaction } from '../types/Transaction';
-import { supabase } from '../lib/supabaseClient';
-import { useUserStore } from './user';
+import { getRepositories } from '../repositories';
+import { errorMessage } from '../lib/errors';
+
+const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
 
 export const useTransactionStore = defineStore('transactions', {
   state: () => ({
     transactions: [] as Transaction[],
-    isLoading: false
+    isLoading: false,
+    error: ''
   }),
-  
+
   getters: {
     getTransactionsByMonth: (state) => (month: string) => {
       return state.transactions.filter(t => t.date.startsWith(month));
@@ -24,174 +27,63 @@ export const useTransactionStore = defineStore('transactions', {
       return state.transactions.filter(t => t.date.startsWith(currentMonth));
     }
   },
-  
+
   actions: {
     async loadTransactions() {
-      const userStore = useUserStore();
-      
-      // Clear existing transactions first to avoid mixing data
       this.transactions = [];
-      
-      // If in guest mode, load from localStorage
-      if (userStore.isGuestMode) {
-        try {
-          const stored = localStorage.getItem('guest_transactions');
-          if (stored) {
-            this.transactions = JSON.parse(stored);
-          }
-          console.log('Loaded transactions from localStorage:', this.transactions.length);
-        } catch (error) {
-          console.error('Error loading transactions from localStorage:', error);
-        }
-        return;
-      }
-      
-      // Otherwise load from Supabase
+      const repos = getRepositories();
+      if (!repos) return;
+
+      this.isLoading = true;
+      this.error = '';
       try {
-        this.isLoading = true;
-        
-        if (!userStore.user?.id) {
-          console.log('No user ID available, cannot load transactions');
-          return;
-        }
-        
-        console.log('Loading transactions for user:', userStore.user.id);
-        const { data, error } = await supabase
-          .from('transactions')
-          .select('*')
-          .eq('user_id', userStore.user.id)
-          .order('date', { ascending: false });
-          
-        if (error) {
-          console.error('Supabase error loading transactions:', error);
-          throw error;
-        }
-        
-        this.transactions = data || [];
-        console.log('Loaded transactions from Supabase:', this.transactions.length);
+        this.transactions = (await repos.transactions.list()).sort(byDateDesc);
       } catch (error) {
-        console.error('Error loading transactions from Supabase:', error);
+        this.error = errorMessage(error) || 'Could not load transactions';
       } finally {
         this.isLoading = false;
       }
     },
 
     async addTransaction(transaction: Omit<Transaction, 'id'>) {
-      const userStore = useUserStore();
-      
-      // If in guest mode, save to localStorage
-      if (userStore.isGuestMode) {
-        const newTransaction = {
-          ...transaction,
-          id: crypto.randomUUID()
-        };
-        
-        this.transactions.push(newTransaction);
-        this.saveToLocalStorage();
-        return newTransaction;
-      }
-      
-      // Otherwise save to Supabase
+      const repos = getRepositories();
+      if (!repos) return;
+
+      this.error = '';
       try {
-        if (!userStore.user?.id) return;
-        
-        const newTransaction = {
-          ...transaction,
-          user_id: userStore.user.id
-        };
-        
-        const { data, error } = await supabase
-          .from('transactions')
-          .insert(newTransaction)
-          .select()
-          .single();
-          
-        if (error) throw error;
-        
-        if (data) {
-          this.transactions.push(data);
-          return data;
-        }
+        const created = await repos.transactions.add(transaction);
+        this.transactions.push(created);
+        return created;
       } catch (error) {
-        console.error('Error adding transaction to Supabase:', error);
+        this.error = errorMessage(error) || 'Could not add the transaction';
       }
     },
 
-    async updateTransaction(updatedTransaction: Transaction) {
-      const userStore = useUserStore();
-      
-      // If in guest mode, update in localStorage
-      if (userStore.isGuestMode) {
-        const index = this.transactions.findIndex(t => t.id === updatedTransaction.id);
-        if (index !== -1) {
-          this.transactions[index] = updatedTransaction;
-          this.saveToLocalStorage();
-        }
-        return;
-      }
-      
-      // Otherwise update in Supabase
+    async updateTransaction(updated: Transaction) {
+      const repos = getRepositories();
+      if (!repos) return;
+
+      this.error = '';
       try {
-        if (!userStore.user?.id) return;
-        
-        const { error } = await supabase
-          .from('transactions')
-          .update(updatedTransaction)
-          .eq('id', updatedTransaction.id)
-          .eq('user_id', userStore.user.id);
-          
-        if (error) throw error;
-        
-        // Update local state
-        const index = this.transactions.findIndex(t => t.id === updatedTransaction.id);
-        if (index !== -1) {
-          this.transactions[index] = updatedTransaction;
-        }
+        await repos.transactions.update(updated);
+        const index = this.transactions.findIndex(t => t.id === updated.id);
+        if (index !== -1) this.transactions[index] = updated;
       } catch (error) {
-        console.error('Error updating transaction in Supabase:', error);
+        this.error = errorMessage(error) || 'Could not update the transaction';
       }
     },
 
     async removeTransaction(id: string) {
-      const userStore = useUserStore();
-      
-      // If in guest mode, remove from localStorage
-      if (userStore.isGuestMode) {
-        this.transactions = this.transactions.filter(t => t.id !== id);
-        this.saveToLocalStorage();
-        return;
-      }
-      
-      // Otherwise remove from Supabase
-      try {
-        if (!userStore.user?.id) return;
-        
-        const { error } = await supabase
-          .from('transactions')
-          .delete()
-          .eq('id', id)
-          .eq('user_id', userStore.user.id);
-          
-        if (error) throw error;
-        
-        // Update local state
-        this.transactions = this.transactions.filter(t => t.id !== id);
-      } catch (error) {
-        console.error('Error removing transaction from Supabase:', error);
-      }
-    },
+      const repos = getRepositories();
+      if (!repos) return;
 
-    saveToLocalStorage() {
+      this.error = '';
       try {
-        // Only save to localStorage if in guest mode
-        const userStore = useUserStore();
-        if (userStore.isGuestMode) {
-          localStorage.setItem('guest_transactions', JSON.stringify(this.transactions));
-        }
+        await repos.transactions.remove(id);
+        this.transactions = this.transactions.filter(t => t.id !== id);
       } catch (error) {
-        console.error('Error saving transactions to localStorage:', error);
+        this.error = errorMessage(error) || 'Could not delete the transaction';
       }
     }
   }
 });
-

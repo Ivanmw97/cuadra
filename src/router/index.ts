@@ -6,7 +6,6 @@ import Stats from '../views/Stats.vue';
 import Budgets from '../views/Budgets.vue';
 import Auth from '../views/Auth.vue';
 import { useUserStore } from '../store/user';
-import AuthCallback from '../views/AuthCallback.vue';
 
 // GitHub Pages redirect support using spa-github-pages (preserve query + hash)
 const rawRedirect = window.location.search;
@@ -28,21 +27,6 @@ const router = createRouter({
       name: 'auth',
       component: Auth,
       meta: { requiresGuest: true }
-    },
-    {
-      path: '/reset-password',
-      name: 'ResetPassword',
-      component: Auth,
-      meta: {
-        requiresAuth: false,
-        title: 'Reset Password'
-      },
-      children: [
-        {
-          path: '',
-          component: () => import('../views/ResetPassword.vue')
-        }
-      ]
     },
     {
       path: '/dashboard',
@@ -78,15 +62,6 @@ const router = createRouter({
     {
       path: '/:pathMatch(.*)*',
       redirect: '/dashboard'
-    },
-    // Auth callback route
-    {
-      path: '/auth/callback',
-      name: 'AuthCallback',
-      component: AuthCallback,
-      meta: {
-        requiresAuth: false
-      }
     }
   ]
 });
@@ -112,17 +87,12 @@ router.beforeEach(async (to, _, next) => {
   
   const isAuthenticated = userStore.user !== null || userStore.isGuestMode;
   
-  // Special case for password reset - allow access even when authenticated
-  if (to.path.includes('/reset-password') && to.hash.includes('type=recovery')) {
-    return next();
-  }
-  
   // Routes that require authentication
   if (to.meta.requiresAuth && !isAuthenticated) {
     next('/auth');
   } 
   // Routes that require guest (non-authenticated)
-  else if (to.meta.requiresGuest && isAuthenticated && !to.path.includes('/reset-password')) {
+  else if (to.meta.requiresGuest && isAuthenticated) {
     next('/dashboard');
   } 
   else {

@@ -223,7 +223,6 @@
 import { errorMessage } from '@/lib/errors';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { supabase } from '../lib/supabaseClient';
 import { useUserStore } from '../store/user';
 import SignInForm from '../components/auth/SignInForm.vue';
 import SignUpForm from '../components/auth/SignUpForm.vue';
@@ -246,8 +245,7 @@ const handleSignIn = async (email: string, password: string, rememberMe: boolean
     loading.value = true;
     errorMsg.value = '';
     
-    localStorage.setItem('rememberMe', rememberMe ? 'true' : 'false');
-    const result = await userStore.signIn(email, password);
+    const result = await userStore.signIn(email, password, rememberMe);
 
     if (!result.success) {
       throw new Error(result.error);
@@ -275,43 +273,16 @@ const handleSignUp = async (formData: {
     loading.value = true;
     errorMsg.value = '';
     
-    const { data, error } = await supabase.auth.signUp({
+    const result = await userStore.signUp({
       email: formData.email,
       password: formData.password,
-      options: {
-        data: {
-          first_name: formData.firstName,
-          last_name: formData.lastName
-        }
-      }
+      first_name: formData.firstName,
+      last_name: formData.lastName
     });
 
-    if (error) throw error;
-    
-    if (data.user) {
-      // Create a profile for the new user
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: data.user.id,
-          email: data.user.email,
-          first_name: formData.firstName,
-          last_name: formData.lastName,
-          currency: '€',
-          theme: 'light'
-        });
-       
-      if (profileError) {
-        console.error('Profile creation error:', profileError);
-        // Continue anyway since the user was created
-      }
-      
-      await userStore.setUser(data.user);
-      router.push('/dashboard');
-    } else {
-      // Email confirmation required
-      errorMsg.value = 'Please check your email for a confirmation link';
-    }
+    if (!result.success) throw new Error(result.error);
+
+    router.push('/dashboard');
   } catch (error) {
     errorMsg.value = errorMessage(error) || 'Failed to create account';
   } finally {
@@ -330,26 +301,18 @@ const handleGuestAccess = () => {
   router.push('/dashboard');
 };
 
-const handleSocialSignIn = async (provider: 'google') => {
+const handleSocialSignIn = async () => {
   try {
     loading.value = true;
     errorMsg.value = '';
 
-    const redirectTo = window.location.hostname === 'localhost'
-      ? `${window.location.origin}/financial-manager/auth`
-      : 'https://ivanmw97.github.io/financial-manager/auth';
+    const result = await userStore.signInWithGoogle();
+    if (!result.success) throw new Error(result.error);
 
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo
-      }
-    });
-    
-    if (error) throw error;
-    
+    router.push('/dashboard');
   } catch (error) {
-    errorMsg.value = errorMessage(error) || `Failed to sign in with ${provider}`;
+    errorMsg.value = errorMessage(error) || 'Failed to sign in with Google';
+  } finally {
     loading.value = false;
   }
 };

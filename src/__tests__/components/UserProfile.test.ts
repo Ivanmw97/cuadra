@@ -6,19 +6,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createTestingPinia } from '@pinia/testing';
 import { ChevronDown, LogOut } from 'lucide-vue-next';
 
-// Mock the supabase client
-vi.mock('../../lib/supabaseClient', () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          single: () => Promise.resolve({
-            data: { first_name: 'Ivan', last_name: 'Mendez' },
-            error: null
-          })
-        })
-      })
-    })
+vi.mock('../../lib/firebase', () => ({ auth: {}, db: {} }));
+
+vi.mock('../../services/profile', () => ({
+  profileService: {
+    get: vi.fn().mockResolvedValue({ first_name: 'Ivan', last_name: 'Mendez' })
   }
 }));
 

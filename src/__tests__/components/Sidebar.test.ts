@@ -7,15 +7,7 @@ import * as LucideIcons from 'lucide-vue-next'
 import { createPinia, setActivePinia } from 'pinia'
 import { createTestingPinia } from '@pinia/testing'
 
-// Mock the supabase client
-vi.mock('../../lib/supabaseClient', () => ({
-  supabase: {
-    auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
-      signOut: vi.fn().mockResolvedValue({ error: null })
-    }
-  }
-}))
+vi.mock('../../lib/firebase', () => ({ auth: {}, db: {} }))
 
 describe('Sidebar', () => {
   beforeEach(() => {

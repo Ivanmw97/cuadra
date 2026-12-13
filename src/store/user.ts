@@ -1,7 +1,8 @@
-import { defineStore } from 'pinia';
-import { supabase } from '../lib/supabaseClient';
-import type { User } from '@supabase/supabase-js';
-import { getActivePinia } from 'pinia';
+import { defineStore, getActivePinia } from 'pinia';
+import { authService } from '../services/auth';
+import { profileService } from '../services/profile';
+import { errorMessage } from '../lib/errors';
+import type { AppUser } from '../types/AppUser';
 import { useTransactionStore } from './transactions';
 import { useBudgetStore } from './budgets';
 
@@ -12,199 +13,124 @@ interface UserSignUpData {
   last_name: string;
 }
 
+type Result = { success: true } | { success: false; error: string };
+
+const LOCAL_KEYS = ['guestMode', 'transactions', 'budgets', 'guest_transactions', 'guest_budgets', 'userProfile'];
+
+function resetDataStores() {
+  const pinia = getActivePinia();
+  if (!pinia) return;
+  const ids = Object.keys(pinia.state.value);
+  if (ids.includes('transactions')) useTransactionStore().$reset();
+  if (ids.includes('budgets')) useBudgetStore().$reset();
+}
+
 export const useUserStore = defineStore('user', {
   state: () => ({
-    user: null as User | null,
+    user: null as AppUser | null,
     isLoading: false,
     isGuestMode: false
   }),
-  
+
   actions: {
-    setUser(user: User | null) {
+    setUser(user: AppUser | null) {
       this.user = user;
     },
-    
+
     async initialize() {
       this.isLoading = true;
-      
       try {
-        // First check if we're in guest mode (from localStorage)
-        const storedGuestMode = localStorage.getItem('guestMode');
-        if (storedGuestMode === 'true') {
+        if (localStorage.getItem('guestMode') === 'true') {
           this.isGuestMode = true;
-          console.log('Initialized in guest mode');
           return;
         }
-        
-        // Otherwise try to get the user session
-        const { data, error } = await supabase.auth.getUser();
-        
-        if (error) {
-          console.error('Error getting user:', error.message);
-          return;
-        }
-        
-        if (data?.user) {
-          this.user = data.user;
-          console.log('User authenticated:', this.user.email);
-        } else {
-          console.log('No authenticated user found');
-        }
+        this.user = await authService.currentUser();
+        authService.onChange(user => {
+          if (!this.isGuestMode) this.user = user;
+        });
       } catch (error) {
-        console.error('Error in initialize:', error);
+        console.error('Error initializing session:', errorMessage(error));
       } finally {
         this.isLoading = false;
       }
     },
-    
+
     async setGuestMode(value: boolean) {
-      // If switching to guest mode, reset all other stores first
-      if (value) {
-        const pinia = getActivePinia();
-        if (pinia) {
-          // Get store IDs from state
-          const storeIds = Object.keys(pinia.state.value);
-          
-          if (storeIds.includes('transactions')) {
-            useTransactionStore().$reset();
-          }
-          
-          if (storeIds.includes('budgets')) {
-            useBudgetStore().$reset();
-          }
-        }
-      }
-      
+      if (value) resetDataStores();
       this.isGuestMode = value;
       localStorage.setItem('guestMode', value.toString());
-      console.log('Guest mode set to:', value);
     },
-    
-    async signIn(email: string, password: string) {
-      this.isLoading = true;
-      
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-        
-        if (error) throw error;
 
-        if (data.user) {
-          this.user = data.user;
-          this.isGuestMode = false;
-          localStorage.removeItem('guestMode');
-          this.setUser(data.user);
-          return { success: true };
-        } else {
-          return { success: false, error: 'No user data returned' };
-        }
-      } 
-      catch (error: unknown) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to sign in';
-        console.error('Sign in error:', errorMessage);
-        return { 
-          success: false, 
-          error: errorMessage 
-        };
-      } finally {
-        this.isLoading = false;
-      }
-    },
-    
-    async signUp(userData: UserSignUpData) {
+    async signIn(email: string, password: string, rememberMe = true): Promise<Result> {
       this.isLoading = true;
-      
       try {
-        const { data, error } = await supabase.auth.signUp({
-          email: userData.email,
-          password: userData.password,
-          options: {
-            data: {
-              first_name: userData.first_name,
-              last_name: userData.last_name
-            }
-          }
-        });
-        
-        if (error) throw error;
-        
-        if (data.user) {
-          this.user = data.user;
-          this.isGuestMode = false;
-
-          // Create a profile for the new user
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .insert({
-              id: data.user.id,
-              email: data.user.email,
-              first_name: userData.first_name,
-              last_name: userData.last_name,
-              currency: '€',
-              theme: 'light'
-            });
-           
-          if (profileError) {
-            console.error('Profile creation error:', profileError);
-            // Continue anyway since the user was created
-          }
-        }
-        
+        this.user = await authService.signInWithEmail(email, password, rememberMe);
+        this.isGuestMode = false;
+        localStorage.removeItem('guestMode');
         return { success: true };
-      } catch (error: unknown) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to sign up';
-        console.error('Sign up error:', errorMessage);
-        return { 
-          success: false, 
-          error: errorMessage
-        };
+      } catch (error) {
+        return { success: false, error: errorMessage(error) || 'Failed to sign in' };
       } finally {
         this.isLoading = false;
       }
     },
-    
-    async signOut() {
+
+    async signInWithGoogle(): Promise<Result> {
       this.isLoading = true;
-      
       try {
-        const { error } = await supabase.auth.signOut();
-        
-        if (error) throw error;
-        
+        const { user, displayName } = await authService.signInWithGoogle();
+        const [first = '', ...rest] = (displayName ?? '').split(' ');
+        await profileService.ensure(user.id, {
+          email: user.email,
+          first_name: first || null,
+          last_name: rest.join(' ') || null,
+          currency: '€',
+          theme: 'light'
+        });
+        this.user = user;
+        this.isGuestMode = false;
+        localStorage.removeItem('guestMode');
+        return { success: true };
+      } catch (error) {
+        return { success: false, error: errorMessage(error) || 'Failed to sign in with Google' };
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async signUp(userData: UserSignUpData): Promise<Result> {
+      this.isLoading = true;
+      try {
+        const user = await authService.signUpWithEmail(userData.email, userData.password);
+        await profileService.save(user.id, {
+          email: user.email,
+          first_name: userData.first_name,
+          last_name: userData.last_name,
+          currency: '€',
+          theme: 'light'
+        });
+        this.user = user;
+        this.isGuestMode = false;
+        localStorage.removeItem('guestMode');
+        return { success: true };
+      } catch (error) {
+        return { success: false, error: errorMessage(error) || 'Failed to sign up' };
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
+    async signOut(): Promise<Result> {
+      this.isLoading = true;
+      try {
+        await authService.signOut();
         this.user = null;
         this.isGuestMode = false;
-        
-        // Clear all localStorage data
-        localStorage.removeItem('guestMode');
-        localStorage.removeItem('transactions');
-        localStorage.removeItem('budgets');
-        localStorage.removeItem('guest_transactions');
-        localStorage.removeItem('guest_budgets');
-        
-        const pinia = getActivePinia();
-        if (pinia) {
-          // Get store IDs from state
-          const storeIds = Object.keys(pinia.state.value);
-          
-          if (storeIds.includes('transactions')) {
-            useTransactionStore().$reset();
-          }
-          
-          if (storeIds.includes('budgets')) {
-            useBudgetStore().$reset();
-          }
-        }
-        
+        LOCAL_KEYS.forEach(key => localStorage.removeItem(key));
+        resetDataStores();
         return { success: true };
-      } catch (error: unknown) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to sign out';
-        console.error('Sign out error:', errorMessage);
-        return { 
-          success: false, 
-          error: errorMessage
-        };
+      } catch (error) {
+        return { success: false, error: errorMessage(error) || 'Failed to sign out' };
       } finally {
         this.isLoading = false;
       }

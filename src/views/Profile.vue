@@ -283,7 +283,8 @@
 import { errorMessage } from '@/lib/errors';
 import { ref, computed, onMounted } from 'vue';
 import { useUserStore } from '../store/user';
-import { supabase } from '../lib/supabaseClient';
+import { authService } from '../services/auth';
+import { profileService } from '../services/profile';
 import { User, Lock, Pencil, Eye, EyeOff, Info } from 'lucide-vue-next';
 
 const avatarOptions = [
@@ -334,13 +335,14 @@ onMounted(async () => {
   if (!userStore.user) return;
   loading.value = true;
   try {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('first_name, last_name, currency, avatar_url')
-      .eq('id', userStore.user.id)
-      .single();
-    if (!error && data) {
-      profile.value = data;
+    const data = await profileService.get(userStore.user.id).catch(() => null);
+    if (data) {
+      profile.value = {
+        first_name: data.first_name ?? null,
+        last_name: data.last_name ?? null,
+        currency: data.currency ?? '€',
+        avatar_url: data.avatar_url ?? null
+      };
       selectedAvatar.value = data.avatar_url || null;
       const cached = { first_name: data.first_name, last_name: data.last_name, currency: data.currency, avatar_url: data.avatar_url };
       localStorage.setItem('userProfile', JSON.stringify(cached));
@@ -369,14 +371,12 @@ const userInitial = computed(() => {
   return f + l || userEmail.value.charAt(0).toUpperCase();
 });
 const memberSince = computed(() => {
-  const created = userStore.user?.created_at;
+  const created = userStore.user?.createdAt;
   if (!created) return '—';
   return new Date(created).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 });
 const loginProvider = computed(() => {
-  const identities = userStore.user?.identities;
-  if (identities && identities.length > 0) return identities[0].provider;
-  return 'email';
+  return userStore.user?.providers[0] === 'google.com' ? 'google' : 'email';
 });
 
 const currentAvatar = computed(() => avatarOptions.find(a => a.id === selectedAvatar.value) ?? null);
@@ -393,7 +393,7 @@ const saveAvatar = async () => {
   const updated = { ...parsed, avatar_url: selectedAvatar.value ?? null };
   localStorage.setItem('userProfile', JSON.stringify(updated));
   window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updated }));
-  await supabase.from('profiles').update({ avatar_url: selectedAvatar.value ?? null }).eq('id', userStore.user.id);
+  await profileService.save(userStore.user.id, { avatar_url: selectedAvatar.value ?? null });
 };
 
 const startEditInfo = () => {
@@ -419,27 +419,15 @@ const saveInfo = async () => {
   infoError.value = '';
   infoSuccess.value = '';
   try {
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        first_name: editForm.value.first_name || null,
-        last_name: editForm.value.last_name || null,
-        currency: editForm.value.currency,
-      })
-      .eq('id', userStore.user.id);
-
-    if (error) throw error;
+    await profileService.save(userStore.user.id, {
+      first_name: editForm.value.first_name || null,
+      last_name: editForm.value.last_name || null,
+      currency: editForm.value.currency,
+    });
 
     profile.value = { ...profile.value, ...editForm.value };
     localStorage.setItem('userProfile', JSON.stringify(profile.value));
     window.dispatchEvent(new CustomEvent('profileUpdated', { detail: profile.value }));
-
-    await supabase.auth.updateUser({
-      data: {
-        first_name: editForm.value.first_name,
-        last_name: editForm.value.last_name,
-      }
-    });
 
     infoSuccess.value = 'Profile updated successfully!';
     setTimeout(() => { editingInfo.value = false; infoSuccess.value = ''; }, 1500);
@@ -466,16 +454,16 @@ const savePassword = async () => {
   passwordError.value = '';
   passwordSuccess.value = '';
   try {
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: userEmail.value,
-      password: passwordForm.value.currentPassword,
-    });
-    if (signInError) {
-      passwordError.value = 'Current password is incorrect';
-      return;
+    try {
+      await authService.changePassword(passwordForm.value.currentPassword, passwordForm.value.newPassword);
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+        passwordError.value = 'Current password is incorrect';
+        return;
+      }
+      throw error;
     }
-    const { error } = await supabase.auth.updateUser({ password: passwordForm.value.newPassword });
-    if (error) throw error;
     passwordSuccess.value = 'Password updated successfully!';
     passwordForm.value = { currentPassword: '', newPassword: '', confirmPassword: '' };
     setTimeout(() => { editingPassword.value = false; passwordSuccess.value = ''; }, 1500);

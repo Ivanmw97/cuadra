@@ -27,8 +27,10 @@ jobs:
     - name: Build
       run: npm run build
       env:
-        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        VITE_FIREBASE_API_KEY: AIzaSyDOUiCEBPKraflRsyZMIONAbGcFl-JwKtg
+        VITE_FIREBASE_AUTH_DOMAIN: cuadra-d5387.firebaseapp.com
+        VITE_FIREBASE_PROJECT_ID: cuadra-d5387
+        VITE_FIREBASE_APP_ID: 1:518033620569:web:992dab1bcfb83ee2767b48
 
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v4

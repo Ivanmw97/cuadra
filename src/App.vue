@@ -53,10 +53,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
 const router = useRouter();
-const isAuthRoute = computed(() => 
-  route.path.includes('/auth') || 
-  route.path.includes('/reset-password')
-);
+const isAuthRoute = computed(() => route.path.includes('/auth'));
 
 const mobileMenuOpen = ref(false);
 
@@ -85,20 +82,14 @@ const appWrapperClass = computed(() => {
 });
 
 onMounted(async () => {
-  console.log('App mounted, initializing user...');
   await userStore.initialize();
   
   // After user is initialized, load data if user is authenticated or in guest mode
   if (userStore.user || userStore.isGuestMode) {
-    console.log('Loading data for', userStore.isGuestMode ? 'guest user' : 'authenticated user');
     await Promise.all([
       transactionStore.loadTransactions(),
       budgetStore.loadBudgets()
     ]);
-    console.log('Data loaded:', {
-      transactions: transactionStore.transactions.length,
-      budgets: budgetStore.budgets.length
-    });
   }
   
   // Redirect to appropriate route if at root
@@ -114,7 +105,6 @@ onMounted(async () => {
 // Watch for changes in authentication state
 watch(() => userStore.user, async (newUser) => {
   if (newUser || userStore.isGuestMode) {
-    console.log('User state changed, reloading data');
     await Promise.all([
       transactionStore.loadTransactions(),
       budgetStore.loadBudgets()

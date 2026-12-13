@@ -106,7 +106,7 @@
 <script setup lang="ts">
 import { errorMessage } from '@/lib/errors';
 import { ref } from 'vue';
-import { supabase } from '../../lib/supabaseClient';
+import { authService } from '../../services/auth';
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -129,15 +129,7 @@ const handleResetPassword = async () => {
     loading.value = true;
     error.value = '';
 
-    const redirectTo = window.location.hostname === 'localhost'
-      ? `${window.location.origin}/financial-manager/reset-password`
-      : 'https://ivanmw97.github.io/financial-manager/reset-password';
-
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.value, {
-      redirectTo,
-    });
-
-    if (resetError) throw resetError;
+    await authService.sendPasswordReset(email.value);
 
     sentTo.value = email.value;
     email.value = '';

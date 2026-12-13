@@ -19,7 +19,7 @@ GitHub Pages: https://ivanmw97.github.io/financial-manager
 - User profile management (name, currency, avatar, password)
 - Multi-currency support — currency updates reflect across the whole app
 - Mobile-responsive layout with animated sidebar
-- Supabase integration (auth, profiles & data storage)
+- Firebase integration (Auth, Firestore, offline cache)
 
 ---
 
@@ -29,7 +29,7 @@ GitHub Pages: https://ivanmw97.github.io/financial-manager
 - TypeScript
 - Tailwind CSS
 - Pinia (state management)
-- Supabase (backend)
+- Firebase (Auth + Firestore)
 - Vitest + ESLint (testing & linting)
 
 ---

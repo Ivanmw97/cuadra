@@ -15,8 +15,8 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
     "chart.js": "^4.6.3",
+    "firebase": "^13.5.0",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.7.1",

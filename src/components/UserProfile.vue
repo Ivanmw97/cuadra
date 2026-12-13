@@ -51,7 +51,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useUserStore } from '../store/user';
 import { useRouter, useRoute } from 'vue-router';
 import { ChevronDown, LogOut, UserCircle } from 'lucide-vue-next';
-import { supabase } from '../lib/supabaseClient';
+import { profileService } from '../services/profile';
 
 const AVATAR_OPTIONS: Record<string, { emoji: string; bg: string }> = {
   bear:    { emoji: '🐻', bg: '#f59e42' },
@@ -106,14 +106,9 @@ const loadProfile = () => {
     return;
   }
   if (!userStore.isGuestMode && userStore.user) {
-    supabase
-      .from('profiles')
-      .select('first_name, last_name, avatar_url')
-      .eq('id', userStore.user.id)
-      .single()
-      .then(({ data, error }) => {
-        if (!error && data) userProfile.value = data;
-      });
+    profileService.get(userStore.user.id).then(data => {
+      if (data) userProfile.value = data;
+    }).catch(() => undefined);
   }
 };
 
@@ -123,20 +118,14 @@ watch(() => route.path, (_, oldPath) => {
 
 const firstName = computed(() => {
   if (userStore.isGuestMode) return 'Guest';
-  // First try to get from DB profile
   if (userProfile.value?.first_name) return userProfile.value.first_name;
-  // Then try metadata
-  return userStore.user?.user_metadata?.first_name || 
-         userStore.user?.email?.split('@')[0].split('.')[0] || 'User';
+  return userStore.user?.email?.split('@')[0].split('.')[0] || 'User';
 });
 
 const lastName = computed(() => {
   if (userStore.isGuestMode) return 'User';
-  // First try to get from DB profile
   if (userProfile.value?.last_name) return userProfile.value.last_name;
-  // Then try metadata
-  return userStore.user?.user_metadata?.last_name || 
-         (userStore.user?.email?.split('@')[0].includes('.') ? 
+  return (userStore.user?.email?.split('@')[0].includes('.') ? 
           userStore.user?.email?.split('@')[0].split('.')[1] : '');
 });
 
