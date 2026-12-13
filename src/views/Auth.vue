@@ -1,34 +1,32 @@
 <template>
   <div class="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
-    <section class="flex flex-col justify-between gap-10 bg-accent px-8 py-10 text-on-accent max-lg:hidden">
-      <div class="flex items-center gap-2.5">
-        <BrandLogo :size="36" />
-        <span class="font-display text-2xl font-bold">Cuadra</span>
+    <section class="flex flex-col justify-center gap-7 bg-brand-deep px-8 py-14 text-white max-lg:hidden xl:px-14">
+      <div class="flex items-center gap-3">
+        <BrandLogo :size="36" inverted />
+        <span class="font-display text-2xl font-bold leading-none">Cuadra</span>
       </div>
-      <div class="flex max-w-md flex-col gap-4">
-        <h1 class="font-display text-4xl font-bold leading-tight">Tus cuentas, claras y al día.</h1>
-        <p class="text-base opacity-85">Controla gastos y presupuestos, y reparte lo compartido sin hacer cuentas a mano.</p>
-      </div>
-      <ul class="flex flex-col gap-2 text-sm opacity-90">
-        <li class="flex items-center gap-2"><Check :size="16" aria-hidden="true" /> Gratis y sin anuncios</li>
-        <li class="flex items-center gap-2"><Check :size="16" aria-hidden="true" /> Tus datos solo los ves tú</li>
-        <li class="flex items-center gap-2"><Check :size="16" aria-hidden="true" /> Funciona sin conexión</li>
+      <h1 class="max-w-115 font-display text-[44px] font-bold leading-[1.1]">Cuentas claras, solos o en equipo.</h1>
+      <ul class="flex flex-col gap-3.5 text-base text-brand-mist">
+        <li v-for="point in points" :key="point" class="flex items-center gap-3">
+          <Check :size="18" class="shrink-0 text-brand-mint" aria-hidden="true" />
+          {{ point }}
+        </li>
       </ul>
     </section>
 
     <main class="flex items-center justify-center px-4 py-10">
-      <div class="flex w-full max-w-md flex-col gap-6">
+      <div class="flex w-full max-w-100 flex-col gap-5">
         <div class="flex items-center gap-2.5 lg:hidden">
           <BrandLogo :size="32" />
           <span class="font-display text-xl font-bold">Cuadra</span>
         </div>
 
-        <div class="flex flex-col gap-1">
+        <Segmented v-model="mode" block label="Entrar o registrarse" :options="[{ value: 'signin', label: 'Entrar' }, { value: 'signup', label: 'Crear cuenta' }]" />
+
+        <div class="flex flex-col gap-1.5">
           <h2 class="font-display text-2xl font-bold">{{ mode === 'signin' ? 'Bienvenido de nuevo' : 'Crea tu cuenta' }}</h2>
           <p class="text-sm text-muted">{{ mode === 'signin' ? 'Entra para ver tus cuentas.' : 'Te lleva menos de un minuto.' }}</p>
         </div>
-
-        <Segmented v-model="mode" label="Entrar o registrarse" :options="[{ value: 'signin', label: 'Entrar' }, { value: 'signup', label: 'Crear cuenta' }]" />
 
         <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
           <div v-if="mode === 'signup'" class="grid gap-4 sm:grid-cols-2">
@@ -36,11 +34,12 @@
             <AppField v-model="lastName" label="Apellidos" autocomplete="family-name" />
           </div>
 
-          <AppField v-model="email" label="Correo electrónico" type="email" :icon="Mail" autocomplete="email" inputmode="email" :error="errors.email" />
+          <AppField v-model="email" label="Correo" type="email" placeholder="tu@correo.com" :icon="Mail" autocomplete="email" inputmode="email" :error="errors.email" />
 
           <AppField
             v-model="password"
             label="Contraseña"
+            placeholder="••••••••"
             :type="showPassword ? 'text' : 'password'"
             :icon="Lock"
             :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'"
@@ -57,7 +56,7 @@
           <div v-if="mode === 'signin'" class="flex flex-wrap items-center justify-between gap-2">
             <label class="flex min-h-11 items-center gap-2 text-sm text-muted">
               <input v-model="remember" type="checkbox" class="size-4 accent-(--accent)" />
-              Mantener la sesión
+              Recordarme
             </label>
             <button type="button" class="min-h-11 text-sm font-medium text-accent hover:underline" @click="openForgot">¿Olvidaste la contraseña?</button>
           </div>
@@ -113,6 +112,12 @@ import { errorMessage } from '../lib/errors';
 
 const router = useRouter();
 const userStore = useUserStore();
+
+const points = [
+  'Apunta gastos en segundos, sin cuenta si quieres',
+  'Presupuestos que te avisan antes de pasarte',
+  'Espacios compartidos con saldos claros para el piso o el viaje'
+];
 
 const mode = ref<'signin' | 'signup'>('signin');
 const firstName = ref('');

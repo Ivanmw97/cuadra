@@ -35,6 +35,7 @@ export const useSpaceStore = defineStore('spaces', {
         const [mine, invited] = await Promise.all([spacesService.listMine(user.id), spacesService.listInvites(user.member.email)]);
         this.spaces = mine;
         this.invites = invited.filter(s => !s.memberIds.includes(user.id));
+        await Promise.all(mine.map(s => this.loadExpenses(s.id)));
       });
       this.isLoading = false;
     },

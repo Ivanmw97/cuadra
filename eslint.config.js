@@ -17,7 +17,7 @@ export default defineConfig([
   },
   {
     rules: {
-      'vue/multi-word-component-names': ['error', { ignores: ['Sidebar', 'Auth', 'Budgets', 'Dashboard', 'Stats', 'Transactions', 'Settings', 'Spaces', 'Avatar', 'Chip', 'Segmented'] }]
+      'vue/multi-word-component-names': ['error', { ignores: ['Sidebar', 'Sparkline', 'Auth', 'Budgets', 'Dashboard', 'Stats', 'Transactions', 'Settings', 'Spaces', 'Avatar', 'Chip', 'Segmented'] }]
     }
   },
   {
