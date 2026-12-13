@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { balanceSeries, expensesByCategory, projectedBalance, totals } from '../../lib/summary';
+import { balanceSeries, expensesByCategory, projectedBalance, projectedBalanceFromHistory, totals } from '../../lib/summary';
 import { budgetStatus } from '../../lib/budgets';
 import type { Transaction } from '../../types/Transaction';
 
@@ -29,6 +29,15 @@ describe('resumen', () => {
 
   it('proyecta el gasto al ritmo del mes', () => {
     expect(projectedBalance(200000, 75000, 10, '2026-12')).toBe(200000 - Math.round((75000 / 10) * 31));
+  });
+
+  it('proyecta con lo que se gastó el mes anterior después de esos días', () => {
+    const previous = [
+      { id: 'a', type: 'expense' as const, description: 'Alquiler', categoryId: 'c', amountCents: 62000, date: '2026-11-02' },
+      { id: 'b', type: 'expense' as const, description: 'Super', categoryId: 'c', amountCents: 9000, date: '2026-11-20' },
+      { id: 'c', type: 'income' as const, description: 'Extra', categoryId: 'c', amountCents: 5000, date: '2026-11-25' }
+    ];
+    expect(projectedBalanceFromHistory(100000, previous, 13)).toBe(91000);
   });
 });
 

@@ -72,6 +72,14 @@ export function projectedBalance(income: number, expense: number, elapsedDays: n
   return income - Math.max(projectedExpense, expense);
 }
 
+// Con historial se estima el resto del mes con lo que se gastó en esos mismos días el mes anterior, que respeta gastos grandes como el alquiler.
+export function projectedBalanceFromHistory(balance: number, previousMonth: Transaction[], elapsedDays: number): number {
+  const remaining = previousMonth
+    .filter(t => t.type === 'expense' && Number(t.date.slice(8, 10)) > elapsedDays)
+    .reduce((sum, t) => sum + t.amountCents, 0);
+  return balance - remaining;
+}
+
 export interface MonthPoint {
   month: string;
   income: number;

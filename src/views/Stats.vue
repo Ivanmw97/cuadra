@@ -6,7 +6,7 @@
   <section class="grid gap-4 sm:grid-cols-3" aria-label="Totales del periodo">
     <AppCard class="flex flex-col"><span class="text-[13px] text-muted">Ingresos</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(periodTotals.income) }}</span></AppCard>
     <AppCard class="flex flex-col"><span class="text-[13px] text-muted">Gastos</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(periodTotals.expense) }}</span></AppCard>
-    <AppCard class="flex flex-col"><span class="text-[13px] text-muted">Media mensual de gasto</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(Math.round(periodTotals.expense / months.length)) }}</span></AppCard>
+    <AppCard class="flex flex-col"><span class="text-[13px] text-muted">Media mensual de gasto</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(Math.round(periodTotals.expense / Math.max(points.filter(p => p.expense > 0).length, 1))) }}</span></AppCard>
   </section>
 
   <AppCard class="flex flex-col gap-4">

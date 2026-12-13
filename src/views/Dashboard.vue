@@ -205,7 +205,7 @@ import { cssVar } from '../lib/chartTheme';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
 import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';
-import { balanceSeries, expensesByCategory, inMonth, projectedBalance, spentByCategory, totals } from '../lib/summary';
+import { balanceSeries, expensesByCategory, inMonth, projectedBalance, projectedBalanceFromHistory, spentByCategory, totals } from '../lib/summary';
 import type { Goal } from '../types/Goal';
 import type { Transaction } from '../types/Transaction';
 
@@ -232,11 +232,16 @@ const hasData = computed(() => monthTransactions.value.length > 0);
 const byCategory = computed(() => expensesByCategory(monthTransactions.value, categories.categories));
 const recent = computed(() => transactions.transactions.slice(0, 7));
 
-const projection = computed(() => projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value));
 
 const prevMonth = computed(() => shiftMonth(month.value, -1));
 const prevMonthName = computed(() => monthLabel(prevMonth.value).split(' ')[0].toLowerCase());
 const prevTransactions = computed(() => inMonth(transactions.transactions, prevMonth.value));
+
+const projection = computed(() =>
+  prevTransactions.value.length
+    ? projectedBalanceFromHistory(summary.value.balance, prevTransactions.value, elapsedDays.value)
+    : projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value)
+);
 
 // Se compara con el mismo tramo del mes anterior para que sea justo a mitad de mes.
 const prevDay = computed(() => Math.min(elapsedDays.value, daysInMonth(prevMonth.value)));
