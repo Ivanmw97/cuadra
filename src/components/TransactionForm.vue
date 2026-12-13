@@ -51,14 +51,13 @@ import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
 import { useCategoryStore } from '../store/categories';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
+import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
 import { parseMoney } from '../lib/money';
 import { today } from '../lib/dates';
-import { equalSplit } from '../lib/split';
-import type { Space } from '../types/Space';
 import type { Transaction, TransactionType } from '../types/Transaction';
 
 const open = defineModel<boolean>({ default: false });
@@ -88,6 +87,7 @@ const kind = computed({
 });
 const spaces = useSpaceStore();
 const userStore = useUserStore();
+const shared = useSharedRecord();
 const shareWith = ref('');
 const shareOptions = computed(() => [{ value: '', label: 'Ninguno, solo mío' }, ...spaces.spaces.map(s => ({ value: s.id, label: s.name }))]);
 const canShare = computed(() => type.value === 'expense' && !transfer.value && !props.editing && spaces.spaces.length > 0);
@@ -152,18 +152,6 @@ async function submitTransfer(cents: number) {
   }
 }
 
-// El gasto se apunta en el espacio y en tu cuenta, enlazados; si falla lo segundo se deshace lo primero.
-async function addShared(space: Space, cents: number, data: Omit<Transaction, 'id'>) {
-  const me = userStore.user!.id;
-  const expense = await spaces.addExpense(space.id, { description: data.description, amountCents: cents, paidBy: me, date: data.date, split: equalSplit(cents, space.memberIds), status: 'pending' });
-  if (!expense) return false;
-  const own = { ...data };
-  delete own.cardId;
-  const created = await transactions.add({ ...own, spaceId: space.id, spaceExpenseId: expense.id });
-  if (!created) await spaces.removeExpense(space.id, expense.id);
-  return !!created;
-}
-
 async function submit() {
   const cents = parseMoney(amount.value);
   errors.amount = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
@@ -192,7 +180,7 @@ async function submit() {
   let ok: boolean;
   const space = canShare.value ? spaces.spaces.find(s => s.id === shareWith.value) : undefined;
   if (space && userStore.user) {
-    ok = await addShared(space, cents, data);
+    ok = await shared.addShared(space, userStore.user.id, data);
   } else {
     ok = props.editing ? await transactions.update({ ...(base as Transaction), ...data }) : !!(await transactions.add(data));
   }

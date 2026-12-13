@@ -2,12 +2,17 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
 import { useSharedRecord } from '../../composables/useSharedRecord';
+import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { totals } from '../../lib/summary';
 import type { SharedExpense } from '../../types/Space';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('../../lib/firebase', () => ({ db: {}, auth: {} }));
+vi.mock('../../services/spaces', () => ({
+  spacesService: { addExpense: async (_: string, e: object) => ({ ...e, id: 'new-expense' }), removeExpense: async () => undefined }
+}));
 
 const expense: SharedExpense = { id: 'e1', description: 'Alquiler', amountCents: 80000, paidBy: 'a', date: '2026-12-02', split: { a: 40000, b: 40000 }, status: 'pending' };
 
@@ -48,4 +53,15 @@ describe('gastos de espacios en la cuenta personal', () => {
     await shared.settle('s1', 'Piso', [{ from: 'b', to: 'a', cents: 40000 }], 'a', () => 'Bea', '2026-12-31');
     expect(totals(transactions.transactions)).toMatchObject({ income: 0, expense: 80000, balance: -40000 });
   });
+
+  it('un gasto compartido se apunta en el espacio y en la cuenta, repartido a partes iguales', async () => {
+    const shared = useSharedRecord();
+    const transactions = useTransactionStore();
+    const space = { id: 's1', name: 'Piso', ownerId: 'a', memberIds: ['a', 'b'], members: {}, invitedEmails: [] };
+    const ok = await shared.addShared(space, 'a', { type: 'expense', description: 'Luz', categoryId: 'cat', amountCents: 5001, date: '2026-12-05' });
+    expect(ok).toBe(true);
+    expect(transactions.transactions[0]).toMatchObject({ amountCents: 5001, spaceId: 's1', spaceExpenseId: 'new-expense' });
+    expect(useSpaceStore().expenses.s1[0].split).toEqual({ a: 2501, b: 2500 });
+  });
 });
+
