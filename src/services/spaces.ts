@@ -1,0 +1,68 @@
+import {
+  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where
+} from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import type { SharedExpense, Space, SpaceMember } from '../types/Space';
+
+// Se resuelve al usarla para no tocar Firestore al importar el módulo.
+const spacesCol = () => collection(db, 'spaces');
+const expensesOf = (spaceId: string) => collection(db, 'spaces', spaceId, 'expenses');
+
+const toSpace = (id: string, data: Record<string, unknown>) => ({ ...data, id }) as Space;
+
+export const spacesService = {
+  async listMine(userId: string): Promise<Space[]> {
+    const snap = await getDocs(query(spacesCol(), where('memberIds', 'array-contains', userId)));
+    return snap.docs.map(d => toSpace(d.id, d.data()));
+  },
+
+  async listInvites(email: string): Promise<Space[]> {
+    const snap = await getDocs(query(spacesCol(), where('invitedEmails', 'array-contains', email.toLowerCase())));
+    return snap.docs.map(d => toSpace(d.id, d.data()));
+  },
+
+  async create(name: string, ownerId: string, owner: SpaceMember): Promise<Space> {
+    const data = { name, ownerId, memberIds: [ownerId], members: { [ownerId]: owner }, invitedEmails: [] as string[] };
+    const ref = await addDoc(spacesCol(), data);
+    return { ...data, id: ref.id };
+  },
+
+  invite(spaceId: string, email: string) {
+    return updateDoc(doc(spacesCol(), spaceId), { invitedEmails: arrayUnion(email.toLowerCase()) });
+  },
+
+  cancelInvite(spaceId: string, email: string) {
+    return updateDoc(doc(spacesCol(), spaceId), { invitedEmails: arrayRemove(email.toLowerCase()) });
+  },
+
+  accept(spaceId: string, userId: string, member: SpaceMember) {
+    return updateDoc(doc(spacesCol(), spaceId), {
+      memberIds: arrayUnion(userId),
+      [`members.${userId}`]: member,
+      invitedEmails: arrayRemove(member.email.toLowerCase())
+    });
+  },
+
+  decline(spaceId: string, email: string) {
+    return updateDoc(doc(spacesCol(), spaceId), { invitedEmails: arrayRemove(email.toLowerCase()) });
+  },
+
+  async listExpenses(spaceId: string): Promise<SharedExpense[]> {
+    const snap = await getDocs(expensesOf(spaceId));
+    return snap.docs.map(d => ({ ...d.data(), id: d.id }) as SharedExpense);
+  },
+
+  async addExpense(spaceId: string, expense: Omit<SharedExpense, 'id'>): Promise<SharedExpense> {
+    const ref = await addDoc(expensesOf(spaceId), expense);
+    return { ...expense, id: ref.id };
+  },
+
+  async updateExpense(spaceId: string, expense: SharedExpense): Promise<void> {
+    const { id, ...data } = expense;
+    await setDoc(doc(expensesOf(spaceId), id), data);
+  },
+
+  removeExpense(spaceId: string, id: string) {
+    return deleteDoc(doc(expensesOf(spaceId), id));
+  }
+};

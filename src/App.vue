@@ -38,6 +38,7 @@ import { useBudgetStore } from './store/budgets';
 import { useCategoryStore } from './store/categories';
 import { useGoalStore } from './store/goals';
 import { useRecurringStore } from './store/recurring';
+import { useSpaceStore } from './store/spaces';
 import { useAppData } from './composables/useAppData';
 import { useToast } from './composables/useToast';
 
@@ -51,7 +52,7 @@ const menuOpen = ref(false);
 const ready = ref(false);
 
 // Cualquier fallo de un store se avisa al usuario en vez de quedarse en silencio.
-const stores = [useTransactionStore(), useBudgetStore(), useCategoryStore(), useGoalStore(), useRecurringStore()];
+const stores = [useTransactionStore(), useBudgetStore(), useCategoryStore(), useGoalStore(), useRecurringStore(), useSpaceStore()];
 for (const store of stores) {
   watch(() => store.error, message => message && toast.error(message));
 }

@@ -1,0 +1,152 @@
+<template>
+  <AppModal v-model="open" :title="editing ? 'Editar gasto' : 'Nuevo gasto compartido'" wide>
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <AppField v-model="description" label="Descripción" placeholder="Ej. Compra del súper" :error="errors.description" />
+        <AppField v-model="amount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="errors.amount" />
+        <AppSelect v-model="paidBy" label="Lo pagó" :options="memberOptions" />
+        <AppField v-model="date" label="Fecha" type="date" />
+      </div>
+
+      <fieldset class="flex flex-col gap-3">
+        <legend class="mb-1 text-[13px] font-medium">Reparto</legend>
+        <Segmented v-model="mode" label="Tipo de reparto" :options="[{ value: 'equal', label: 'A partes iguales' }, { value: 'custom', label: 'Importes distintos' }]" />
+
+        <ul class="flex flex-col divide-y divide-line rounded-xl border border-line">
+          <li v-for="member in memberList" :key="member.id" class="flex min-h-12 items-center gap-3 px-3.5">
+            <template v-if="mode === 'equal'">
+              <input :id="`in-${member.id}`" v-model="included" type="checkbox" :value="member.id" class="size-4 accent-(--accent)" />
+              <label :for="`in-${member.id}`" class="flex-1 text-sm">{{ member.name }}</label>
+              <span class="text-sm tabular-nums text-muted">{{ included.includes(member.id) ? formatMoney(preview[member.id] ?? 0) : '—' }}</span>
+            </template>
+            <template v-else>
+              <label :for="`am-${member.id}`" class="flex-1 text-sm">{{ member.name }}</label>
+              <input :id="`am-${member.id}`" v-model="custom[member.id]" inputmode="decimal" placeholder="0,00" :aria-label="`Importe de ${member.name}`" class="min-h-10 w-28 rounded-lg border border-line bg-bg px-3 text-right text-sm tabular-nums" />
+            </template>
+          </li>
+        </ul>
+        <p v-if="mode === 'custom'" :class="['text-xs', customDiff === 0 ? 'text-accent' : 'text-muted']">
+          {{ customDiff === 0 ? 'El reparto cuadra.' : customDiff > 0 ? `Faltan ${formatMoney(customDiff)} por repartir.` : `Te pasas ${formatMoney(-customDiff)}.` }}
+        </p>
+        <p v-if="errors.split" role="alert" class="text-xs text-neg">{{ errors.split }}</p>
+      </fieldset>
+
+      <AppField v-model="notes" label="Notas (opcional)" placeholder="Ej. Incluye la factura de la luz" />
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+        <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
+        <AppButton variant="ghost" @click="open = false">Cancelar</AppButton>
+        <AppButton type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir gasto' }}</AppButton>
+      </div>
+    </form>
+  </AppModal>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import { Trash2 } from '@lucide/vue';
+import AppButton from './ui/AppButton.vue';
+import AppField from './ui/AppField.vue';
+import AppModal from './ui/AppModal.vue';
+import AppSelect from './ui/AppSelect.vue';
+import Segmented from './ui/Segmented.vue';
+import { useSpaceStore } from '../store/spaces';
+import { useUserStore } from '../store/user';
+import { useToast } from '../composables/useToast';
+import { today } from '../lib/dates';
+import { formatMoney, parseMoney } from '../lib/money';
+import { equalSplit, splitTotal } from '../lib/split';
+import type { SharedExpense, Space } from '../types/Space';
+
+const open = defineModel<boolean>({ default: false });
+const props = defineProps<{ space: Space; editing?: SharedExpense | null }>();
+
+const spaces = useSpaceStore();
+const userStore = useUserStore();
+const toast = useToast();
+
+const description = ref('');
+const amount = ref('');
+const paidBy = ref('');
+const date = ref(today());
+const notes = ref('');
+const mode = ref<'equal' | 'custom'>('equal');
+const included = ref<string[]>([]);
+const custom = reactive<Record<string, string>>({});
+const saving = ref(false);
+const confirmingDelete = ref(false);
+const errors = reactive({ description: '', amount: '', split: '' });
+
+const memberList = computed(() => props.space.memberIds.map(id => ({ id, name: props.space.members[id]?.name ?? 'Miembro' })));
+const memberOptions = computed(() => memberList.value.map(m => ({ value: m.id, label: m.name })));
+
+const totalCents = computed(() => parseMoney(amount.value) ?? 0);
+const preview = computed(() => equalSplit(totalCents.value, included.value));
+const customDiff = computed(() => totalCents.value - memberList.value.reduce((sum, m) => sum + (parseMoney(custom[m.id] ?? '') ?? 0), 0));
+
+watch(open, isOpen => {
+  if (!isOpen) return;
+  Object.assign(errors, { description: '', amount: '', split: '' });
+  confirmingDelete.value = false;
+  const e = props.editing;
+  description.value = e?.description ?? '';
+  amount.value = e ? (e.amountCents / 100).toFixed(2).replace('.', ',') : '';
+  paidBy.value = e?.paidBy ?? userStore.user?.id ?? props.space.memberIds[0];
+  date.value = e?.date ?? today();
+  notes.value = e?.notes ?? '';
+  included.value = e ? Object.keys(e.split) : [...props.space.memberIds];
+  for (const m of memberList.value) custom[m.id] = e?.split[m.id] ? (e.split[m.id] / 100).toFixed(2).replace('.', ',') : '';
+  // Un reparto guardado se muestra como "iguales" solo si coincide con el reparto igualitario.
+  mode.value = e && JSON.stringify(e.split) !== JSON.stringify(equalSplit(e.amountCents, Object.keys(e.split))) ? 'custom' : 'equal';
+});
+
+async function submit() {
+  const cents = parseMoney(amount.value);
+  errors.description = description.value.trim() ? '' : 'Añade una descripción.';
+  errors.amount = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
+  errors.split = '';
+  if (errors.description || errors.amount || !cents) return;
+
+  let split: Record<string, number>;
+  if (mode.value === 'equal') {
+    if (included.value.length === 0) {
+      errors.split = 'Elige al menos a una persona.';
+      return;
+    }
+    split = equalSplit(cents, included.value);
+  } else {
+    split = Object.fromEntries(
+      memberList.value.map(m => [m.id, parseMoney(custom[m.id] ?? '') ?? 0] as const).filter(([, v]) => v > 0)
+    );
+    if (splitTotal(split) !== cents) {
+      errors.split = 'Los importes tienen que sumar el total del gasto.';
+      return;
+    }
+  }
+
+  const data = { description: description.value.trim(), amountCents: cents, paidBy: paidBy.value, date: date.value, split, notes: notes.value.trim() || undefined };
+
+  saving.value = true;
+  const ok = props.editing
+    ? await spaces.updateExpense(props.space.id, { ...props.editing, ...data })
+    : !!(await spaces.addExpense(props.space.id, { ...data, status: 'pending' }));
+  saving.value = false;
+
+  if (ok) {
+    toast.success(props.editing ? 'Gasto actualizado' : 'Gasto añadido');
+    open.value = false;
+  }
+}
+
+async function remove() {
+  if (!props.editing) return;
+  if (!confirmingDelete.value) {
+    confirmingDelete.value = true;
+    return;
+  }
+  if (await spaces.removeExpense(props.space.id, props.editing.id)) {
+    toast.success('Gasto borrado');
+    open.value = false;
+  }
+}
+</script>

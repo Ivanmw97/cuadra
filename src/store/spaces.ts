@@ -1,0 +1,123 @@
+import { defineStore } from 'pinia';
+import { spacesService } from '../services/spaces';
+import { attempt } from '../lib/attempt';
+import { useUserStore } from './user';
+import type { SharedExpense, Space, SpaceMember } from '../types/Space';
+
+function me(): { id: string; member: SpaceMember } | null {
+  const user = useUserStore().user;
+  if (!user) return null;
+  return { id: user.id, member: { name: user.email.split('@')[0], email: user.email.toLowerCase() } };
+}
+
+export const useSpaceStore = defineStore('spaces', {
+  state: () => ({
+    spaces: [] as Space[],
+    invites: [] as Space[],
+    expenses: {} as Record<string, SharedExpense[]>,
+    isLoading: false,
+    error: ''
+  }),
+
+  getters: {
+    byId: (state) => (id: string) => state.spaces.find(s => s.id === id)
+  },
+
+  actions: {
+    async load() {
+      this.spaces = [];
+      this.invites = [];
+      const user = me();
+      if (!user) return;
+
+      this.isLoading = true;
+      await attempt(m => (this.error = m), 'No se pudieron cargar los espacios', async () => {
+        const [mine, invited] = await Promise.all([spacesService.listMine(user.id), spacesService.listInvites(user.member.email)]);
+        this.spaces = mine;
+        this.invites = invited.filter(s => !s.memberIds.includes(user.id));
+      });
+      this.isLoading = false;
+    },
+
+    async create(name: string) {
+      const user = me();
+      if (!user) return;
+      const space = await attempt(m => (this.error = m), 'No se pudo crear el espacio', () => spacesService.create(name, user.id, user.member));
+      if (space) this.spaces = [...this.spaces, space];
+      return space;
+    },
+
+    async invite(spaceId: string, email: string) {
+      const space = this.byId(spaceId);
+      if (!space) return false;
+      const clean = email.trim().toLowerCase();
+      const ok = await attempt(m => (this.error = m), 'No se pudo enviar la invitación', async () => {
+        await spacesService.invite(spaceId, clean);
+        return true;
+      });
+      if (ok && !space.invitedEmails.includes(clean)) space.invitedEmails = [...space.invitedEmails, clean];
+      return !!ok;
+    },
+
+    async cancelInvite(spaceId: string, email: string) {
+      const space = this.byId(spaceId);
+      const ok = await attempt(m => (this.error = m), 'No se pudo cancelar la invitación', async () => {
+        await spacesService.cancelInvite(spaceId, email);
+        return true;
+      });
+      if (ok && space) space.invitedEmails = space.invitedEmails.filter(e => e !== email);
+      return !!ok;
+    },
+
+    async accept(space: Space) {
+      const user = me();
+      if (!user) return false;
+      const ok = await attempt(m => (this.error = m), 'No se pudo aceptar la invitación', async () => {
+        await spacesService.accept(space.id, user.id, user.member);
+        return true;
+      });
+      if (ok) await this.load();
+      return !!ok;
+    },
+
+    async decline(space: Space) {
+      const user = me();
+      if (!user) return false;
+      const ok = await attempt(m => (this.error = m), 'No se pudo rechazar la invitación', async () => {
+        await spacesService.decline(space.id, user.member.email);
+        return true;
+      });
+      if (ok) this.invites = this.invites.filter(s => s.id !== space.id);
+      return !!ok;
+    },
+
+    async loadExpenses(spaceId: string) {
+      const list = await attempt(m => (this.error = m), 'No se pudieron cargar los gastos', () => spacesService.listExpenses(spaceId));
+      if (list) this.expenses[spaceId] = list.sort((a, b) => b.date.localeCompare(a.date));
+    },
+
+    async addExpense(spaceId: string, expense: Omit<SharedExpense, 'id'>) {
+      const created = await attempt(m => (this.error = m), 'No se pudo guardar el gasto', () => spacesService.addExpense(spaceId, expense));
+      if (created) this.expenses[spaceId] = [created, ...(this.expenses[spaceId] ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+      return created;
+    },
+
+    async updateExpense(spaceId: string, expense: SharedExpense) {
+      const ok = await attempt(m => (this.error = m), 'No se pudo actualizar el gasto', async () => {
+        await spacesService.updateExpense(spaceId, expense);
+        return true;
+      });
+      if (ok) this.expenses[spaceId] = (this.expenses[spaceId] ?? []).map(e => (e.id === expense.id ? expense : e));
+      return !!ok;
+    },
+
+    async removeExpense(spaceId: string, id: string) {
+      const ok = await attempt(m => (this.error = m), 'No se pudo borrar el gasto', async () => {
+        await spacesService.removeExpense(spaceId, id);
+        return true;
+      });
+      if (ok) this.expenses[spaceId] = (this.expenses[spaceId] ?? []).filter(e => e.id !== id);
+      return !!ok;
+    }
+  }
+});

@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Datos personales: solo su dueño.
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Espacios compartidos.
+    match /spaces/{spaceId} {
+      function isMember() {
+        return request.auth != null && request.auth.uid in resource.data.memberIds;
+      }
+      function invitedEmail() {
+        return request.auth != null
+          && request.auth.token.email != null
+          && request.auth.token.email.lower() in resource.data.invitedEmails;
+      }
+
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid];
+
+      // Los miembros ven el espacio; quien tiene una invitación pendiente también, para poder aceptarla.
+      allow read: if isMember() || invitedEmail();
+
+      // Un miembro edita libremente. Un invitado solo puede añadirse a sí mismo y quitar su invitación.
+      allow update: if isMember()
+        // Rechazar: el invitado solo toca la lista de invitaciones.
+        || (invitedEmail() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitedEmails']))
+        || (
+        invitedEmail()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members', 'invitedEmails'])
+        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && request.auth.uid in request.resource.data.memberIds
+      );
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+
+      match /expenses/{expenseId} {
+        allow read, write: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberIds;
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { useBudgetStore } from './budgets';
 import { useCategoryStore } from './categories';
 import { useGoalStore } from './goals';
 import { useRecurringStore } from './recurring';
+import { useSpaceStore } from './spaces';
 
 interface UserSignUpData {
   email: string;
@@ -30,6 +31,7 @@ function resetDataStores() {
   if (ids.includes('categories')) useCategoryStore().$reset();
   if (ids.includes('goals')) useGoalStore().$reset();
   if (ids.includes('recurring')) useRecurringStore().$reset();
+  if (ids.includes('spaces')) useSpaceStore().$reset();
 }
 
 let initialization: Promise<void> | null = null;

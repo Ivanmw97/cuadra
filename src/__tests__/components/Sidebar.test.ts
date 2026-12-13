@@ -10,7 +10,7 @@ vi.mock('../../services/profile', () => ({ profileService: { get: vi.fn().mockRe
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: ['/dashboard', '/transactions', '/budgets', '/stats', '/settings'].map(path => ({ path, component: {} }))
+  routes: ['/dashboard', '/transactions', '/budgets', '/stats', '/spaces', '/settings'].map(path => ({ path, component: {} }))
 });
 
 function mountSidebar() {
@@ -21,12 +21,12 @@ function mountSidebar() {
 }
 
 describe('Sidebar', () => {
-  it('muestra la marca y las cinco secciones', () => {
+  it('muestra la marca y las seis secciones', () => {
     const wrapper = mountSidebar();
 
     expect(wrapper.text()).toContain('Cuadra');
     const labels = wrapper.findAllComponents(SidebarItem).map(item => item.text());
-    expect(labels).toEqual(['Resumen', 'Movimientos', 'Presupuestos', 'Estadísticas', 'Ajustes']);
+    expect(labels).toEqual(['Resumen', 'Movimientos', 'Presupuestos', 'Estadísticas', 'Espacios', 'Ajustes']);
   });
 
   it('marca como activa la sección actual', async () => {
