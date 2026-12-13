@@ -101,7 +101,11 @@ const payPerson = ref('');
 const canReceive = computed(() => type.value === 'income' && !transfer.value && !props.editing && spaces.spaces.length > 0);
 const isPayment = computed(() => canReceive.value && !!paySpace.value && !!payPerson.value);
 const shareOptions = computed(() => [{ value: '', label: 'Ninguno, solo mío' }, ...spaces.spaces.map(s => ({ value: s.id, label: s.name }))]);
-const canShare = computed(() => type.value === 'expense' && !transfer.value && !props.editing && spaces.spaces.length > 0);
+const canShare = computed(() => {
+  const t = props.editing;
+  const free = !t || (!t.spaceId && !t.transferId && !t.loanOf && !t.statementOf);
+  return type.value === 'expense' && !transfer.value && free && spaces.spaces.length > 0;
+});
 const amount = ref('');
 const description = ref('');
 const categoryId = ref('');
@@ -219,7 +223,9 @@ async function submit() {
   saving.value = true;
   let ok: boolean;
   const space = canShare.value ? spaces.spaces.find(s => s.id === shareWith.value) : undefined;
-  if (space && userStore.user) {
+  if (space && userStore.user && props.editing) {
+    ok = await shared.linkExisting(space, userStore.user.id, { ...(base as Transaction), ...data });
+  } else if (space && userStore.user) {
     ok = await shared.addShared(space, userStore.user.id, data);
   } else {
     ok = props.editing ? await transactions.update({ ...(base as Transaction), ...data }) : !!(await transactions.add(data));

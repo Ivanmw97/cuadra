@@ -65,6 +65,15 @@ export function useSharedRecord() {
     return !!created;
   }
 
+  // Un movimiento que ya existía pasa a un espacio: se apunta allí como pagado por mí y se enlaza con el mismo movimiento.
+  async function linkExisting(space: Space, me: string, transaction: Transaction) {
+    const expense = await spaces.addExpense(space.id, { description: transaction.description, amountCents: transaction.amountCents, paidBy: me, date: transaction.date, split: equalSplit(transaction.amountCents, space.memberIds), status: 'pending' });
+    if (!expense) return false;
+    const done = await transactions.update({ ...transaction, spaceId: space.id, spaceExpenseId: expense.id });
+    if (!done) await spaces.removeExpense(space.id, expense.id);
+    return done;
+  }
+
   const incomeCategory = () => categories.ensure(SPACES_CATEGORY, 'income', 5);
 
   // Me han pagado y lo apunto yo: cuenta ya y entra en mi cuenta como reembolso.
@@ -106,5 +115,5 @@ export function useSharedRecord() {
     return spaces.updateExpense(space.id, { ...expense, payment: { ...expense.payment, state: 'rejected' } });
   }
 
-  return { addIncomingPayment, addOutgoingPayment, acceptPayment, rejectPayment, addShared, linkedTo, record, sync, unlink, settle };
+  return { linkExisting, addIncomingPayment, addOutgoingPayment, acceptPayment, rejectPayment, addShared, linkedTo, record, sync, unlink, settle };
 }
