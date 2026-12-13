@@ -16,12 +16,13 @@ export const expensesOfMonth = (expenses: SharedExpense[], month: string) => exp
 export function summarizeMonth(expenses: SharedExpense[], month: string, memberIds: string[]): MonthSummary {
   const items = expensesOfMonth(expenses, month);
   const transfers = settlements(balances(items, memberIds));
+  const spending = items.filter(e => !e.payment);
   return {
     month,
-    count: items.length,
-    totalCents: items.reduce((sum, e) => sum + e.amountCents, 0),
+    count: spending.length,
+    totalCents: spending.reduce((sum, e) => sum + e.amountCents, 0),
     transfers,
-    settled: items.length > 0 && !items.some(e => e.status === 'pending')
+    settled: spending.length > 0 && !items.some(e => e.status === 'pending')
   };
 }
 
@@ -41,10 +42,11 @@ export interface PersonRow {
 // Lo que cada miembro ha puesto y le corresponde en el periodo, y su saldo con lo que sigue por pagar.
 export function personRows(expenses: SharedExpense[], memberIds: string[]): PersonRow[] {
   const balance = balances(expenses, memberIds);
+  const spending = expenses.filter(e => !e.payment);
   return memberIds.map(id => ({
     id,
-    paidCents: expenses.filter(e => e.paidBy === id).reduce((sum, e) => sum + e.amountCents, 0),
-    shareCents: expenses.reduce((sum, e) => sum + (e.split[id] ?? 0), 0),
+    paidCents: spending.filter(e => e.paidBy === id).reduce((sum, e) => sum + e.amountCents, 0),
+    shareCents: spending.reduce((sum, e) => sum + (e.split[id] ?? 0), 0),
     balanceCents: balance[id] ?? 0
   }));
 }

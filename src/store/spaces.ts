@@ -20,7 +20,15 @@ export const useSpaceStore = defineStore('spaces', {
   }),
 
   getters: {
-    byId: (state) => (id: string) => state.spaces.find(s => s.id === id)
+    byId: (state) => (id: string) => state.spaces.find(s => s.id === id),
+    // Pagos que otros miembros dicen haberme hecho y que aún tengo que aceptar o rechazar.
+    incomingPayments(state): { space: Space; expense: SharedExpense }[] {
+      const me = useUserStore().user?.id;
+      if (!me) return [];
+      return state.spaces.flatMap(space =>
+        (state.expenses[space.id] ?? []).filter(e => e.payment?.state === 'proposed' && e.payment.to === me).map(expense => ({ space, expense }))
+      );
+    }
   },
 
   actions: {
@@ -38,6 +46,18 @@ export const useSpaceStore = defineStore('spaces', {
         await Promise.all(mine.map(s => this.loadExpenses(s.id)));
       });
       this.isLoading = false;
+    },
+
+    // Vuelve a leer los espacios y sus gastos sin vaciar la pantalla, para ver los avisos nuevos.
+    async refresh() {
+      const user = me();
+      if (!user) return;
+      await attempt(m => (this.error = m), 'No se pudieron cargar los espacios', async () => {
+        const [mine, invited] = await Promise.all([spacesService.listMine(user.id), spacesService.listInvites(user.member.email)]);
+        this.spaces = mine;
+        this.invites = invited.filter(s => !s.memberIds.includes(user.id));
+        await Promise.all(mine.map(s => this.loadExpenses(s.id)));
+      });
     },
 
     async create(name: string, look: SpaceLook) {

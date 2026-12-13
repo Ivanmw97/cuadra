@@ -33,6 +33,7 @@
     </div>
 
     <AppField v-model="description" label="Descripción" placeholder="Café con Marta" />
+    <PaymentFromMember v-if="type === 'income' && spaces.spaces.length" v-model:space="paySpace" v-model:person="payPerson" />
     <AppSelect v-if="type === 'expense' && cards.length && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
     <AppSelect v-if="type === 'expense' && spaces.spaces.length" v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
     <p v-if="shareWith && type === 'expense'" class="-mt-2 text-xs text-muted">Sale de tu cuenta entero y se reparte a partes iguales en el espacio.</p>
@@ -48,6 +49,7 @@ import AppButton from './ui/AppButton.vue';
 import AppCard from './ui/AppCard.vue';
 import AppField from './ui/AppField.vue';
 import AppSelect from './ui/AppSelect.vue';
+import PaymentFromMember from './PaymentFromMember.vue';
 import Segmented from './ui/Segmented.vue';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useCategoryStore } from '../store/categories';
@@ -71,6 +73,8 @@ const spaces = useSpaceStore();
 const userStore = useUserStore();
 const shared = useSharedRecord();
 const shareWith = ref('');
+const paySpace = ref('');
+const payPerson = ref('');
 const shareOptions = computed(() => [{ value: '', label: 'Ninguno, solo mío' }, ...spaces.spaces.map(s => ({ value: s.id, label: s.name }))]);
 const amount = ref('');
 const description = ref('');
@@ -88,6 +92,19 @@ async function save() {
   const cents = parseMoney(amount.value);
   amountError.value = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
   if (amountError.value || !cents) return;
+
+  const payment = type.value === 'income' && paySpace.value && payPerson.value ? spaces.byId(paySpace.value) : undefined;
+  if (payment && userStore.user) {
+    saving.value = true;
+    const added = await shared.addIncomingPayment(payment, userStore.user.id, payPerson.value, cents, today());
+    saving.value = false;
+    if (added) {
+      toast.success('Pago añadido');
+      amount.value = '';
+      paySpace.value = payPerson.value = '';
+    }
+    return;
+  }
 
   saving.value = true;
   const data = {

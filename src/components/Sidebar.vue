@@ -21,7 +21,7 @@
       <SidebarItem :icon="PiggyBank" label="Ahorros" to="/savings" />
       <SidebarItem :icon="Repeat" label="Gastos fijos" to="/fixed" />
       <SidebarItem :icon="CreditCard" label="Deudas" to="/debts" />
-      <SidebarItem :icon="Users" label="Espacios" to="/spaces" />
+      <SidebarItem :icon="Users" label="Espacios" to="/spaces" :badge="spaces.incomingPayments.length" />
       <SidebarItem :icon="Settings" label="Ajustes" to="/settings" />
     </nav>
 
@@ -36,7 +36,10 @@ import SidebarItem from './SidebarItem.vue';
 import UserProfile from './UserProfile.vue';
 import BrandLogo from './ui/BrandLogo.vue';
 
+import { useSpaceStore } from '../store/spaces';
+
 defineProps<{ isOpen: boolean }>();
+const spaces = useSpaceStore();
 const emit = defineEmits<{ (e: 'close'): void }>();
 
 provide('closeSidebar', () => emit('close'));

@@ -3,6 +3,7 @@ import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
 import { useSharedRecord } from '../../composables/useSharedRecord';
 import { useSpaceStore } from '../../store/spaces';
+import { useUserStore } from '../../store/user';
 import { useTransactionStore } from '../../store/transactions';
 import { totals } from '../../lib/summary';
 import type { SharedExpense } from '../../types/Space';
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
 vi.mock('../../lib/firebase', () => ({ db: {}, auth: {} }));
 vi.mock('../../services/spaces', () => ({
-  spacesService: { addExpense: async (_: string, e: object) => ({ ...e, id: 'new-expense' }), removeExpense: async () => undefined }
+  spacesService: { addExpense: async (_: string, e: object) => ({ ...e, id: 'new-expense' }), updateExpense: async () => undefined, removeExpense: async () => undefined }
 }));
 
 const expense: SharedExpense = { id: 'e1', description: 'Alquiler', amountCents: 80000, paidBy: 'a', date: '2026-12-02', split: { a: 40000, b: 40000 }, status: 'pending' };
@@ -62,6 +63,41 @@ describe('gastos de espacios en la cuenta personal', () => {
     expect(ok).toBe(true);
     expect(transactions.transactions[0]).toMatchObject({ amountCents: 5001, spaceId: 's1', spaceExpenseId: 'new-expense' });
     expect(useSpaceStore().expenses.s1[0].split).toEqual({ a: 2501, b: 2500 });
+  });
+
+  const space = { id: 's1', name: 'Piso', ownerId: 'a', memberIds: ['a', 'b'], members: { a: { name: 'Ana', email: 'a@x.es' }, b: { name: 'Bea', email: 'b@x.es' } }, invitedEmails: [] };
+
+  it('si me pagan y lo apunto yo, entra en mi cuenta y cuenta ya en el espacio', async () => {
+    const shared = useSharedRecord();
+    const transactions = useTransactionStore();
+    const spaces = useSpaceStore();
+    expect(await shared.addIncomingPayment(space, 'a', 'b', 40000, '2026-12-10')).toBe(true);
+    expect(transactions.transactions[0]).toMatchObject({ type: 'income', amountCents: 40000, spaceId: 's1' });
+    expect(spaces.expenses.s1[0]).toMatchObject({ paidBy: 'b', split: { a: 40000 }, payment: { to: 'a', state: 'accepted' } });
+  });
+
+  it('si pago yo, sale de mi cuenta y queda pendiente de que lo acepten', async () => {
+    const shared = useSharedRecord();
+    const transactions = useTransactionStore();
+    const spaces = useSpaceStore();
+    await shared.addOutgoingPayment(space, 'b', 'a', 40000, '2026-12-10');
+    expect(transactions.transactions[0]).toMatchObject({ type: 'expense', amountCents: 40000, spaceId: 's1' });
+    expect(spaces.expenses.s1[0].payment).toEqual({ to: 'a', state: 'proposed' });
+  });
+
+  it('quien recibe un pago propuesto lo ve como aviso y al aceptarlo entra en su cuenta', async () => {
+    const shared = useSharedRecord();
+    const transactions = useTransactionStore();
+    const spaces = useSpaceStore();
+    useUserStore().user = { id: 'a', email: 'a@x.es' } as never;
+    spaces.spaces = [space];
+    const proposed: SharedExpense = { id: 'p1', description: 'Pago a Ana', amountCents: 40000, paidBy: 'b', date: '2026-12-10', split: { a: 40000 }, status: 'pending', payment: { to: 'a', state: 'proposed' } };
+    spaces.expenses = { s1: [proposed] };
+    expect(spaces.incomingPayments).toHaveLength(1);
+
+    await shared.acceptPayment(space, proposed);
+    expect(spaces.incomingPayments).toHaveLength(0);
+    expect(transactions.transactions[0]).toMatchObject({ type: 'income', amountCents: 40000, spaceExpenseId: 'p1' });
   });
 });
 

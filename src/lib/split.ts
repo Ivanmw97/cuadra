@@ -17,6 +17,7 @@ export function balances(expenses: SharedExpense[], memberIds: string[]): Record
   const result = Object.fromEntries(memberIds.map(id => [id, 0])) as Record<string, number>;
   for (const expense of expenses) {
     if (expense.status !== 'pending') continue;
+    if (expense.payment && expense.payment.state !== 'accepted') continue;
     result[expense.paidBy] = (result[expense.paidBy] ?? 0) + expense.amountCents;
     for (const [id, owed] of Object.entries(expense.split)) result[id] = (result[id] ?? 0) - owed;
   }

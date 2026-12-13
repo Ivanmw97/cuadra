@@ -8,7 +8,8 @@
     @click="closeSidebar?.()"
   >
     <component :is="icon" :size="18" aria-hidden="true" />
-    <span>{{ label }}</span>
+    <span class="flex-1">{{ label }}</span>
+    <span v-if="badge" class="flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-on-accent" :aria-label="`${badge} avisos`">{{ badge }}</span>
   </router-link>
 </template>
 
@@ -20,6 +21,7 @@ const props = defineProps<{
   to: string;
   icon: Component;
   label: string;
+  badge?: number;
 }>();
 
 const route = useRoute();

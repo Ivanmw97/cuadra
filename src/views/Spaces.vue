@@ -10,6 +10,8 @@
   </AppCard>
 
   <template v-else>
+    <PaymentNotices />
+
     <section v-if="spaces.invites.length" class="flex flex-col gap-3" aria-label="Invitaciones">
       <AppCard v-for="invite in spaces.invites" :key="invite.id" class="flex flex-wrap items-center gap-3 border-accent/30! bg-accent-soft!">
         <Mail :size="18" class="text-accent" aria-hidden="true" />
@@ -60,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowRight, Mail, Plus, Users } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -71,6 +73,7 @@ import CardArt from '../components/ui/CardArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import PaymentNotices from '../components/PaymentNotices.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
@@ -84,6 +87,10 @@ const router = useRouter();
 const spaces = useSpaceStore();
 const userStore = useUserStore();
 const toast = useToast();
+
+onMounted(() => {
+  if (!userStore.isGuestMode) spaces.refresh();
+});
 
 const createOpen = ref(false);
 const name = ref('');

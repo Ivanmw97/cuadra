@@ -11,6 +11,7 @@
         </div>
       </button>
       <AppButton variant="secondary" :icon="UserPlus" @click="membersOpen = true">Invitar</AppButton>
+      <AppButton variant="secondary" :icon="HandCoins" @click="openPayment">Registrar un pago</AppButton>
       <AppButton :icon="Plus" @click="openNew">Añadir gasto</AppButton>
     </PageHeader>
 
@@ -75,7 +76,8 @@
                 <span class="block truncate text-sm font-medium">{{ expense.description }}</span>
                 <span class="block text-xs text-muted">Pagó {{ nameOf(expense.paidBy) }} · {{ shortDate(expense.date) }}<template v-if="Object.keys(expense.split).length < space.memberIds.length"> · entre {{ Object.keys(expense.split).map(nameOf).join(', ') }}</template></span>
               </span>
-              <Chip v-if="expense.status !== 'pending'" tone="good">Pagado</Chip>
+              <Chip v-if="expense.payment" :tone="expense.payment.state === 'rejected' ? 'bad' : expense.payment.state === 'proposed' ? 'warn' : 'neutral'">{{ paymentLabel(expense) }}</Chip>
+              <Chip v-else-if="expense.status !== 'pending'" tone="good">Pagado</Chip>
               <span class="text-sm font-semibold tabular-nums">{{ formatMoney(expense.amountCents) }}</span>
             </button>
           </li>
@@ -146,6 +148,7 @@
               <UserAvatar :name="nameOf(expense.paidBy)" :size="20" />
               Pagó {{ nameOf(expense.paidBy) }} · {{ shortDate(expense.date) }}
             </span>
+            <span v-if="expense.payment" class="text-xs text-muted">{{ paymentLabel(expense) }}</span>
             <span v-if="expense.notes" class="truncate text-xs text-muted">{{ expense.notes }}</span>
           </button>
 
@@ -157,6 +160,33 @@
     </template>
 
     <ExpenseForm v-model="formOpen" :space="space" :editing="editing" :default-date="defaultDate" />
+
+    <AppModal v-model="paymentOpen" title="Registrar un pago">
+      <form class="flex flex-col gap-4" novalidate @submit.prevent="submitPayment">
+        <Segmented v-model="payMode" block label="Tipo de pago" :options="PAY_MODES" />
+        <AppSelect v-model="payPerson" :label="payMode === 'pay' ? '¿A quién has pagado?' : '¿Quién te ha pagado?'" :options="otherMembers" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <AppField v-model="payAmount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="payError" />
+          <AppField v-model="payDate" label="Fecha" type="date" />
+        </div>
+        <p class="text-xs text-muted">{{ payMode === 'pay' ? 'Sale de tu cuenta ahora. Para que cuente en el espacio, la otra persona recibe un aviso y tiene que aceptarlo.' : 'Entra en tu cuenta y cuenta en el espacio al momento. No es un ingreso, descuenta lo que te debían.' }}</p>
+        <div class="flex justify-end gap-2.5">
+          <AppButton variant="ghost" @click="paymentOpen = false">Cancelar</AppButton>
+          <AppButton type="submit" :loading="paySaving">Registrar</AppButton>
+        </div>
+      </form>
+    </AppModal>
+
+    <AppModal v-model="paymentDetailOpen" title="Pago">
+      <div v-if="paymentDetail" class="flex flex-col gap-4">
+        <p class="text-sm">{{ nameOf(paymentDetail.paidBy) }} → {{ nameOf(paymentDetail.payment!.to) }} · <strong class="tabular-nums">{{ formatMoney(paymentDetail.amountCents) }}</strong> · {{ shortDate(paymentDetail.date) }}</p>
+        <Chip :tone="paymentDetail.payment!.state === 'rejected' ? 'bad' : paymentDetail.payment!.state === 'proposed' ? 'warn' : 'good'">{{ paymentLabel(paymentDetail) }}</Chip>
+        <div class="flex justify-end gap-2.5">
+          <AppButton variant="ghost" @click="paymentDetailOpen = false">Cerrar</AppButton>
+          <AppButton variant="danger" :icon="Trash2" @click="removePayment">{{ confirmingPayment ? 'Confirmar borrado' : 'Borrar pago' }}</AppButton>
+        </div>
+      </div>
+    </AppModal>
 
     <AppModal v-model="lookOpen" title="Personalizar el espacio">
       <div class="flex flex-col gap-4">
@@ -222,10 +252,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Check, ChevronLeft, ChevronRight, LogOut, Mail, Palette, Plus, Trash2, UserPlus, Users, X } from '@lucide/vue';
+import { Check, ChevronLeft, ChevronRight, HandCoins, LogOut, Mail, Palette, Plus, Trash2, UserPlus, Users, X } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
+import AppSelect from '../components/ui/AppSelect.vue';
 import AppModal from '../components/ui/AppModal.vue';
 import CardArt from '../components/ui/CardArt.vue';
 import Chip from '../components/ui/Chip.vue';
@@ -244,7 +275,7 @@ import { useToast } from '../composables/useToast';
 import { artByKey } from '../lib/artSets';
 import { currentMonth, monthLabel, shortDate, today } from '../lib/dates';
 import { iconComponent } from '../lib/icons';
-import { formatMoney } from '../lib/money';
+import { formatMoney, parseMoney } from '../lib/money';
 import { balances, settlements, type Transfer } from '../lib/split';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { expensesOfMonth, expensesOfYear, monthSummaries, personRows, summarizeMonth } from '../lib/spaceMonths';
@@ -348,8 +379,69 @@ function openNew() {
 }
 
 function edit(expense: SharedExpense) {
+  if (expense.payment) {
+    paymentDetail.value = expense;
+    confirmingPayment.value = false;
+    paymentDetailOpen.value = true;
+    return;
+  }
   editing.value = expense;
   formOpen.value = true;
+}
+
+const paymentOpen = ref(false);
+const paymentDetailOpen = ref(false);
+const paymentDetail = ref<SharedExpense | null>(null);
+const confirmingPayment = ref(false);
+const payMode = ref<'pay' | 'received'>('pay');
+const PAY_MODES = [{ value: 'pay', label: 'He pagado a alguien' }, { value: 'received', label: 'Me han pagado' }];
+const payPerson = ref('');
+const payAmount = ref('');
+const payDate = ref(today());
+const payError = ref('');
+const paySaving = ref(false);
+const otherMembers = computed(() => (space.value?.memberIds ?? []).filter(id => id !== userStore.user?.id).map(id => ({ value: id, label: nameOf(id) })));
+
+const paymentLabel = (expense: SharedExpense) =>
+  expense.payment?.state === 'proposed' ? `Pago a ${nameOf(expense.payment.to)}: pendiente de aceptar` : expense.payment?.state === 'rejected' ? 'Pago rechazado' : `Pago de ${nameOf(expense.paidBy)} a ${nameOf(expense.payment?.to ?? '')}`;
+
+function openPayment() {
+  payMode.value = 'pay';
+  payPerson.value = otherMembers.value[0]?.value ?? '';
+  payAmount.value = '';
+  payDate.value = today();
+  payError.value = '';
+  paymentOpen.value = true;
+}
+
+async function submitPayment() {
+  const cents = parseMoney(payAmount.value);
+  payError.value = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
+  const me = userStore.user?.id;
+  if (payError.value || !cents || !me || !space.value || !payPerson.value) return;
+  paySaving.value = true;
+  const ok = payMode.value === 'pay'
+    ? await shared.addOutgoingPayment(space.value, me, payPerson.value, cents, payDate.value)
+    : await shared.addIncomingPayment(space.value, me, payPerson.value, cents, payDate.value);
+  paySaving.value = false;
+  if (ok) {
+    toast.success(payMode.value === 'pay' ? 'Pago registrado: falta que lo acepte' : 'Pago registrado');
+    paymentOpen.value = false;
+  }
+}
+
+async function removePayment() {
+  const target = paymentDetail.value;
+  if (!target) return;
+  if (!confirmingPayment.value) {
+    confirmingPayment.value = true;
+    return;
+  }
+  if (await spaces.removeExpense(spaceId.value, target.id)) {
+    await shared.unlink(target.id);
+    toast.success('Pago borrado');
+    paymentDetailOpen.value = false;
+  }
 }
 
 const dragging = ref<string | null>(null);

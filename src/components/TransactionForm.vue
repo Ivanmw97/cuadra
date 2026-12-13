@@ -18,6 +18,7 @@
 
         <AppSelect v-if="transfer" v-model="fromCard" label="Sacar de la tarjeta" :options="cardOptions" />
         <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+        <PaymentFromMember v-if="canReceive" v-model:space="paySpace" v-model:person="payPerson" />
         <template v-if="canShare">
           <AppSelect v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
           <p v-if="shareWith" class="-mt-2 text-xs text-muted">Sale de tu cuenta el importe entero y se apunta en el espacio como pagado por ti, repartido a partes iguales entre todos. Podrás cambiar el reparto desde el espacio.</p>
@@ -25,7 +26,7 @@
         <p v-if="transfer" class="-mt-2 text-xs text-muted">Entra en tu cuenta y sube lo que debes en la tarjeta. No cuenta como ingreso ni como gasto.</p>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <AppSelect v-if="!transfer" v-model="categoryId" label="Categoría" :options="categoryOptions" />
+          <AppSelect v-if="!transfer && !isPayment" v-model="categoryId" label="Categoría" :options="categoryOptions" />
           <AppField v-model="date" label="Fecha" type="date" :error="errors.date" />
         </div>
       </template>
@@ -48,6 +49,7 @@ import AppButton from './ui/AppButton.vue';
 import AppField from './ui/AppField.vue';
 import AppModal from './ui/AppModal.vue';
 import AppSelect from './ui/AppSelect.vue';
+import PaymentFromMember from './PaymentFromMember.vue';
 import Segmented from './ui/Segmented.vue';
 import { useCategoryStore } from '../store/categories';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
@@ -89,6 +91,10 @@ const spaces = useSpaceStore();
 const userStore = useUserStore();
 const shared = useSharedRecord();
 const shareWith = ref('');
+const paySpace = ref('');
+const payPerson = ref('');
+const canReceive = computed(() => type.value === 'income' && !transfer.value && !props.editing && spaces.spaces.length > 0);
+const isPayment = computed(() => canReceive.value && !!paySpace.value && !!payPerson.value);
 const shareOptions = computed(() => [{ value: '', label: 'Ninguno, solo mío' }, ...spaces.spaces.map(s => ({ value: s.id, label: s.name }))]);
 const canShare = computed(() => type.value === 'expense' && !transfer.value && !props.editing && spaces.spaces.length > 0);
 const amount = ref('');
@@ -112,6 +118,7 @@ watch(open, isOpen => {
   const t = props.editing;
   transfer.value = false;
   shareWith.value = '';
+  paySpace.value = payPerson.value = '';
   fromCard.value = cards.value[0]?.id ?? '';
   type.value = t?.type ?? props.initialType ?? 'expense';
   amount.value = t ? (t.amountCents / 100).toFixed(2).replace('.', ',') : '';
@@ -155,12 +162,25 @@ async function submitTransfer(cents: number) {
 async function submit() {
   const cents = parseMoney(amount.value);
   errors.amount = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
-  errors.description = description.value.trim() || transfer.value ? '' : 'Añade una descripción.';
+  errors.description = description.value.trim() || transfer.value || isPayment.value ? '' : 'Añade una descripción.';
   errors.date = date.value ? '' : 'Elige una fecha.';
   if (errors.amount || errors.description || errors.date || !cents) return;
 
   if (transfer.value) {
     await submitTransfer(cents);
+    return;
+  }
+
+  if (isPayment.value && userStore.user) {
+    const space = spaces.byId(paySpace.value);
+    if (!space) return;
+    saving.value = true;
+    const added = await shared.addIncomingPayment(space, userStore.user.id, payPerson.value, cents, date.value);
+    saving.value = false;
+    if (added) {
+      toast.success('Pago añadido');
+      open.value = false;
+    }
     return;
   }
 

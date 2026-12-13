@@ -1,25 +1,26 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}`">
-    <Segmented v-if="hasSpaceMoves" v-model="scope" label="Qué ver en el Resumen" :options="SCOPE_OPTIONS" />
     <MonthPicker v-model="month" />
     <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
+
+  <PaymentNotices />
 
   <section v-if="isVisible('saldo')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
           <span class="text-[13px] font-medium text-muted">Saldo disponible este mes</span>
-          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', account.balance < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="account.balance" /></span>
+          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', summary.balance < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="summary.balance" /></span>
         </div>
         <div class="flex flex-wrap gap-2">
           <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
-          <Chip v-if="isCurrentMonth && hasAccountData" tone="neutral">Fin de mes estimado: {{ formatMoney(projection) }}</Chip>
+          <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(projection) }}</Chip>
           <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
         </div>
       </div>
-      <ChartCanvas v-if="hasAccountData" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
+      <ChartCanvas v-if="hasData" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
       <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo." />
     </AppCard>
 
@@ -114,6 +115,7 @@
     <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Últimos movimientos</h2>
+        <Segmented v-if="hasSpaceMoves" v-model="scope" label="Qué movimientos ver" :options="SCOPE_OPTIONS" class="mr-3" />
         <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline">Ver movimientos</RouterLink>
       </div>
       <div v-if="recent.length" class="overflow-x-auto">
@@ -219,7 +221,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { ChartColumn, ChevronDown, ChevronUp, Plus, Repeat, SlidersHorizontal } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
@@ -236,6 +238,7 @@ import Segmented from '../components/ui/Segmented.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import Sparkline from '../components/ui/Sparkline.vue';
 import UserAvatar from '../components/ui/Avatar.vue';
+import PaymentNotices from '../components/PaymentNotices.vue';
 import QuickAdd from '../components/QuickAdd.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import { useBudgetStore } from '../store/budgets';
@@ -277,6 +280,10 @@ const blockGroups: { title: string; hint: string; blocks: readonly { id: string;
   { title: 'Columna lateral', hint: '', blocks: SIDE_BLOCKS }
 ];
 
+onMounted(() => {
+  if (!userStore.isGuestMode) spaces.refresh();
+});
+
 const month = ref(currentMonth());
 const formOpen = ref(false);
 const editing = ref<Transaction | null>(null);
@@ -284,18 +291,15 @@ const editing = ref<Transaction | null>(null);
 const isCurrentMonth = computed(() => month.value === currentMonth());
 const elapsedDays = computed(() => (isCurrentMonth.value ? Number(today().slice(8, 10)) : daysInMonth(month.value)));
 
-// El saldo de la cuenta siempre es el real. El selector solo cambia los movimientos y gastos que se ven: todo o solo lo mío, sin los gastos de espacios.
-const scope = ref<'all' | 'mine'>('all');
-const SCOPE_OPTIONS = [{ value: 'all', label: 'Todo' }, { value: 'mine', label: 'Solo míos' }];
+// Solo la lista de últimos movimientos se filtra: personal, de espacios o todo.
+const scope = ref<'all' | 'mine' | 'spaces'>('all');
+const SCOPE_OPTIONS = [{ value: 'all', label: 'Todo' }, { value: 'mine', label: 'Personal' }, { value: 'spaces', label: 'Espacios' }];
 const hasSpaceMoves = computed(() => transactions.transactions.some(t => t.spaceId));
-const scoped = computed(() => (hasSpaceMoves.value && scope.value === 'mine' ? transactions.transactions.filter(t => !t.spaceId) : transactions.transactions));
-const accountMonth = computed(() => inMonth(transactions.transactions, month.value));
-const account = computed(() => totals(accountMonth.value));
-const hasAccountData = computed(() => accountMonth.value.length > 0);
-const monthTransactions = computed(() => inMonth(scoped.value, month.value));
+const monthTransactions = computed(() => inMonth(transactions.transactions, month.value));
 const summary = computed(() => totals(monthTransactions.value));
+const hasData = computed(() => monthTransactions.value.length > 0);
 const byCategory = computed(() => expensesByCategory(monthTransactions.value, categories.categories));
-const recent = computed(() => scoped.value.slice(0, 7));
+const recent = computed(() => transactions.transactions.filter(t => scope.value === 'all' || !hasSpaceMoves.value || (scope.value === 'spaces') === !!t.spaceId).slice(0, 7));
 
 
 const prevMonth = computed(() => shiftMonth(month.value, -1));
@@ -324,8 +328,8 @@ const cardSpentThisMonth = computed(() => monthTransactions.value.filter(t => t.
 
 const projection = computed(() =>
   (prevTransactions.value.length
-    ? projectedBalanceFromHistory(account.value.balance, prevTransactions.value, elapsedDays.value)
-    : projectedBalance(account.value.income, account.value.expense, elapsedDays.value, month.value)) - pendingCardCharges.value
+    ? projectedBalanceFromHistory(summary.value.balance, prevTransactions.value, elapsedDays.value)
+    : projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value)) - pendingCardCharges.value
 );
 
 // Se compara con el mismo tramo del mes anterior para que sea justo a mitad de mes.
@@ -333,7 +337,7 @@ const prevDay = computed(() => Math.min(elapsedDays.value, daysInMonth(prevMonth
 const balanceDiff = computed(() => {
   if (!prevTransactions.value.length) return null;
   const prevBalance = balanceSeries(transactions.transactions, prevMonth.value, prevDay.value)[prevDay.value - 1];
-  return account.value.balance - prevBalance;
+  return summary.value.balance - prevBalance;
 });
 
 const greeting = computed(() => {

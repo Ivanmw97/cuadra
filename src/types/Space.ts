@@ -29,6 +29,9 @@ export interface Space {
 
 export type ExpenseStatus = 'pending' | 'paid' | 'settled';
 
+// Un pago entre miembros para saldar deudas. `proposed`: lo registró quien paga y falta que lo acepte quien recibe.
+export type PaymentState = 'proposed' | 'accepted' | 'rejected';
+
 export interface SharedExpense {
   id: string;
   description: string;
@@ -39,4 +42,6 @@ export interface SharedExpense {
   split: Record<string, number>;
   status: ExpenseStatus;
   notes?: string;
+  // Si es un pago: lo paga `paidBy` y lo recibe `to`, que aparece como único miembro de `split`.
+  payment?: { to: string; state: PaymentState };
 }

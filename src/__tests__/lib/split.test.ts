@@ -69,3 +69,18 @@ describe('espacios por año', () => {
     expect(expensesOfYear([e('2025-12-31'), e('2026-01-01')], 2026).map(x => x.id)).toEqual(['2026-01-01']);
   });
 });
+
+describe('pagos entre miembros', () => {
+  const payment = (state: 'proposed' | 'accepted' | 'rejected'): SharedExpense => ({ id: 'p', description: 'Pago', amountCents: 4000, paidBy: 'b', date: '2026-12-10', split: { a: 4000 }, status: 'pending', payment: { to: 'a', state } });
+  const rent: SharedExpense = { id: 'r', description: 'Alquiler', amountCents: 8000, paidBy: 'a', date: '2026-12-01', split: { a: 4000, b: 4000 }, status: 'pending' };
+
+  it('un pago aceptado reduce lo que se debe; uno propuesto o rechazado no cuenta', () => {
+    expect(balances([rent, payment('accepted')], ['a', 'b'])).toEqual({ a: 0, b: 0 });
+    expect(balances([rent, payment('proposed')], ['a', 'b'])).toEqual({ a: 4000, b: -4000 });
+    expect(balances([rent, payment('rejected')], ['a', 'b'])).toEqual({ a: 4000, b: -4000 });
+  });
+
+  it('los pagos no cuentan como gasto del mes', () => {
+    expect(summarizeMonth([rent, payment('accepted')], '2026-12', ['a', 'b'])).toMatchObject({ count: 1, totalCents: 8000 });
+  });
+});

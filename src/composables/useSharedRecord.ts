@@ -1,11 +1,9 @@
 import { useCategoryStore } from '../store/categories';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
-import { equalSplit } from '../lib/split';
-import type { Space } from '../types/Space';
+import { equalSplit, type Transfer } from '../lib/split';
+import type { SharedExpense, Space } from '../types/Space';
 import type { Transaction } from '../types/Transaction';
-import type { SharedExpense } from '../types/Space';
-import type { Transfer } from '../lib/split';
 
 const SPACES_CATEGORY = 'Espacios compartidos';
 
@@ -62,5 +60,46 @@ export function useSharedRecord() {
     return !!created;
   }
 
-  return { addShared, linkedTo, record, sync, unlink, settle };
+  const incomeCategory = () => categories.ensure(SPACES_CATEGORY, 'income', 5);
+
+  // Me han pagado y lo apunto yo: cuenta ya y entra en mi cuenta como reembolso.
+  async function addIncomingPayment(space: Space, me: string, fromId: string, cents: number, date: string) {
+    const from = space.members[fromId]?.name ?? 'Miembro';
+    const category = await incomeCategory();
+    if (!category) return false;
+    const expense = await spaces.addExpense(space.id, { description: `Pago de ${from}`, amountCents: cents, paidBy: fromId, date, split: { [me]: cents }, status: 'pending', payment: { to: me, state: 'accepted' } });
+    if (!expense) return false;
+    const created = await transactions.add({ type: 'income', description: `Pago de ${from} · ${space.name}`, categoryId: category.id, amountCents: cents, date, spaceId: space.id, spaceExpenseId: expense.id });
+    if (!created) await spaces.removeExpense(space.id, expense.id);
+    return !!created;
+  }
+
+  // Pago yo: sale ya de mi cuenta, pero no cuenta en el espacio hasta que quien lo recibe lo acepte.
+  async function addOutgoingPayment(space: Space, me: string, toId: string, cents: number, date: string) {
+    const to = space.members[toId]?.name ?? 'Miembro';
+    const category = await categories.ensure(SPACES_CATEGORY, 'expense', 5);
+    if (!category) return false;
+    const expense = await spaces.addExpense(space.id, { description: `Pago a ${to}`, amountCents: cents, paidBy: me, date, split: { [toId]: cents }, status: 'pending', payment: { to: toId, state: 'proposed' } });
+    if (!expense) return false;
+    const created = await transactions.add({ type: 'expense', description: `Pago a ${to} · ${space.name}`, categoryId: category.id, amountCents: cents, date, spaceId: space.id, spaceExpenseId: expense.id });
+    if (!created) await spaces.removeExpense(space.id, expense.id);
+    return !!created;
+  }
+
+  // Quien recibe acepta el pago que le han propuesto: pasa a contar y entra en su cuenta.
+  async function acceptPayment(space: Space, expense: SharedExpense) {
+    const category = await incomeCategory();
+    if (!category || !expense.payment) return false;
+    const from = space.members[expense.paidBy]?.name ?? 'Miembro';
+    const ok = await spaces.updateExpense(space.id, { ...expense, payment: { ...expense.payment, state: 'accepted' } });
+    if (!ok) return false;
+    return !!(await transactions.add({ type: 'income', description: `Pago de ${from} · ${space.name}`, categoryId: category.id, amountCents: expense.amountCents, date: expense.date, spaceId: space.id, spaceExpenseId: expense.id }));
+  }
+
+  function rejectPayment(space: Space, expense: SharedExpense) {
+    if (!expense.payment) return false;
+    return spaces.updateExpense(space.id, { ...expense, payment: { ...expense.payment, state: 'rejected' } });
+  }
+
+  return { addIncomingPayment, addOutgoingPayment, acceptPayment, rejectPayment, addShared, linkedTo, record, sync, unlink, settle };
 }
