@@ -36,6 +36,13 @@ function resetDataStores() {
   if (ids.includes('spaces')) useSpaceStore().$reset();
 }
 
+// Los datos de invitado nunca deben llegar a una cuenta: al cambiar de identidad se vacían la memoria y el almacenamiento local.
+function discardGuestData() {
+  GUEST_COLLECTIONS.forEach(name => localStorage.removeItem(`guest_${name}`));
+  localStorage.removeItem('guestMode');
+  resetDataStores();
+}
+
 let initialization: Promise<void> | null = null;
 
 export const useUserStore = defineStore('user', {
@@ -75,7 +82,10 @@ export const useUserStore = defineStore('user', {
     },
 
     async setGuestMode(value: boolean) {
-      if (value) resetDataStores();
+      if (value) {
+        resetDataStores();
+        this.user = null;
+      }
       this.isGuestMode = value;
       localStorage.setItem('guestMode', value.toString());
     },
@@ -83,9 +93,10 @@ export const useUserStore = defineStore('user', {
     async signIn(email: string, password: string, rememberMe = true): Promise<Result> {
       this.isLoading = true;
       try {
-        this.user = await authService.signInWithEmail(email, password, rememberMe);
+        const user = await authService.signInWithEmail(email, password, rememberMe);
+        discardGuestData();
+        this.user = user;
         this.isGuestMode = false;
-        localStorage.removeItem('guestMode');
         return { success: true };
       } catch (error) {
         return { success: false, error: errorMessage(error) || 'Failed to sign in' };
@@ -98,6 +109,7 @@ export const useUserStore = defineStore('user', {
       this.isLoading = true;
       try {
         const { user, displayName } = await authService.signInWithGoogle();
+        discardGuestData();
         const [first = '', ...rest] = (displayName ?? '').split(' ');
         await profileService.ensure(user.id, {
           email: user.email,
@@ -108,7 +120,6 @@ export const useUserStore = defineStore('user', {
         });
         this.user = user;
         this.isGuestMode = false;
-        localStorage.removeItem('guestMode');
         return { success: true };
       } catch (error) {
         return { success: false, error: errorMessage(error) || 'Failed to sign in with Google' };
@@ -121,6 +132,7 @@ export const useUserStore = defineStore('user', {
       this.isLoading = true;
       try {
         const user = await authService.signUpWithEmail(userData.email, userData.password);
+        discardGuestData();
         await profileService.save(user.id, {
           email: user.email,
           first_name: userData.first_name,
@@ -130,7 +142,6 @@ export const useUserStore = defineStore('user', {
         });
         this.user = user;
         this.isGuestMode = false;
-        localStorage.removeItem('guestMode');
         return { success: true };
       } catch (error) {
         return { success: false, error: errorMessage(error) || 'Failed to sign up' };
