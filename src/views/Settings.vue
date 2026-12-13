@@ -95,6 +95,24 @@
     </div>
   </AppCard>
 
+  <AppCard class="flex flex-col gap-4">
+    <h2 class="font-display text-lg font-semibold">Borrar todos los datos</h2>
+    <p class="text-sm text-muted">Elimina movimientos, presupuestos, categorías, pagos recurrentes, ahorros y deudas. Tu cuenta y tus espacios compartidos no se tocan.</p>
+    <div><AppButton variant="danger" :icon="Trash2" @click="openWipe">Borrar todos los datos</AppButton></div>
+  </AppCard>
+
+  <AppModal v-model="wipeOpen" title="¿Borrar todos tus datos?">
+    <p class="text-sm text-muted">Se eliminarán para siempre todos tus movimientos, presupuestos, categorías, pagos recurrentes, ahorros y deudas. No se puede deshacer. Si quieres conservarlos, descarga antes una copia.</p>
+    <label class="flex items-start gap-2.5 text-sm">
+      <input v-model="wipeConfirmed" type="checkbox" class="mt-0.5 size-4 accent-(--accent)" />
+      <span>Estoy seguro: entiendo que se borrarán para siempre y no se podrán recuperar.</span>
+    </label>
+    <div class="flex justify-end gap-2.5">
+      <AppButton variant="ghost" @click="wipeOpen = false">Cancelar</AppButton>
+      <AppButton variant="danger" :icon="Trash2" :disabled="!wipeConfirmed" :loading="wiping" @click="wipeAll">Borrar todo</AppButton>
+    </div>
+  </AppModal>
+
   <AppCard class="flex items-start gap-3">
     <Landmark :size="20" class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
     <div class="flex flex-1 flex-col gap-1">
@@ -110,6 +128,7 @@ import { useRouter } from 'vue-router';
 import { Download, Landmark, Plus, Repeat, Trash2, Upload } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
+import AppModal from '../components/ui/AppModal.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppSelect from '../components/ui/AppSelect.vue';
 import CategoryDot from '../components/ui/CategoryDot.vue';
@@ -128,6 +147,8 @@ import { useProfile } from '../composables/useProfile';
 import { useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { buildBackup, parseBackup } from '../lib/backup';
+import { wipePersonalData } from '../lib/wipe';
+import { useAppData } from '../composables/useAppData';
 import { today, shortDate } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { download } from '../lib/export';
@@ -279,6 +300,30 @@ function exportBackup() {
     }),
     'application/json'
   );
+}
+
+const { loadAll } = useAppData();
+const wipeOpen = ref(false);
+const wipeConfirmed = ref(false);
+const wiping = ref(false);
+
+function openWipe() {
+  wipeConfirmed.value = false;
+  wipeOpen.value = true;
+}
+
+async function wipeAll() {
+  wiping.value = true;
+  try {
+    await wipePersonalData();
+    await loadAll();
+    wipeOpen.value = false;
+    toast.success('Se han borrado todos tus datos');
+  } catch (error) {
+    toast.error(errorMessage(error) || 'No se pudieron borrar los datos');
+  } finally {
+    wiping.value = false;
+  }
 }
 
 async function importBackup(event: Event) {
