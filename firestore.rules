@@ -18,7 +18,7 @@ service cloud.firestore {
       function invitedEmail() {
         return request.auth != null
           && request.auth.token.email != null
-          && request.auth.token.email.lower() in resource.data.invitedEmails;
+          && request.auth.token.email in resource.data.invitedEmails;
       }
 
       allow create: if request.auth != null
@@ -30,10 +30,9 @@ service cloud.firestore {
 
       // Un miembro edita libremente. Un invitado solo puede añadirse a sí mismo y quitar su invitación.
       allow update: if isMember()
-        // Rechazar: el invitado solo toca la lista de invitaciones.
         || (invitedEmail() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitedEmails']))
         || (
-        invitedEmail()
+          invitedEmail()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members', 'invitedEmails'])
         && request.resource.data.memberIds.hasAll(resource.data.memberIds)
         && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
