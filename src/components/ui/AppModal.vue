@@ -7,7 +7,7 @@
     @close="open = false"
     @click="onBackdropClick"
   >
-    <div class="flex flex-col gap-5 p-6">
+    <div class="flex max-h-[calc(100dvh-2rem)] flex-col gap-5 overflow-y-auto overscroll-contain p-6">
       <div class="flex items-start gap-3">
         <h2 :id="titleId" class="flex-1 font-display text-xl font-bold">{{ title }}</h2>
         <button type="button" class="-m-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-hover" aria-label="Cerrar" @click="open = false">
