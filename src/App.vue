@@ -4,7 +4,7 @@
     <!-- Overlay de carga global -->
     <div
       v-if="isLoading"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-gray-800 bg-opacity-75"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-gray-800/75"
     >
       <div class="text-center text-white">
         <svg class="w-10 h-10 mx-auto mb-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -21,7 +21,7 @@
     <!-- Contenido principal -->
     <div class="flex flex-col flex-1 h-screen overflow-hidden">
       <!-- Mobile top bar -->
-      <div v-if="!isAuthRoute" class="flex items-center flex-shrink-0 gap-3 px-4 bg-gray-900 border-b border-gray-800 lg:hidden h-14">
+      <div v-if="!isAuthRoute" class="flex items-center shrink-0 gap-3 px-4 bg-gray-900 border-b border-gray-800 lg:hidden h-14">
         <button class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors" @click="mobileMenuOpen = !mobileMenuOpen">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />

@@ -6,7 +6,9 @@ function getCurrencyFromStorage(): string {
   try {
     const cached = localStorage.getItem('userProfile');
     if (cached) return JSON.parse(cached).currency || '€';
-  } catch {}
+  } catch {
+    // perfil corrupto en localStorage: se usa la moneda por defecto
+  }
   return '€';
 }
 

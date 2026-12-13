@@ -2,7 +2,7 @@
   <!-- Backdrop for mobile -->
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-30 bg-black bg-opacity-50 lg:hidden"
+    class="fixed inset-0 z-30 bg-black/50 lg:hidden"
     @click="$emit('close')"
   ></div>
 
@@ -28,9 +28,9 @@
     <!-- Menu -->
     <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
       <div class="flex items-center gap-2 px-2 mb-4">
-        <div class="flex-grow h-px bg-gray-800"></div>
+        <div class="grow h-px bg-gray-800"></div>
         <p class="text-xs font-medium text-gray-400">MENU</p>
-        <div class="flex-grow h-px bg-gray-800"></div>
+        <div class="grow h-px bg-gray-800"></div>
       </div>
       <SidebarItem :icon="LayoutDashboard" label="Dashboard" to="/dashboard" />
       <SidebarItem :icon="ReceiptEuro" label="Transactions" to="/transactions" />

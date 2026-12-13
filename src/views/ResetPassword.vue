@@ -5,7 +5,7 @@
       <!-- Header -->
       <div class="px-8 pt-8 pb-6 text-center border-b border-gray-700">
         <div class="flex justify-center mb-4">
-          <div class="w-14 h-14 rounded-2xl bg-blue-600 bg-opacity-20 border border-blue-500 border-opacity-30 flex items-center justify-center">
+          <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
@@ -19,8 +19,8 @@
       <div class="px-8 py-6">
 
         <!-- Error -->
-        <div v-if="error" class="mb-5 flex items-center gap-2 p-3 bg-red-900 bg-opacity-30 border border-red-700 border-opacity-40 rounded-xl text-red-400 text-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div v-if="error" class="mb-5 flex items-center gap-2 p-3 bg-red-900/30 border border-red-700/40 rounded-xl text-red-400 text-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           {{ error }}
@@ -28,7 +28,7 @@
 
         <!-- Success state -->
         <div v-if="success" class="flex flex-col items-center text-center py-4 space-y-4">
-          <div class="w-16 h-16 rounded-full bg-green-500 bg-opacity-15 border border-green-500 border-opacity-30 flex items-center justify-center">
+          <div class="w-16 h-16 rounded-full bg-green-500/15 border border-green-500/30 flex items-center justify-center">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
@@ -63,7 +63,7 @@
                 id="password"
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
-                class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                 placeholder="••••••••"
                 required
                 @input="checkPasswordStrength"
@@ -108,7 +108,7 @@
                 id="confirmPassword"
                 v-model="confirmPassword"
                 :type="showConfirmPassword ? 'text' : 'password'"
-                class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                 :class="confirmPassword && password !== confirmPassword ? 'border-red-500' : 'border-gray-600'"
                 placeholder="••••••••"
                 required
@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/lib/errors';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { supabase } from '../lib/supabaseClient';
@@ -244,8 +245,8 @@ const handleResetPassword = async () => {
     password.value = '';
     confirmPassword.value = '';
     
-  } catch (err: any) {
-    error.value = err.message || 'Failed to reset password';
+  } catch (err) {
+    error.value = errorMessage(err) || 'Failed to reset password';
   } finally {
     loading.value = false;
   }

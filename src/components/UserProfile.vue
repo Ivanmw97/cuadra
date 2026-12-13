@@ -5,7 +5,7 @@
       @click="isOpen = !isOpen"
     >
       <div
-        class="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium flex-shrink-0"
+        class="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium shrink-0"
         :style="avatarStyle"
       >
         <span v-if="avatarEmoji">{{ avatarEmoji }}</span>
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ProfileData } from '../types/Profile';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useUserStore } from '../store/user';
 import { useRouter, useRoute } from 'vue-router';
@@ -71,7 +72,7 @@ const userStore = useUserStore();
 const router = useRouter();
 const route = useRoute();
 const isOpen = ref(false);
-const userProfile = ref<any>(null);
+const userProfile = ref<ProfileData | null>(null);
 const profileContainer = ref<HTMLElement | null>(null);
 
 // Handle click outside

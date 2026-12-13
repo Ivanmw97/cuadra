@@ -14,7 +14,7 @@
             id="first-name"
             v-model="firstName"
             type="text"
-            class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+            class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
             placeholder="Ivan"
             required
           />
@@ -32,7 +32,7 @@
             id="last-name"
             v-model="lastName"
             type="text"
-            class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+            class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
             placeholder="García"
             required
           />
@@ -54,7 +54,7 @@
           id="signup-email"
           v-model="email"
           type="email"
-          class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           placeholder="your@email.com"
           required
         />
@@ -74,7 +74,7 @@
           id="signup-password"
           v-model="password"
           :type="showPassword ? 'text' : 'password'"
-          class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           placeholder="••••••••"
           required
           @input="checkPasswordStrength"
@@ -119,7 +119,7 @@
           id="confirm-password"
           v-model="confirmPassword"
           :type="showConfirmPassword ? 'text' : 'password'"
-          class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="w-full pl-10 pr-10 py-2.5 bg-gray-700 border text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           :class="confirmPassword && password !== confirmPassword ? 'border-red-500' : 'border-gray-600'"
           placeholder="••••••••"
           required
@@ -142,7 +142,7 @@
         id="terms"
         v-model="acceptTerms"
         type="checkbox"
-        class="mt-0.5 h-4 w-4 rounded border-gray-500 bg-gray-700 text-blue-500 focus:ring-blue-500 focus:ring-offset-gray-800"
+        class="mt-0.5 h-4 w-4 rounded-sm border-gray-500 bg-gray-700 text-blue-500 focus:ring-blue-500 focus:ring-offset-gray-800"
         required
       />
       <span class="text-xs leading-relaxed text-gray-500">
@@ -156,7 +156,7 @@
     <!-- Submit -->
     <button
       type="submit"
-      class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200"
+      class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200"
       :disabled="loading || !isFormValid"
     >
       <svg v-if="loading" class="w-4 h-4 mr-2 -ml-1 text-white animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

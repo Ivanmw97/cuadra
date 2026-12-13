@@ -15,7 +15,7 @@
           v-model="email"
           type="email"
           required
-          class="pl-10 block w-full py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="pl-10 block w-full py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           placeholder="your@email.com"
         />
       </div>
@@ -35,7 +35,7 @@
           v-model="password"
           :type="showPassword ? 'text' : 'password'"
           required
-          class="pl-10 pr-10 block w-full py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+          class="pl-10 pr-10 block w-full py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
           placeholder="••••••••"
         />
         <button
@@ -62,7 +62,7 @@
           id="remember-me"
           v-model="rememberMe"
           type="checkbox"
-          class="w-4 h-4 text-blue-500 bg-gray-700 border-gray-500 rounded focus:ring-blue-500 focus:ring-offset-gray-800"
+          class="w-4 h-4 text-blue-500 bg-gray-700 border-gray-500 rounded-sm focus:ring-blue-500 focus:ring-offset-gray-800"
         />
         <span class="text-sm text-gray-400">Remember me</span>
       </label>
@@ -78,7 +78,7 @@
     <!-- Sign in button -->
     <button
       type="submit"
-      class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200"
+      class="w-full flex justify-center items-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200"
       :disabled="loading"
     >
       <svg v-if="loading" class="w-4 h-4 mr-2 -ml-1 text-white animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -123,11 +123,11 @@
     </div>
 
     <!-- Guest mode warning -->
-    <div class="flex items-start gap-2 p-3 bg-opacity-50 border border-opacity-50 bg-amber-950 border-amber-800 rounded-xl">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <div class="flex items-start gap-2 p-3 border bg-amber-950/50 border-amber-800/50 rounded-xl">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
       </svg>
-      <p class="text-xs text-amber-400 text-opacity-80">
+      <p class="text-xs text-amber-400/80">
         <span class="font-semibold">Guest mode:</span> Data is stored locally only and cannot be recovered if lost.
       </p>
     </div>

@@ -26,21 +26,21 @@
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6 lg:mb-8">
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-xs lg:text-sm text-gray-500 mb-2">Total Income</h3>
         <p class="text-xl lg:text-2xl font-bold text-green-600">{{ formatCurrency(totalIncome) }}</p>
       </div>
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-xs lg:text-sm text-gray-500 mb-2">Total Expenses</h3>
         <p class="text-xl lg:text-2xl font-bold text-red-600">{{ formatCurrency(totalExpenses) }}</p>
       </div>
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-xs lg:text-sm text-gray-500 mb-2">Net Savings</h3>
         <p class="text-xl lg:text-2xl font-bold" :class="netSavings >= 0 ? 'text-green-600' : 'text-red-600'">
           {{ formatCurrency(netSavings) }}
         </p>
       </div>
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-xs lg:text-sm text-gray-500 mb-2">Most Spent Category</h3>
         <p class="text-xl lg:text-2xl font-bold text-blue-600">{{ mostSpentCategory }}</p>
       </div>
@@ -48,7 +48,7 @@
 
     <!-- Category Distribution -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-base lg:text-lg font-semibold mb-4">Expense by Category</h3>
         <div class="space-y-3 lg:space-y-4">
           <div v-for="category in categoryExpenses" 
@@ -68,7 +68,7 @@
         </div>
       </div>
 
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <h3 class="text-base lg:text-lg font-semibold mb-4">Daily Spending Trend</h3>
         <div class="h-48 lg:h-64 flex flex-col items-center justify-center">
           <!-- Chart placeholder -->

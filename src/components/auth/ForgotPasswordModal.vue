@@ -1,7 +1,7 @@
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <!-- Backdrop -->
-    <div class="absolute inset-0 bg-black bg-opacity-60 backdrop-blur-sm" @click="$emit('close')"></div>
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="$emit('close')"></div>
 
     <!-- Modal -->
     <div class="relative w-full max-w-md overflow-hidden bg-gray-800 border border-gray-700 shadow-2xl rounded-2xl">
@@ -10,7 +10,7 @@
       <div class="px-6 pt-6 pb-5 border-b border-gray-700">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="flex items-center justify-center w-10 h-10 bg-blue-600 border border-blue-500 rounded-xl bg-opacity-20 border-opacity-30">
+            <div class="flex items-center justify-center w-10 h-10 bg-blue-600/20 border border-blue-500/30 rounded-xl">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
@@ -32,7 +32,7 @@
       <div class="px-6 py-5 space-y-4">
         <!-- Success state -->
         <div v-if="success" class="flex flex-col items-center py-4 space-y-3 text-center">
-          <div class="flex items-center justify-center bg-green-500 border border-green-500 rounded-full w-14 h-14 bg-opacity-15 border-opacity-30">
+          <div class="flex items-center justify-center bg-green-500/15 border border-green-500/30 rounded-full w-14 h-14">
             <svg xmlns="http://www.w3.org/2000/svg" class="text-green-400 h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
@@ -48,8 +48,8 @@
         <template v-else>
           <p class="text-sm text-gray-400">Enter your email and we'll send you a link to reset your password.</p>
 
-          <div v-if="error" class="flex items-center gap-2 p-3 text-sm text-red-400 bg-red-900 border border-red-700 bg-opacity-30 border-opacity-40 rounded-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div v-if="error" class="flex items-center gap-2 p-3 text-sm text-red-400 bg-red-900/30 border border-red-700/40 rounded-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="shrink-0 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             {{ error }}
@@ -68,7 +68,7 @@
                 id="reset-email"
                 v-model="email"
                 type="email"
-                class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                class="w-full pl-10 py-2.5 bg-gray-700 border border-gray-600 text-white placeholder-gray-400 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
                 placeholder="your@email.com"
                 @keyup.enter="handleResetPassword"
               />
@@ -104,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/lib/errors';
 import { ref } from 'vue';
 import { supabase } from '../../lib/supabaseClient';
 
@@ -147,8 +148,8 @@ const handleResetPassword = async () => {
       emit('close');
     }, 3000);
 
-  } catch (err: any) {
-    error.value = err.message || 'Failed to send reset link';
+  } catch (err) {
+    error.value = errorMessage(err) || 'Failed to send reset link';
   } finally {
     loading.value = false;
   }

@@ -38,8 +38,8 @@
         <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
           <div class="px-6 py-8 bg-gray-800 border border-gray-700 rounded-2xl sm:px-10">
             <!-- Error message -->
-            <div v-if="errorMsg" class="flex items-center gap-2 p-3 mb-5 text-sm text-red-400 bg-red-900 border border-red-700 border-opacity-50 rounded-lg bg-opacity-40">
-              <svg xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div v-if="errorMsg" class="flex items-center gap-2 p-3 mb-5 text-sm text-red-400 bg-red-900/40 border border-red-700/50 rounded-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" class="shrink-0 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               {{ errorMsg }}
             </div>
             
@@ -129,7 +129,7 @@
           <circle cx="15%" cy="45%" r="3" fill="white" fill-opacity="0.10"/>
           <circle cx="45%" cy="88%" r="4" fill="white" fill-opacity="0.08"/>
 
-          <!-- Hexagon ring top-right -->
+          <!-- Hexagon ring-3 top-right -->
           <polygon points="92%,5% 96%,8% 96%,14% 92%,17% 88%,14% 88%,8%"
             fill="none" stroke="white" stroke-opacity="0.1" stroke-width="1"/>
           <polygon points="92%,7% 95%,9.5% 95%,13.5% 92%,16% 89%,13.5% 89%,9.5%"
@@ -140,7 +140,7 @@
         <div class="relative z-10 flex flex-col items-start justify-center w-full h-full p-12">
           <!-- App Logo and Name -->
           <div class="flex items-center gap-3 mb-12">
-            <div class="flex items-center justify-center w-10 h-10 bg-white border border-white rounded-xl bg-opacity-15 backdrop-blur-sm border-opacity-20">
+            <div class="flex items-center justify-center w-10 h-10 bg-white/15 border border-white/20 rounded-xl backdrop-blur-sm">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z" />
                 <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd" />
@@ -157,7 +157,7 @@
 
           <div class="space-y-5">
             <div class="flex items-center gap-4">
-              <div class="flex items-center justify-center flex-shrink-0 w-10 h-10 bg-white border border-white rounded-lg bg-opacity-15 border-opacity-20">
+              <div class="flex items-center justify-center shrink-0 w-10 h-10 bg-white/15 border border-white/20 rounded-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
@@ -168,7 +168,7 @@
               </div>
             </div>
             <div class="flex items-center gap-4">
-              <div class="flex items-center justify-center flex-shrink-0 w-10 h-10 bg-white border border-white rounded-lg bg-opacity-15 border-opacity-20">
+              <div class="flex items-center justify-center shrink-0 w-10 h-10 bg-white/15 border border-white/20 rounded-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
@@ -180,7 +180,7 @@
               </div>
             </div>
             <div class="flex items-center gap-4">
-              <div class="flex items-center justify-center flex-shrink-0 w-10 h-10 bg-white border border-white rounded-lg bg-opacity-15 border-opacity-20">
+              <div class="flex items-center justify-center shrink-0 w-10 h-10 bg-white/15 border border-white/20 rounded-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
@@ -194,13 +194,13 @@
 
           <!-- Bottom stat pills -->
           <div class="flex gap-3 mt-12">
-            <div class="px-4 py-2 text-xs font-medium text-white bg-white border border-white rounded-full bg-opacity-10 border-opacity-15 backdrop-blur-sm">
+            <div class="px-4 py-2 text-xs font-medium text-white bg-white/10 border border-white/15 rounded-full backdrop-blur-sm">
               💳 Expense tracking
             </div>
-            <div class="px-4 py-2 text-xs font-medium text-white bg-white border border-white rounded-full bg-opacity-10 border-opacity-15 backdrop-blur-sm">
+            <div class="px-4 py-2 text-xs font-medium text-white bg-white/10 border border-white/15 rounded-full backdrop-blur-sm">
               📊 Live stats
             </div>
-            <div class="px-4 py-2 text-xs font-medium text-white bg-white border border-white rounded-full bg-opacity-10 border-opacity-15 backdrop-blur-sm">
+            <div class="px-4 py-2 text-xs font-medium text-white bg-white/10 border border-white/15 rounded-full backdrop-blur-sm">
               🔒 Secure
             </div>
           </div>
@@ -220,6 +220,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/lib/errors';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { supabase } from '../lib/supabaseClient';
@@ -257,8 +258,8 @@ const handleSignIn = async (email: string, password: string, rememberMe: boolean
     localStorage.removeItem('guest_budgets');
     
     router.push('/dashboard');
-  } catch (error: any) {
-    errorMsg.value = error.message || 'Failed to sign in';
+  } catch (error) {
+    errorMsg.value = errorMessage(error) || 'Failed to sign in';
   } finally {
     loading.value = false;
   }
@@ -311,8 +312,8 @@ const handleSignUp = async (formData: {
       // Email confirmation required
       errorMsg.value = 'Please check your email for a confirmation link';
     }
-  } catch (error: any) {
-    errorMsg.value = error.message || 'Failed to create account';
+  } catch (error) {
+    errorMsg.value = errorMessage(error) || 'Failed to create account';
   } finally {
     loading.value = false;
   }
@@ -347,8 +348,8 @@ const handleSocialSignIn = async (provider: 'google') => {
     
     if (error) throw error;
     
-  } catch (error: any) {
-    errorMsg.value = error.message || `Failed to sign in with ${provider}`;
+  } catch (error) {
+    errorMsg.value = errorMessage(error) || `Failed to sign in with ${provider}`;
     loading.value = false;
   }
 };

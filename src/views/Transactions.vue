@@ -31,7 +31,7 @@
     </div>
 
     <!-- Responsive Table -->
-    <div class="bg-white rounded-lg shadow">
+    <div class="bg-white rounded-lg shadow-sm">
       <!-- Desktop Table (hidden on mobile) -->
       <div class="hidden lg:block overflow-x-auto">
         <table class="w-full">
@@ -138,7 +138,7 @@
            ? 'Try adjusting your filters or create a new transaction' 
            : 'Start tracking your finances by adding your first transaction' }}
       </p>
-      <button class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" 
+      <button class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" 
               @click="showAddModal = true">
         Add New Transaction
       </button>
@@ -147,7 +147,7 @@
 
   <!-- Add/Edit Transaction Modal -->
   <div v-if="showAddModal" class="fixed inset-0 z-50">
-    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="absolute inset-0 bg-black/50"></div>
     <div class="absolute inset-0 flex items-center justify-center p-4">
       <div class="bg-white rounded-lg w-full max-w-md mx-auto">
         <div class="p-4 lg:p-6">
@@ -275,7 +275,7 @@ const currentTransaction = ref<Omit<Transaction, 'id'>>({
   date: new Date().toISOString().split('T')[0] // Sets default to today
 });
 
-const editTransaction = (transaction: any) => {
+const editTransaction = (transaction: Transaction) => {
   editingTransaction.value = transaction.id;
   currentTransaction.value = { ...transaction };
   showAddModal.value = true;

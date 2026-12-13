@@ -8,7 +8,7 @@
 
     <!-- Avatar picker modal -->
     <div v-if="showAvatarPicker" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div class="absolute inset-0 bg-black bg-opacity-50" @click="showAvatarPicker = false"></div>
+      <div class="absolute inset-0 bg-black/50" @click="showAvatarPicker = false"></div>
       <div class="relative bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
         <h3 class="text-sm font-semibold text-gray-800 mb-4">Choose an avatar</h3>
         <div class="grid grid-cols-4 gap-3">
@@ -40,8 +40,8 @@
     </div>
 
     <!-- Avatar + name card -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5 flex items-center gap-5">
-      <div class="relative flex-shrink-0">
+    <div class="bg-white rounded-xl shadow-xs border border-gray-100 p-6 mb-5 flex items-center gap-5">
+      <div class="relative shrink-0">
         <div
           class="w-16 h-16 rounded-full flex items-center justify-center text-2xl"
           :style="currentAvatarStyle"
@@ -67,7 +67,7 @@
     </div>
 
     <!-- Personal Info -->
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100 mb-5">
+    <section class="bg-white rounded-xl shadow-xs border border-gray-100 mb-5">
       <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
         <div class="flex items-center gap-2">
           <User class="h-4 w-4 text-blue-500" />
@@ -108,7 +108,7 @@
             <input
               v-model="editForm.first_name"
               type="text"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               placeholder="John"
             />
           </div>
@@ -117,7 +117,7 @@
             <input
               v-model="editForm.last_name"
               type="text"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               placeholder="Doe"
             />
           </div>
@@ -125,7 +125,7 @@
             <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Currency</label>
             <select
               v-model="editForm.currency"
-              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             >
               <option value="€">€ Euro</option>
               <option value="$">$ Dollar</option>
@@ -163,7 +163,7 @@
     </section>
 
     <!-- Change Password -->
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100 mb-5">
+    <section class="bg-white rounded-xl shadow-xs border border-gray-100 mb-5">
       <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
         <div class="flex items-center gap-2">
           <Lock class="h-4 w-4 text-blue-500" />
@@ -190,7 +190,7 @@
               <input
                 v-model="passwordForm.currentPassword"
                 :type="showCurrentPassword ? 'text' : 'password'"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 placeholder="••••••••"
                 required
               />
@@ -206,7 +206,7 @@
               <input
                 v-model="passwordForm.newPassword"
                 :type="showNewPassword ? 'text' : 'password'"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 placeholder="••••••••"
                 required
                 minlength="8"
@@ -223,7 +223,7 @@
               <input
                 v-model="passwordForm.confirmPassword"
                 :type="showConfirmPassword ? 'text' : 'password'"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 :class="passwordForm.confirmPassword && passwordForm.newPassword !== passwordForm.confirmPassword ? 'border-red-400' : ''"
                 placeholder="••••••••"
                 required
@@ -260,7 +260,7 @@
     </section>
 
     <!-- Account info -->
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100">
+    <section class="bg-white rounded-xl shadow-xs border border-gray-100">
       <div class="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
         <Info class="h-4 w-4 text-blue-500" />
         <h2 class="text-sm font-semibold text-gray-800">Account details</h2>
@@ -280,6 +280,7 @@
 </template>
 
 <script setup lang="ts">
+import { errorMessage } from '@/lib/errors';
 import { ref, computed, onMounted } from 'vue';
 import { useUserStore } from '../store/user';
 import { supabase } from '../lib/supabaseClient';
@@ -442,8 +443,8 @@ const saveInfo = async () => {
 
     infoSuccess.value = 'Profile updated successfully!';
     setTimeout(() => { editingInfo.value = false; infoSuccess.value = ''; }, 1500);
-  } catch (err: any) {
-    infoError.value = err.message || 'Failed to update profile';
+  } catch (err) {
+    infoError.value = errorMessage(err) || 'Failed to update profile';
   } finally {
     savingInfo.value = false;
   }
@@ -478,8 +479,8 @@ const savePassword = async () => {
     passwordSuccess.value = 'Password updated successfully!';
     passwordForm.value = { currentPassword: '', newPassword: '', confirmPassword: '' };
     setTimeout(() => { editingPassword.value = false; passwordSuccess.value = ''; }, 1500);
-  } catch (err: any) {
-    passwordError.value = err.message || 'Failed to update password';
+  } catch (err) {
+    passwordError.value = errorMessage(err) || 'Failed to update password';
   } finally {
     savingPassword.value = false;
   }

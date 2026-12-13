@@ -45,7 +45,7 @@
       <div v-for="budget in budgetsWithSpent" 
            v-else 
            :key="budget.category" 
-           class="bg-white p-4 lg:p-6 rounded-lg shadow-sm hover:shadow-md transition-all duration-200">
+           class="bg-white p-4 lg:p-6 rounded-lg shadow-xs hover:shadow-md transition-all duration-200">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-4">
           <div>
             <h3 class="font-semibold text-base lg:text-lg">{{ budget.category }}</h3>
@@ -97,7 +97,7 @@
     </div>
 
     <!-- Total Budget Summary -->
-    <div v-if="budgetsWithSpent.length > 0" class="mt-6 lg:mt-8 bg-white rounded-lg shadow-sm p-4 lg:p-6">
+    <div v-if="budgetsWithSpent.length > 0" class="mt-6 lg:mt-8 bg-white rounded-lg shadow-xs p-4 lg:p-6">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
         <div>
           <h2 class="text-lg lg:text-xl font-semibold">Total Budget Overview</h2>
@@ -134,7 +134,7 @@
     <!-- Modals -->
     <!-- Update modal padding for mobile -->
     <div v-if="showAddBudgetModal" class="fixed inset-0 z-50">
-      <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+      <div class="absolute inset-0 bg-black/50"></div>
       <div class="absolute inset-0 flex items-center justify-center p-4">
         <div class="bg-white p-4 lg:p-6 rounded-lg w-full max-w-sm mx-auto">
           <h2 class="text-xl font-semibold mb-4">Add New Budget</h2>
@@ -162,7 +162,7 @@
 
     <!-- Edit Budget Modal -->
     <div v-if="showEditModal" class="fixed inset-0 z-50">
-      <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+      <div class="absolute inset-0 bg-black/50"></div>
       <div class="absolute inset-0 flex items-center justify-center p-4">
         <div class="bg-white p-4 lg:p-6 rounded-lg w-full max-w-sm mx-auto">
           <h2 class="text-xl font-semibold mb-4">Edit Budget</h2>

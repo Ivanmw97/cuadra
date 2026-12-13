@@ -10,7 +10,7 @@
     <!-- Stats Cards Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
       <!-- Today's Spending -->
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-2">
           <h3 class="text-sm text-gray-500">Spent Today</h3>
           <span class="text-xs text-gray-400 mt-1 sm:mt-0">Updates in real-time</span>
@@ -32,7 +32,7 @@
       </div>
 
       <!-- Monthly Spending -->
-      <div class="bg-white p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-6 rounded-lg shadow-xs">
         <div class="flex justify-between items-start mb-2">
           <h3 class="text-sm text-gray-500">Spent This Month</h3>
           <span class="text-xs text-gray-400">Current month only</span>
@@ -50,7 +50,7 @@
       </div>
 
       <!-- Budget Remaining -->
-      <div class="bg-white p-6 rounded-lg shadow-sm">
+      <div class="bg-white p-6 rounded-lg shadow-xs">
         <div class="flex justify-between items-start mb-2">
           <h3 class="text-sm text-gray-500">Budget Remaining</h3>
           <span class="text-xs text-gray-400">Resets monthly</span>
@@ -69,7 +69,7 @@
     </div>
 
     <!-- Budget Overview -->
-    <div class="bg-white rounded-lg shadow-sm p-4 lg:p-6 mb-6 lg:mb-8">
+    <div class="bg-white rounded-lg shadow-xs p-4 lg:p-6 mb-6 lg:mb-8">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
         <div class="mb-2 sm:mb-0">
           <h2 class="text-base lg:text-lg font-semibold">Budget Overview</h2>
@@ -100,14 +100,14 @@
         <p class="text-gray-600 font-medium mb-2">No budgets set up yet</p>
         <p class="text-gray-500 text-sm mb-4">Create budgets to track spending by category</p>
         <router-link to="/budgets" 
-                     class="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                     class="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
           Set Up Budget
         </router-link>
       </div>
     </div>
 
     <!-- Recent Transactions -->
-    <div v-if="recentTransactions.length > 0" class="bg-white rounded-lg shadow-sm p-4 lg:p-6">
+    <div v-if="recentTransactions.length > 0" class="bg-white rounded-lg shadow-xs p-4 lg:p-6">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
         <div class="mb-2 sm:mb-0">
           <h2 class="text-base lg:text-lg font-semibold">Recent Transactions</h2>
