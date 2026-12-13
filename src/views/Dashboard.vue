@@ -207,6 +207,7 @@
     </div>
   </section>
 
+  <Onboarding />
   <AccountSetup />
 
   <AppModal v-model="customizeOpen" title="Personalizar el Resumen">
@@ -273,6 +274,7 @@ import { iconIdFor } from '../lib/icons';
 import { useAccountView } from '../composables/useAccountView';
 import AppSelect from '../components/ui/AppSelect.vue';
 import { totalBalance, balanceOf } from '../lib/accounts';
+import Onboarding from '../components/Onboarding.vue';
 import AccountSetup from '../components/AccountSetup.vue';
 import IconBadge from '../components/ui/IconBadge.vue';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';

@@ -7,6 +7,7 @@ export interface ProfileData {
   avatar_color?: number;
   avatar_photo?: string | null;
   avatar_url?: string | null;
+  onboarded?: boolean;
   currency?: string;
   theme?: 'light' | 'dark' | 'system';
 }

@@ -17,7 +17,7 @@ export default defineConfig([
   },
   {
     rules: {
-      'vue/multi-word-component-names': ['error', { ignores: ['Sidebar', 'Fixed', 'Splash', 'Sparkline', 'Auth', 'Debts', 'Savings', 'Budgets', 'Dashboard', 'Stats', 'Transactions', 'Settings', 'Spaces', 'Avatar', 'Chip', 'Segmented', 'Accounts'] }]
+      'vue/multi-word-component-names': ['error', { ignores: ['Sidebar', 'Fixed', 'Splash', 'Sparkline', 'Auth', 'Debts', 'Savings', 'Budgets', 'Dashboard', 'Stats', 'Transactions', 'Settings', 'Spaces', 'Avatar', 'Chip', 'Segmented', 'Accounts', 'Onboarding'] }]
     }
   },
   {

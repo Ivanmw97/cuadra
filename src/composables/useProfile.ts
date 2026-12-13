@@ -5,6 +5,8 @@ import type { ProfileData } from '../types/Profile';
 
 const GUEST_KEY = 'guest_profile';
 const profile = ref<ProfileData | null>(null);
+// Hasta que se sabe si hay perfil guardado no se puede decidir si toca la bienvenida.
+const loaded = ref(false);
 
 function readGuest(): ProfileData | null {
   try {
@@ -19,13 +21,16 @@ export function useProfile() {
 
   async function load() {
     profile.value = null;
+    loaded.value = false;
     if (userStore.isGuestMode) {
       profile.value = readGuest();
+      loaded.value = true;
       return;
     }
     if (!userStore.user) return;
     try {
       profile.value = await profileService.get(userStore.user.id);
+      loaded.value = true;
     } catch {
       // Sin perfil se muestra el nombre derivado del correo.
     }
@@ -54,5 +59,5 @@ export function useProfile() {
   const avatarPhoto = computed(() => profile.value?.avatar_photo ?? null);
   const avatarId = computed(() => profile.value?.avatar_id ?? null);
 
-  return { profile, displayName, avatarColor, avatarPhoto, avatarId, load, save };
+  return { profile, loaded, displayName, avatarColor, avatarPhoto, avatarId, load, save };
 }

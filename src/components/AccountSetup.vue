@@ -16,6 +16,7 @@ import { computed, ref, watch } from 'vue';
 import AppButton from './ui/AppButton.vue';
 import AppField from './ui/AppField.vue';
 import AppModal from './ui/AppModal.vue';
+import { useOnboarding } from '../composables/useOnboarding';
 import { useAccountStore } from '../store/accounts';
 import { useTransactionStore } from '../store/transactions';
 import { initialFor } from '../lib/accounts';
@@ -25,8 +26,9 @@ import { parseSignedMoney } from '../lib/money';
 const accounts = useAccountStore();
 const transactions = useTransactionStore();
 
+const onboarding = useOnboarding();
 const main = computed(() => accounts.byId(accounts.mainId));
-const needsSetup = computed(() => !!main.value && main.value.initialSet === false && !accounts.isLoading && !transactions.isLoading);
+const needsSetup = computed(() => !onboarding.needed.value && !!main.value && main.value.initialSet === false && !accounts.isLoading && !transactions.isLoading);
 
 const open = ref(false);
 const amount = ref('');
