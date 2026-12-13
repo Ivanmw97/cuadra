@@ -147,7 +147,7 @@
         </div>
         <template v-if="debts.debts.length">
           <p class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(debtTotal) }}</p>
-          <p class="text-[13px] text-muted">{{ debts.debts.length }} {{ debts.debts.length === 1 ? 'deuda' : 'deudas' }} · pagos mínimos {{ formatMoney(debtMinimum) }} al mes</p>
+          <p class="text-[13px] text-muted">{{ debts.debts.length }} {{ debts.debts.length === 1 ? 'deuda' : 'deudas' }} · pagos fijos {{ formatMoney(debtMinimum) }} al mes</p>
         </template>
         <p v-else class="text-sm text-muted">Registra tarjetas o préstamos si quieres seguir lo que debes.</p>
       </AppCard>
@@ -205,6 +205,7 @@ import { cssVar } from '../lib/chartTheme';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
 import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';
+import { statementsFor } from '../lib/statements';
 import { balanceSeries, expensesByCategory, inMonth, projectedBalance, projectedBalanceFromHistory, spentByCategory, totals } from '../lib/summary';
 import type { Goal } from '../types/Goal';
 import type { Transaction } from '../types/Transaction';
@@ -237,10 +238,20 @@ const prevMonth = computed(() => shiftMonth(month.value, -1));
 const prevMonthName = computed(() => monthLabel(prevMonth.value).split(' ')[0].toLowerCase());
 const prevTransactions = computed(() => inMonth(transactions.transactions, prevMonth.value));
 
+// Cargos de tarjeta que aún caen este mes: salen de la cuenta aunque las compras fueran del mes pasado.
+const pendingCardCharges = computed(() => {
+  if (!isCurrentMonth.value) return 0;
+  return debts.debts
+    .filter(d => d.kind === 'card')
+    .flatMap(d => statementsFor(d, transactions.transactions, today()))
+    .filter(s => !s.due && s.chargeOn.startsWith(month.value))
+    .reduce((sum, s) => sum + s.toPay, 0);
+});
+
 const projection = computed(() =>
-  prevTransactions.value.length
+  (prevTransactions.value.length
     ? projectedBalanceFromHistory(summary.value.balance, prevTransactions.value, elapsedDays.value)
-    : projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value)
+    : projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value)) - pendingCardCharges.value
 );
 
 // Se compara con el mismo tramo del mes anterior para que sea justo a mitad de mes.

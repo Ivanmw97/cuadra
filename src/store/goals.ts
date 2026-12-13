@@ -2,6 +2,10 @@ import { defineStore } from 'pinia';
 import type { Goal } from '../types/Goal';
 import { getRepositories } from '../repositories';
 import { attempt } from '../lib/attempt';
+import { currentMonth, today } from '../lib/dates';
+import { dueContributions } from '../lib/goals';
+import { useCategoryStore } from './categories';
+import { useTransactionStore } from './transactions';
 
 export const useGoalStore = defineStore('goals', {
   state: () => ({
@@ -41,6 +45,37 @@ export const useGoalStore = defineStore('goals', {
       });
       if (done) this.goals = this.goals.map(g => (g.id === updated.id ? updated : g));
       return !!done;
+    },
+
+    // Aplica las aportaciones fijas mensuales que ya tocaban.
+    async applyDue() {
+      const transactions = useTransactionStore();
+      const categories = useCategoryStore();
+      let created = 0;
+
+      for (const goal of [...this.goals]) {
+        const { list, closedThrough } = dueContributions(goal, today(), currentMonth());
+        if (!closedThrough) continue;
+        const added = list.reduce((sum, c) => sum + c.cents, 0);
+
+        if (!(await this.update({ ...goal, savedCents: goal.savedCents + added, closedThrough }))) continue;
+        if (list.length === 0) continue;
+
+        const category = await categories.ensure('Ahorro', 'expense', 0);
+        if (!category) continue;
+        for (const contribution of list) {
+          const saved = await transactions.add({
+            type: 'expense',
+            description: `Aportación mensual a ${goal.name}`,
+            categoryId: category.id,
+            amountCents: contribution.cents,
+            date: contribution.date,
+            goalId: goal.id
+          });
+          if (saved) created++;
+        }
+      }
+      return created;
     },
 
     async remove(id: string) {

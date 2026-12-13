@@ -78,7 +78,8 @@ export const useRecurringStore = defineStore('recurring', {
             categoryId: rule.categoryId,
             amountCents: rule.amountCents,
             date,
-            recurringId: rule.id
+            recurringId: rule.id,
+            ...(rule.cardId ? { cardId: rule.cardId } : {})
           });
           if (added) created++;
         }

@@ -20,6 +20,8 @@ export function useAppData() {
   async function loadAll() {
     await Promise.all([categories.load(), transactions.load(), budgets.load(), goals.load(), debts.load(), recurring.load(), spaces.load()]);
     const created = await recurring.applyDue();
+    const settled = (await debts.settleDue()) + (await goals.applyDue());
+    if (settled > 0) toast.success(settled === 1 ? 'Se ha aplicado 1 cargo o aportación' : `Se han aplicado ${settled} cargos y aportaciones`);
     if (created > 0) toast.success(created === 1 ? 'Se ha añadido 1 movimiento recurrente' : `Se han añadido ${created} movimientos recurrentes`);
   }
 

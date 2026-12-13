@@ -21,6 +21,9 @@
         <span class="tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} de {{ formatMoney(goal.targetCents) }}</span>
         <span class="tabular-nums font-medium">{{ Math.round(percentOf(goal)) }} %</span>
       </p>
+      <p v-if="goal.monthlyCents" class="rounded-xl bg-bg p-3 text-[13px] text-muted">
+        Aportas <span class="font-medium tabular-nums text-ink">{{ formatMoney(goal.monthlyCents) }}</span> el día {{ goal.contribDay || 1 }} de cada mes<template v-if="reachedMonth(goal)">; a este ritmo la consigues en <span class="font-medium text-ink">{{ monthLabel(reachedMonth(goal)!).toLowerCase() }}</span></template>.
+      </p>
       <ul v-if="history(goal.id).length" class="flex flex-col gap-1.5 border-t border-line pt-3 text-[13px]">
         <li v-for="item in history(goal.id)" :key="item.id" class="flex justify-between gap-3 text-muted">
           <span class="truncate">{{ shortDate(item.date) }} · {{ item.description }}</span>
@@ -46,6 +49,11 @@
       <AppField v-model="name" label="Nombre" placeholder="Ej. Viaje a Japón" :error="errors.name" />
       <AppField v-model="target" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="errors.target" />
       <AppField v-if="!editing" v-model="initial" label="Ya tengo ahorrado (€)" inputmode="decimal" placeholder="Opcional" :error="errors.initial" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <AppField v-model="monthly" label="Aportación fija al mes (€)" inputmode="decimal" placeholder="Opcional" :error="errors.monthly" />
+        <AppField v-model="contribDay" label="Día de aportación (1-31)" inputmode="numeric" placeholder="1" :error="errors.contribDay" />
+      </div>
+      <p class="-mt-2 text-xs text-muted">Con una aportación fija, cada mes se apunta sola como gasto en Ahorro y se suma a la meta.</p>
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
@@ -86,7 +94,8 @@ import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '../store/goals';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
-import { today, shortDate } from '../lib/dates';
+import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
+import { goalReachedMonth } from '../lib/goals';
 import { formatMoney, parseMoney } from '../lib/money';
 import type { Goal } from '../types/Goal';
 
@@ -96,6 +105,7 @@ const categories = useCategoryStore();
 const toast = useToast();
 
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? Math.min((goal.savedCents / goal.targetCents) * 100, 100) : 0);
+const reachedMonth = (goal: Goal) => goalReachedMonth(goal, currentMonth());
 const history = (id: string) => transactions.transactions.filter(t => t.goalId === id).slice(0, 3);
 const totalSaved = computed(() => goals.goals.reduce((sum, g) => sum + g.savedCents, 0));
 const totalTarget = computed(() => goals.goals.reduce((sum, g) => sum + g.targetCents, 0));
@@ -106,12 +116,15 @@ const confirmingDelete = ref(false);
 const name = ref('');
 const target = ref('');
 const initial = ref('');
-const errors = reactive({ name: '', target: '', initial: '' });
+const monthly = ref('');
+const contribDay = ref('');
+const errors = reactive({ name: '', target: '', initial: '', monthly: '', contribDay: '' });
+const resetErrors = () => Object.assign(errors, { name: '', target: '', initial: '', monthly: '', contribDay: '' });
 
 function openNew() {
   editing.value = null;
-  name.value = target.value = initial.value = '';
-  Object.assign(errors, { name: '', target: '', initial: '' });
+  name.value = target.value = initial.value = monthly.value = contribDay.value = '';
+  resetErrors();
   confirmingDelete.value = false;
   formOpen.value = true;
 }
@@ -120,9 +133,25 @@ function edit(goal: Goal) {
   editing.value = goal;
   name.value = goal.name;
   target.value = (goal.targetCents / 100).toFixed(2).replace('.', ',');
-  Object.assign(errors, { name: '', target: '', initial: '' });
+  monthly.value = goal.monthlyCents ? (goal.monthlyCents / 100).toFixed(2).replace('.', ',') : '';
+  contribDay.value = goal.contribDay ? String(goal.contribDay) : '';
+  resetErrors();
   confirmingDelete.value = false;
   formOpen.value = true;
+}
+
+// Los campos de aportación solo se guardan si hay importe; así no se escriben valores vacíos en la base de datos.
+function withSchedule<T extends Omit<Goal, 'id'> | Goal>(goal: T, monthlyCents: number, day: number, isNew = false): T {
+  const next = { ...goal } as T & Partial<Goal>;
+  delete next.monthlyCents;
+  delete next.contribDay;
+  if (monthlyCents > 0) {
+    next.monthlyCents = monthlyCents;
+    if (day > 0) next.contribDay = day;
+    // Una aportación nueva empieza este mes, sin reclamar meses anteriores.
+    if (isNew || !next.closedThrough) next.closedThrough = shiftMonth(currentMonth(), -1);
+  }
+  return next;
 }
 
 async function submit() {
@@ -131,11 +160,15 @@ async function submit() {
   errors.name = name.value.trim() ? '' : 'Ponle un nombre.';
   errors.target = targetCents && targetCents > 0 ? '' : 'Escribe un objetivo mayor que 0.';
   errors.initial = initialCents === null ? 'Escribe un importe válido.' : '';
-  if (errors.name || errors.target || errors.initial || !targetCents || initialCents === null) return;
+  const monthlyCents = monthly.value.trim() ? parseMoney(monthly.value) : 0;
+  const day = contribDay.value.trim() ? Number(contribDay.value) : 0;
+  errors.monthly = monthlyCents === null ? 'Escribe un importe válido.' : '';
+  errors.contribDay = Number.isInteger(day) && day >= 0 && day <= 31 ? '' : 'Un día entre 1 y 31.';
+  if (Object.values(errors).some(Boolean) || !targetCents || initialCents === null || monthlyCents === null) return;
 
   const ok = editing.value
-    ? await goals.update({ ...editing.value, name: name.value.trim(), targetCents })
-    : !!(await goals.add({ name: name.value.trim(), targetCents, savedCents: initialCents, color: goals.goals.length % 8 }));
+    ? await goals.update(withSchedule({ ...editing.value, name: name.value.trim(), targetCents }, monthlyCents, day))
+    : !!(await goals.add(withSchedule({ name: name.value.trim(), targetCents, savedCents: initialCents, color: goals.goals.length % 8 }, monthlyCents, day, true)));
   if (ok) {
     toast.success('Meta guardada');
     formOpen.value = false;

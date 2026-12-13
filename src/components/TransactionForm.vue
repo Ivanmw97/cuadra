@@ -6,6 +6,8 @@
       <AppField v-model="amount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="errors.amount" />
       <AppField v-model="description" label="Descripción" placeholder="Ej. Compra semanal" :error="errors.description" />
 
+      <AppSelect v-if="type === 'expense' && cards.length && !editing?.statementOf" v-model="payWith" label="Pagar con" :options="payOptions" />
+
       <div class="grid gap-4 sm:grid-cols-2">
         <AppSelect v-model="categoryId" label="Categoría" :options="categoryOptions" />
         <AppField v-model="date" label="Fecha" type="date" :error="errors.date" />
@@ -31,6 +33,7 @@ import AppModal from './ui/AppModal.vue';
 import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
 import { useCategoryStore } from '../store/categories';
+import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
 import { parseMoney } from '../lib/money';
@@ -44,6 +47,8 @@ const categories = useCategoryStore();
 const transactions = useTransactionStore();
 const toast = useToast();
 
+const { cards, options: payOptions, cardIdOf } = usePayWith();
+const payWith = ref(ACCOUNT);
 const type = ref<TransactionType>('expense');
 const amount = ref('');
 const description = ref('');
@@ -69,6 +74,7 @@ watch(open, isOpen => {
   description.value = t?.description ?? '';
   date.value = t?.date ?? today();
   categoryId.value = t?.categoryId ?? categoryOptions.value[0]?.value ?? '';
+  payWith.value = t?.cardId ?? ACCOUNT;
 });
 
 async function remove() {
@@ -90,11 +96,21 @@ async function submit() {
   errors.date = date.value ? '' : 'Elige una fecha.';
   if (errors.amount || errors.description || errors.date || !cents) return;
 
-  const data = { type: type.value, description: description.value.trim(), categoryId: categoryId.value, amountCents: cents, date: date.value };
+  const data = {
+    type: type.value,
+    description: description.value.trim(),
+    categoryId: categoryId.value,
+    amountCents: cents,
+    date: date.value,
+    ...(type.value === 'expense' && !props.editing?.statementOf ? cardIdOf(payWith.value) : {})
+  };
+  // Al volver a "Mi cuenta" se quita la tarjeta del movimiento.
+  const base: Partial<Transaction> = { ...props.editing };
+  if (data.type === 'income' || payWith.value === ACCOUNT) delete base.cardId;
 
   saving.value = true;
   const ok = props.editing
-    ? await transactions.update({ ...props.editing, ...data })
+    ? await transactions.update({ ...(base as Transaction), ...data })
     : !!(await transactions.add(data));
   saving.value = false;
 

@@ -2,6 +2,10 @@ import { defineStore } from 'pinia';
 import type { Debt } from '../types/Debt';
 import { getRepositories } from '../repositories';
 import { attempt } from '../lib/attempt';
+import { monthLabel, today } from '../lib/dates';
+import { statementsFor } from '../lib/statements';
+import { useCategoryStore } from './categories';
+import { useTransactionStore } from './transactions';
 
 export const useDebtStore = defineStore('debts', {
   state: () => ({
@@ -41,6 +45,39 @@ export const useDebtStore = defineStore('debts', {
       });
       if (done) this.debts = this.debts.map(g => (g.id === updated.id ? updated : g));
       return !!done;
+    },
+
+    // Cobra los meses que ya tocaban: el cargo sale de la cuenta, la deuda financiada se actualiza y el mes queda cerrado.
+    async settleDue() {
+      const transactions = useTransactionStore();
+      const categories = useCategoryStore();
+      let created = 0;
+
+      for (const debt of [...this.debts]) {
+        const due = statementsFor(debt, transactions.transactions, today()).filter(s => s.due);
+        if (due.length === 0) continue;
+        const last = due[due.length - 1];
+
+        // Se cierra el mes antes de crear los cargos: si falla a medias, no se duplican al reabrir.
+        if (!(await this.update({ ...debt, balanceCents: last.balanceAfter, closedThrough: last.month }))) continue;
+
+        const category = await categories.ensure('Deudas', 'expense', 3);
+        if (!category) continue;
+        for (const statement of due.filter(s => s.toPay > 0)) {
+          const card = debt.kind === 'card';
+          const added = await transactions.add({
+            type: 'expense',
+            description: card ? `Cargo de ${debt.name} · ${monthLabel(statement.month)}` : `Pago de ${debt.name}`,
+            categoryId: category.id,
+            amountCents: statement.toPay,
+            date: statement.chargeOn,
+            debtId: debt.id,
+            ...(card ? { statementOf: debt.id } : {})
+          });
+          if (added) created++;
+        }
+      }
+      return created;
     },
 
     async remove(id: string) {

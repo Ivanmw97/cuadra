@@ -5,7 +5,7 @@
         <CategoryDot :color="categories.byId(item.categoryId)?.color ?? 4" />
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate text-sm font-medium">{{ item.description }}</span>
-          <span class="truncate text-xs text-muted">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}</span>
+          <span class="truncate text-xs text-muted">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}<template v-if="item.cardId"> · con {{ debts.debts.find(d => d.id === item.cardId)?.name ?? 'tarjeta' }}</template></span>
         </span>
         <span :class="['text-sm font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : 'text-ink']">
           {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import CategoryDot from './ui/CategoryDot.vue';
 import { useCategoryStore } from '../store/categories';
+import { useDebtStore } from '../store/debts';
 import { shortDate } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import type { Transaction } from '../types/Transaction';
@@ -26,4 +27,5 @@ defineProps<{ items: Transaction[] }>();
 defineEmits<{ (e: 'edit', item: Transaction): void }>();
 
 const categories = useCategoryStore();
+const debts = useDebtStore();
 </script>

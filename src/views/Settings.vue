@@ -79,6 +79,7 @@
       <AppField v-model="ruleAmount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="ruleErrors.amount" />
       <AppSelect v-model="ruleType" label="Tipo" :options="[{ value: 'expense', label: 'Gasto' }, { value: 'income', label: 'Ingreso' }]" />
       <AppSelect v-model="ruleCategory" label="Categoría" :options="ruleCategoryOptions" />
+      <AppSelect v-if="ruleType === 'expense' && cards.length" v-model="rulePayWith" label="Pagar con" :options="payOptions" />
       <AppSelect v-model="ruleFrequency" label="Frecuencia" :options="[{ value: 'weekly', label: 'Cada semana' }, { value: 'monthly', label: 'Cada mes' }, { value: 'yearly', label: 'Cada año' }]" />
       <AppField v-model="ruleDate" label="Primera fecha" type="date" />
       <div class="sm:col-span-2 lg:col-span-3"><AppButton type="submit" variant="secondary" :icon="Plus">Añadir pago recurrente</AppButton></div>
@@ -148,6 +149,7 @@ import { useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { buildBackup, parseBackup } from '../lib/backup';
 import { wipePersonalData } from '../lib/wipe';
+import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useAppData } from '../composables/useAppData';
 import { today, shortDate } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
@@ -247,6 +249,8 @@ async function removeCategory(category: Category) {
 
 const ruleDescription = ref('');
 const ruleAmount = ref('');
+const { cards, options: payOptions, cardIdOf } = usePayWith();
+const rulePayWith = ref(ACCOUNT);
 const ruleType = ref<TransactionType>('expense');
 const ruleCategory = ref('');
 const ruleFrequency = ref<Frequency>('monthly');
@@ -271,7 +275,8 @@ async function addRule() {
     amountCents: cents,
     frequency: ruleFrequency.value,
     nextDate: ruleDate.value,
-    active: true
+    active: true,
+    ...(ruleType.value === 'expense' ? cardIdOf(rulePayWith.value) : {})
   });
   if (!created) return;
 

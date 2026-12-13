@@ -12,4 +12,5 @@ export interface RecurringRule {
   // Próxima fecha en la que se generará el movimiento.
   nextDate: string;
   active: boolean;
+  cardId?: string;
 }

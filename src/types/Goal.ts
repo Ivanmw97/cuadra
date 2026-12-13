@@ -4,4 +4,7 @@ export interface Goal {
   targetCents: number;
   savedCents: number;
   color: number;
+  monthlyCents?: number;
+  contribDay?: number;
+  closedThrough?: string;
 }

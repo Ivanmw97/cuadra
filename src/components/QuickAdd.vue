@@ -33,6 +33,7 @@
     </div>
 
     <AppField v-model="description" label="Descripción" placeholder="Café con Marta" />
+    <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
 
     <AppButton block :icon="Check" :loading="saving" @click="save">{{ type === 'expense' ? 'Guardar gasto' : 'Guardar ingreso' }}</AppButton>
   </AppCard>
@@ -44,7 +45,9 @@ import { Check } from '@lucide/vue';
 import AppButton from './ui/AppButton.vue';
 import AppCard from './ui/AppCard.vue';
 import AppField from './ui/AppField.vue';
+import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
+import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
@@ -56,6 +59,8 @@ const categories = useCategoryStore();
 const transactions = useTransactionStore();
 const toast = useToast();
 
+const { cards, options: payOptions, cardIdOf } = usePayWith();
+const payWith = ref(ACCOUNT);
 const type = ref<TransactionType>('expense');
 const amount = ref('');
 const description = ref('');
@@ -80,7 +85,8 @@ async function save() {
     description: description.value.trim() || categories.byId(categoryId.value)?.name || 'Movimiento',
     categoryId: categoryId.value,
     amountCents: cents,
-    date: today()
+    date: today(),
+    ...(type.value === 'expense' ? cardIdOf(payWith.value) : {})
   });
   saving.value = false;
 
