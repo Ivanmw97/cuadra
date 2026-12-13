@@ -29,4 +29,6 @@ export interface Debt {
   icon?: string;
   // Entidad o persona de la que viene un préstamo.
   lender?: string;
+  // Cuenta de la que se cobra la tarjeta o el préstamo, y en la que entra el dinero de un préstamo.
+  accountId?: string;
 }

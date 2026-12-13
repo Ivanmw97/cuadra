@@ -10,12 +10,13 @@
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
-          <span class="text-[13px] font-medium text-muted">Saldo disponible este mes</span>
-          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', realSummary.balance < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="realSummary.balance" /></span>
+          <span class="text-[13px] font-medium text-muted">Saldo disponible</span>
+          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
         </div>
         <div class="flex flex-wrap gap-2">
+          <Chip :tone="realSummary.balance >= 0 ? 'good' : 'bad'">{{ formatSigned(realSummary.balance) }} {{ isCurrentMonth ? 'este mes' : 'ese mes' }}</Chip>
           <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
-          <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(projection) }}</Chip>
+          <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(openingBalance + projection) }}</Chip>
           <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
         </div>
       </div>
@@ -144,6 +145,20 @@
     </AppCard>
 
     <div class="flex flex-col gap-4">
+      <AppCard v-if="isVisible('cuentas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('cuentas') }">
+        <div class="flex items-center">
+          <h2 class="flex-1 font-display text-base font-semibold">Mis cuentas</h2>
+          <RouterLink to="/accounts" class="text-[13px] font-semibold text-accent hover:underline">Ver cuentas</RouterLink>
+        </div>
+        <ul class="flex flex-col gap-2.5">
+          <li v-for="account in accounts.active" :key="account.id" class="flex items-center gap-3">
+            <IconBadge :icon="account.icon ?? 'banco'" :color="account.color" size="sm" />
+            <span class="flex-1 truncate text-sm">{{ account.name }}</span>
+            <span class="text-sm font-semibold tabular-nums">{{ formatMoney(balanceOf(account, accounts.accounts, transactions.transactions, today())) }}</span>
+          </li>
+        </ul>
+      </AppCard>
+
       <AppCard v-if="isVisible('metas')" class="flex flex-col gap-4" :style="{ order: orderOf('metas') }">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Metas de ahorro</h2>
@@ -191,6 +206,8 @@
     </div>
   </section>
 
+  <AccountSetup />
+
   <AppModal v-model="customizeOpen" title="Personalizar el Resumen">
     <div class="flex flex-col gap-5">
       <p class="text-sm text-muted">Elige qué bloques ver y en qué orden. Se guarda en este dispositivo.</p>
@@ -225,7 +242,6 @@ import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppModal from '../components/ui/AppModal.vue';
-import IconBadge from '../components/ui/IconBadge.vue';
 import ChartCanvas from '../components/ui/ChartCanvas.vue';
 import Chip from '../components/ui/Chip.vue';
 import DonutChart from '../components/ui/DonutChart.vue';
@@ -244,6 +260,7 @@ import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useGoalStore } from '../store/goals';
 import { useRecurringStore } from '../store/recurring';
+import { useAccountStore } from '../store/accounts';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
@@ -252,6 +269,9 @@ import { useProfile } from '../composables/useProfile';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
 import { iconIdFor } from '../lib/icons';
+import { totalBalance, balanceOf } from '../lib/accounts';
+import AccountSetup from '../components/AccountSetup.vue';
+import IconBadge from '../components/ui/IconBadge.vue';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
 import { formatMoney, formatSigned } from '../lib/money';
 import { balances, settlements } from '../lib/split';
@@ -267,6 +287,7 @@ const goals = useGoalStore();
 const debts = useDebtStore();
 const recurring = useRecurringStore();
 const spaces = useSpaceStore();
+const accounts = useAccountStore();
 const userStore = useUserStore();
 const { displayName } = useProfile();
 
@@ -325,6 +346,11 @@ const cardPlan = computed(() =>
 );
 const cardOutflow = computed(() => cardPlan.value.reduce((sum, s) => sum + s.toPay, 0));
 const cardSpentThisMonth = computed(() => monthTransactions.value.filter(t => t.cardId && t.type === 'expense' && !t.transferId).reduce((sum, t) => sum + t.amountCents, 0));
+
+// Saldo real: el inicial de las cuentas más todos sus movimientos hasta el final del mes (o hasta hoy).
+const monthEnd = computed(() => (isCurrentMonth.value ? today() : `${month.value}-${String(daysInMonth(month.value)).padStart(2, '0')}`));
+const balanceNow = computed(() => totalBalance(accounts.accounts, transactions.transactions, monthEnd.value));
+const openingBalance = computed(() => totalBalance(accounts.accounts, transactions.transactions, addDays(`${month.value}-01`, -1)));
 
 const projection = computed(() =>
   (prevTransactions.value.length
@@ -412,7 +438,7 @@ const spaceRows = computed(() => {
 
 function balanceChart() {
   const lastDay = elapsedDays.value;
-  const data = balanceSeries(transactions.transactions, month.value, lastDay).map(c => c / 100);
+  const data = balanceSeries(transactions.transactions, month.value, lastDay).map(c => (c + openingBalance.value) / 100);
   const accent = cssVar('--accent');
   const muted = cssVar('--muted');
   return {

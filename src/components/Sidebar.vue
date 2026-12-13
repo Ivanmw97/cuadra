@@ -17,6 +17,7 @@
     <nav aria-label="Principal" class="flex flex-1 flex-col gap-1 overflow-y-auto">
       <SidebarItem :icon="LayoutDashboard" label="Resumen" to="/dashboard" />
       <SidebarItem :icon="ArrowLeftRight" label="Movimientos" to="/transactions" />
+      <SidebarItem :icon="Landmark" label="Cuentas" to="/accounts" />
       <SidebarItem :icon="Wallet" label="Presupuestos" to="/budgets" />
       <SidebarItem :icon="ChartColumn" label="Estadísticas" to="/stats" />
       <SidebarItem :icon="PiggyBank" label="Ahorros" to="/savings" />
@@ -32,7 +33,7 @@
 
 <script setup lang="ts">
 import { provide } from 'vue';
-import { ArrowLeftRight, ChartColumn, CreditCard, LayoutDashboard, PiggyBank, Repeat, Settings, Users, Wallet } from '@lucide/vue';
+import { ArrowLeftRight, ChartColumn, CreditCard, Landmark, LayoutDashboard, PiggyBank, Repeat, Settings, Users, Wallet } from '@lucide/vue';
 import NotificationBell from './NotificationBell.vue';
 import SidebarItem from './SidebarItem.vue';
 import UserProfile from './UserProfile.vue';

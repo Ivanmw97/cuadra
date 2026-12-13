@@ -7,6 +7,8 @@ export interface Transaction {
   categoryId: string;
   amountCents: number;
   date: string;
+  // Cuenta de la que sale o en la que entra el dinero; sin ella se usa la cuenta principal.
+  accountId?: string;
   recurringId?: string;
   goalId?: string;
   debtId?: string;

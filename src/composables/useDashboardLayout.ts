@@ -10,6 +10,7 @@ export const MAIN_BLOCKS = [
 ] as const;
 
 export const SIDE_BLOCKS = [
+  { id: 'cuentas', label: 'Mis cuentas' },
   { id: 'metas', label: 'Metas de ahorro' },
   { id: 'deudas', label: 'Deudas' },
   { id: 'espacios', label: 'Espacios compartidos' }

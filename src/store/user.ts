@@ -10,6 +10,7 @@ import { useGoalStore } from './goals';
 import { useDebtStore } from './debts';
 import { useRecurringStore } from './recurring';
 import { useSpaceStore } from './spaces';
+import { useAccountStore } from './accounts';
 
 interface UserSignUpData {
   email: string;
@@ -20,7 +21,7 @@ interface UserSignUpData {
 
 type Result = { success: true } | { success: false; error: string };
 
-const GUEST_COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts', 'profile'];
+const GUEST_COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals', 'debts', 'accounts', 'profile'];
 const LOCAL_KEYS = ['guestMode', 'userProfile', ...GUEST_COLLECTIONS.map(name => `guest_${name}`)];
 
 function resetDataStores() {
@@ -33,6 +34,7 @@ function resetDataStores() {
   if (ids.includes('goals')) useGoalStore().$reset();
   if (ids.includes('debts')) useDebtStore().$reset();
   if (ids.includes('recurring')) useRecurringStore().$reset();
+  if (ids.includes('accounts')) useAccountStore().$reset();
   if (ids.includes('spaces')) {
     useSpaceStore().stopSync();
     useSpaceStore().$reset();

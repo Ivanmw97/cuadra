@@ -22,3 +22,11 @@ export function parseMoney(text: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   return Math.round(parseFloat(normalized) * 100);
 }
+
+// Como parseMoney, pero admite un saldo negativo.
+export function parseSignedMoney(text: string): number | null {
+  const trimmed = text.trim();
+  const negative = /^[-−]/.test(trimmed);
+  const value = parseMoney(negative ? trimmed.slice(1) : trimmed);
+  return value === null ? null : negative ? -value : value;
+}

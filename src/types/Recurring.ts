@@ -13,5 +13,6 @@ export interface RecurringRule {
   nextDate: string;
   active: boolean;
   cardId?: string;
+  accountId?: string;
   icon?: string;
 }

@@ -30,6 +30,7 @@ const router = createRouter({
     { path: '/auth', name: 'auth', component: () => import('../views/Auth.vue'), meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
     { path: '/dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { requiresAuth: true, title: 'Resumen' } },
     { path: '/transactions', name: 'transactions', component: () => import('../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
+    { path: '/accounts', name: 'accounts', component: () => import('../views/Accounts.vue'), meta: { requiresAuth: true, title: 'Cuentas' } },
     { path: '/budgets', name: 'budgets', component: () => import('../views/Budgets.vue'), meta: { requiresAuth: true, title: 'Presupuestos' } },
     { path: '/stats', name: 'stats', component: () => import('../views/Stats.vue'), meta: { requiresAuth: true, title: 'Estadísticas' } },
     { path: '/fixed', name: 'fixed', component: () => import('../views/Fixed.vue'), meta: { requiresAuth: true, title: 'Gastos fijos' } },
