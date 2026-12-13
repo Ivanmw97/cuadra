@@ -4,8 +4,8 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   description: string;
-  category: string;
-  amount: number;
+  categoryId: string;
+  amountCents: number;
   date: string;
+  recurringId?: string;
 }
-  

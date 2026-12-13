@@ -1,42 +1,29 @@
 <template>
   <router-link
     :to="to"
-    class="flex items-center gap-3 px-2 py-2 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
-    :class="{ 'bg-blue-600 !text-white': isActive }"
-    @click="handleClick"
+    :class="[
+      'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors',
+      isActive ? 'bg-accent-soft font-semibold text-accent' : 'font-medium text-muted hover:bg-hover hover:text-ink'
+    ]"
+    @click="closeSidebar?.()"
   >
-    <component 
-      :is="icon" 
-      class="h-5 w-5 text-blue-500" 
-      :class="{ 'text-white': isActive }" 
-    />
+    <component :is="icon" :size="18" aria-hidden="true" />
     <span>{{ label }}</span>
   </router-link>
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue';
+import { computed, inject, type Component } from 'vue';
 import { useRoute } from 'vue-router';
-import type { LucideIcon } from 'lucide-vue-next';
 
 const props = defineProps<{
   to: string;
-  icon: LucideIcon;
+  icon: Component;
   label: string;
 }>();
 
 const route = useRoute();
 const isActive = computed(() => route.path === props.to);
 
-// Inject the close function from parent
-const closeSidebar = inject('closeSidebar') as () => void;
-
-const handleClick = () => {
-  if (closeSidebar) {
-    closeSidebar();
-  }
-};
+const closeSidebar = inject<(() => void) | undefined>('closeSidebar', undefined);
 </script>
-  
-  
-  

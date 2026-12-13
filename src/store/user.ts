@@ -5,6 +5,9 @@ import { errorMessage } from '../lib/errors';
 import type { AppUser } from '../types/AppUser';
 import { useTransactionStore } from './transactions';
 import { useBudgetStore } from './budgets';
+import { useCategoryStore } from './categories';
+import { useGoalStore } from './goals';
+import { useRecurringStore } from './recurring';
 
 interface UserSignUpData {
   email: string;
@@ -15,7 +18,8 @@ interface UserSignUpData {
 
 type Result = { success: true } | { success: false; error: string };
 
-const LOCAL_KEYS = ['guestMode', 'transactions', 'budgets', 'guest_transactions', 'guest_budgets', 'userProfile'];
+const GUEST_COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals'];
+const LOCAL_KEYS = ['guestMode', 'userProfile', ...GUEST_COLLECTIONS.map(name => `guest_${name}`)];
 
 function resetDataStores() {
   const pinia = getActivePinia();
@@ -23,6 +27,9 @@ function resetDataStores() {
   const ids = Object.keys(pinia.state.value);
   if (ids.includes('transactions')) useTransactionStore().$reset();
   if (ids.includes('budgets')) useBudgetStore().$reset();
+  if (ids.includes('categories')) useCategoryStore().$reset();
+  if (ids.includes('goals')) useGoalStore().$reset();
+  if (ids.includes('recurring')) useRecurringStore().$reset();
 }
 
 export const useUserStore = defineStore('user', {

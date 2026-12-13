@@ -1,0 +1,70 @@
+import { defineStore } from 'pinia';
+import type { Category } from '../types/Category';
+import type { TransactionType } from '../types/Transaction';
+import { getRepositories } from '../repositories';
+import { attempt } from '../lib/attempt';
+import { DEFAULT_CATEGORIES } from '../lib/defaults';
+
+export const useCategoryStore = defineStore('categories', {
+  state: () => ({
+    categories: [] as Category[],
+    isLoading: false,
+    error: ''
+  }),
+
+  getters: {
+    byId: (state) => (id: string) => state.categories.find(c => c.id === id),
+    ofType: (state) => (type: TransactionType) => state.categories.filter(c => c.type === type)
+  },
+
+  actions: {
+    async load() {
+      this.categories = [];
+      const repos = getRepositories();
+      if (!repos) return;
+
+      this.isLoading = true;
+      const list = await attempt(m => (this.error = m), 'No se pudieron cargar las categorías', async () => {
+        const existing = await repos.categories.list();
+        if (existing.length > 0) return existing;
+        // La primera vez se siembran las categorías por defecto para que la app sea usable al momento.
+        return Promise.all(DEFAULT_CATEGORIES.map(category => repos.categories.add(category)));
+      });
+      if (list) this.categories = list;
+      this.isLoading = false;
+    },
+
+    async add(category: Omit<Category, 'id'>) {
+      const repos = getRepositories();
+      if (!repos) return;
+
+      const created = await attempt(m => (this.error = m), 'No se pudo crear la categoría', () => repos.categories.add(category));
+      if (created) this.categories = [...this.categories, created];
+      return created;
+    },
+
+    async update(updated: Category) {
+      const repos = getRepositories();
+      if (!repos) return false;
+
+      const done = await attempt(m => (this.error = m), 'No se pudo actualizar la categoría', async () => {
+        await repos.categories.update(updated);
+        return true;
+      });
+      if (done) this.categories = this.categories.map(c => (c.id === updated.id ? updated : c));
+      return !!done;
+    },
+
+    async remove(id: string) {
+      const repos = getRepositories();
+      if (!repos) return false;
+
+      const done = await attempt(m => (this.error = m), 'No se pudo borrar la categoría', async () => {
+        await repos.categories.remove(id);
+        return true;
+      });
+      if (done) this.categories = this.categories.filter(c => c.id !== id);
+      return !!done;
+    }
+  }
+});

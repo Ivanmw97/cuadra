@@ -1,24 +1,22 @@
 import { useUserStore } from '../store/user';
-import type { Transaction } from '../types/Transaction';
-import type { Budget } from '../types/Budget';
-import type { Repositories } from './types';
+import type { Repositories, Repository } from './types';
 import { createLocalRepository } from './local';
 import { createFirestoreRepository } from './firestore';
+
+const COLLECTIONS = ['transactions', 'budgets', 'categories', 'recurring', 'goals'] as const;
 
 export function getRepositories(): Repositories | null {
   const userStore = useUserStore();
 
+  const build = (create: (name: string) => Repository<never>) =>
+    Object.fromEntries(COLLECTIONS.map(name => [name, create(name)])) as unknown as Repositories;
+
   if (userStore.isGuestMode) {
-    return {
-      transactions: createLocalRepository<Transaction>('guest_transactions'),
-      budgets: createLocalRepository<Budget>('guest_budgets')
-    };
+    return build(name => createLocalRepository<never>(`guest_${name}`));
   }
 
   if (!userStore.user) return null;
 
-  return {
-    transactions: createFirestoreRepository<Transaction>(userStore.user.id, 'transactions'),
-    budgets: createFirestoreRepository<Budget>(userStore.user.id, 'budgets')
-  };
+  const userId = userStore.user.id;
+  return build(name => createFirestoreRepository<never>(userId, name));
 }

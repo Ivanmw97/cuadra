@@ -1,0 +1,23 @@
+import { useBudgetStore } from '../store/budgets';
+import { useCategoryStore } from '../store/categories';
+import { useGoalStore } from '../store/goals';
+import { useRecurringStore } from '../store/recurring';
+import { useTransactionStore } from '../store/transactions';
+import { useToast } from './useToast';
+
+export function useAppData() {
+  const categories = useCategoryStore();
+  const transactions = useTransactionStore();
+  const budgets = useBudgetStore();
+  const goals = useGoalStore();
+  const recurring = useRecurringStore();
+  const toast = useToast();
+
+  async function loadAll() {
+    await Promise.all([categories.load(), transactions.load(), budgets.load(), goals.load(), recurring.load()]);
+    const created = await recurring.applyDue();
+    if (created > 0) toast.success(created === 1 ? 'Se ha añadido 1 movimiento recurrente' : `Se han añadido ${created} movimientos recurrentes`);
+  }
+
+  return { loadAll };
+}

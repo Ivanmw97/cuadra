@@ -1,181 +1,43 @@
 <template>
-  <div ref="profileContainer" class="relative">
-    <button 
-      class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-800 transition-colors w-full"
-      @click="isOpen = !isOpen"
-    >
-      <div
-        class="w-10 h-10 rounded-full flex items-center justify-center text-white font-medium shrink-0"
-        :style="avatarStyle"
-      >
-        <span v-if="avatarEmoji">{{ avatarEmoji }}</span>
-        <span v-else>{{ userInitial }}</span>
+  <div class="flex flex-col gap-2 rounded-xl bg-hover p-3">
+    <div class="flex items-center gap-3">
+      <Avatar :name="displayName" :size="36" />
+      <div class="flex min-w-0 flex-col">
+        <span class="truncate text-[13px] font-semibold text-ink">{{ displayName }}</span>
+        <span class="truncate text-xs text-muted">{{ subtitle }}</span>
       </div>
-      <div class="flex-1 text-left">
-        <p class="text-sm font-medium truncate">{{ displayName }}</p>
-        <p class="text-xs text-gray-400">{{ userStatus }}</p>
-      </div>
-      <ChevronDown :class="['h-4 w-4 text-gray-400 transition-transform', isOpen ? 'rotate-180' : '']" />
-    </button>
-
-    <!-- Dropdown Menu -->
-    <div 
-      v-if="isOpen" 
-      class="absolute bottom-full left-0 w-full bg-gray-800 rounded-lg shadow-lg py-2 mb-2 border border-gray-700 z-10"
-    >
-      <div class="px-4 py-2 border-b border-gray-700">
-        <p class="text-sm font-medium">{{ displayName }}</p>
-        <p class="text-xs text-gray-400">{{ userEmail }}</p>
-      </div>
-      <button
-        class="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2"
-        @click="goToProfile"
-      >
-        <UserCircle class="h-4 w-4" />
-        Edit Profile
-      </button>
-      <button 
-        class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2"
-        @click="signOut"
-      >
-        <LogOut class="h-4 w-4" />
-        Sign Out
-      </button>
     </div>
+    <button
+      type="button"
+      class="flex min-h-11 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-muted hover:bg-surface hover:text-ink"
+      @click="signOut"
+    >
+      <LogOut :size="16" aria-hidden="true" />
+      {{ userStore.isGuestMode ? 'Salir del modo invitado' : 'Cerrar sesión' }}
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ProfileData } from '../types/Profile';
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { LogOut } from '@lucide/vue';
+import Avatar from './ui/Avatar.vue';
 import { useUserStore } from '../store/user';
-import { useRouter, useRoute } from 'vue-router';
-import { ChevronDown, LogOut, UserCircle } from 'lucide-vue-next';
-import { profileService } from '../services/profile';
+import { useProfile } from '../composables/useProfile';
 
-const AVATAR_OPTIONS: Record<string, { emoji: string; bg: string }> = {
-  bear:    { emoji: '🐻', bg: '#f59e42' },
-  fox:     { emoji: '🦊', bg: '#ef4444' },
-  cat:     { emoji: '🐱', bg: '#8b5cf6' },
-  dog:     { emoji: '🐶', bg: '#f59e0b' },
-  lion:    { emoji: '🦁', bg: '#d97706' },
-  panda:   { emoji: '🐼', bg: '#6b7280' },
-  penguin: { emoji: '🐧', bg: '#0ea5e9' },
-  rabbit:  { emoji: '🐰', bg: '#ec4899' },
-  frog:    { emoji: '🐸', bg: '#22c55e' },
-  owl:     { emoji: '🦉', bg: '#a16207' },
-  tiger:   { emoji: '🐯', bg: '#f97316' },
-  dino:    { emoji: '🦕', bg: '#14b8a6' },
-};
-
-const userStore = useUserStore();
 const router = useRouter();
-const route = useRoute();
-const isOpen = ref(false);
-const userProfile = ref<ProfileData | null>(null);
-const profileContainer = ref<HTMLElement | null>(null);
+const userStore = useUserStore();
+const { displayName, load } = useProfile();
 
-// Handle click outside
-const handleClickOutside = (event: MouseEvent) => {
-  if (profileContainer.value && !profileContainer.value.contains(event.target as Node)) {
-    isOpen.value = false;
-  }
-};
+const subtitle = computed(() => (userStore.isGuestMode ? 'Datos solo en este navegador' : (userStore.user?.email ?? '')));
 
-// Add event listener when component is mounted
-const onProfileUpdated = (e: Event) => {
-  userProfile.value = (e as CustomEvent).detail;
-};
+onMounted(load);
+watch(() => userStore.user?.id, load);
 
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside);
-  window.addEventListener('profileUpdated', onProfileUpdated);
-  loadProfile();
-});
-
-// Remove event listener when component is unmounted
-onBeforeUnmount(() => {
-  document.removeEventListener('click', handleClickOutside);
-  window.removeEventListener('profileUpdated', onProfileUpdated);
-});
-
-const loadProfile = () => {
-  const cached = localStorage.getItem('userProfile');
-  if (cached) {
-    userProfile.value = JSON.parse(cached);
-    return;
-  }
-  if (!userStore.isGuestMode && userStore.user) {
-    profileService.get(userStore.user.id).then(data => {
-      if (data) userProfile.value = data;
-    }).catch(() => undefined);
-  }
-};
-
-watch(() => route.path, (_, oldPath) => {
-  if (oldPath === '/profile') loadProfile();
-});
-
-const firstName = computed(() => {
-  if (userStore.isGuestMode) return 'Guest';
-  if (userProfile.value?.first_name) return userProfile.value.first_name;
-  return userStore.user?.email?.split('@')[0].split('.')[0] || 'User';
-});
-
-const lastName = computed(() => {
-  if (userStore.isGuestMode) return 'User';
-  if (userProfile.value?.last_name) return userProfile.value.last_name;
-  return (userStore.user?.email?.split('@')[0].includes('.') ? 
-          userStore.user?.email?.split('@')[0].split('.')[1] : '');
-});
-
-const displayName = computed(() => {
-  if (userStore.isGuestMode) return 'Guest User';
-  if (firstName.value && lastName.value) {
-    return `${firstName.value} ${lastName.value}`;
-  }
-  return userStore.user?.email?.split('@')[0] || 'User';
-});
-
-const userEmail = computed(() => {
-  if (userStore.isGuestMode) return 'Guest Mode';
-  return userStore.user?.email || '';
-});
-
-const userStatus = computed(() => {
-  return userStore.isGuestMode ? 'Guest Mode' : 'Signed In';
-});
-
-const userInitial = computed(() => {
-  if (userStore.isGuestMode) return 'G';
-  const firstInitial = firstName.value.charAt(0).toUpperCase();
-  const lastInitial = lastName.value ? lastName.value.charAt(0).toUpperCase() : '';
-  return lastInitial ? `${firstInitial}${lastInitial}` : firstInitial;
-});
-
-const avatarId = computed(() => userProfile.value?.avatar_url ?? null);
-const avatarEmoji = computed(() => avatarId.value ? (AVATAR_OPTIONS[avatarId.value]?.emoji ?? null) : null);
-const avatarStyle = computed(() => ({
-  background: avatarId.value && AVATAR_OPTIONS[avatarId.value]
-    ? AVATAR_OPTIONS[avatarId.value].bg
-    : '#2563eb',
-}));
-
-const goToProfile = () => {
-  isOpen.value = false;
-  router.push('/profile');
-};
-
-const signOut = async () => {
-  isOpen.value = false; // Close dropdown first to avoid UI glitches
-  
-  if (userStore.isGuestMode) {
-    userStore.setGuestMode(false);
-  } else {
-    await userStore.signOut();
-  }
-  
-  // Navigate to auth page after signout is complete
+async function signOut() {
+  if (userStore.isGuestMode) await userStore.setGuestMode(false);
+  else await userStore.signOut();
   router.push('/auth');
-};
+}
 </script>

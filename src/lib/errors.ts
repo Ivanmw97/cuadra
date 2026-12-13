@@ -1,18 +1,18 @@
 const AUTH_MESSAGES: Record<string, string> = {
-  'auth/invalid-credential': 'Invalid email or password',
-  'auth/wrong-password': 'Invalid email or password',
-  'auth/user-not-found': 'Invalid email or password',
-  'auth/email-already-in-use': 'An account with this email already exists',
-  'auth/weak-password': 'Password must be at least 6 characters',
-  'auth/invalid-email': 'Invalid email address',
-  'auth/too-many-requests': 'Too many attempts. Try again later',
-  'auth/network-request-failed': 'Network error. Check your connection',
-  'auth/popup-closed-by-user': 'Sign-in was cancelled',
-  'auth/popup-blocked': 'The sign-in popup was blocked by the browser',
-  'auth/requires-recent-login': 'Please sign in again to do this',
-  'auth/expired-action-code': 'This link has expired. Please request a new one',
-  'auth/invalid-action-code': 'This link is invalid or was already used',
-  'permission-denied': 'You do not have permission to do this'
+  'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+  'auth/wrong-password': 'Correo o contraseña incorrectos.',
+  'auth/user-not-found': 'Correo o contraseña incorrectos.',
+  'auth/email-already-in-use': 'Ya existe una cuenta con este correo.',
+  'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+  'auth/invalid-email': 'El correo no es válido.',
+  'auth/too-many-requests': 'Demasiados intentos. Prueba de nuevo en un rato.',
+  'auth/network-request-failed': 'Sin conexión. Revisa tu red.',
+  'auth/popup-closed-by-user': 'Has cancelado el inicio de sesión.',
+  'auth/popup-blocked': 'El navegador ha bloqueado la ventana de acceso.',
+  'auth/requires-recent-login': 'Vuelve a iniciar sesión para hacer esto.',
+  'auth/expired-action-code': 'El enlace ha caducado. Pide uno nuevo.',
+  'auth/invalid-action-code': 'El enlace no es válido o ya se usó.',
+  'permission-denied': 'No tienes permiso para hacer esto.'
 };
 
 export function errorMessage(error: unknown): string {

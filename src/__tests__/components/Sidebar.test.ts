@@ -1,78 +1,46 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
-import Sidebar from '../../components/Sidebar.vue'
-import SidebarItem from '../../components/SidebarItem.vue'
-import { createRouter, createWebHistory } from 'vue-router'
-import * as LucideIcons from 'lucide-vue-next'
-import { createPinia, setActivePinia } from 'pinia'
-import { createTestingPinia } from '@pinia/testing'
+import { describe, it, expect, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
+import { createTestingPinia } from '@pinia/testing';
+import Sidebar from '../../components/Sidebar.vue';
+import SidebarItem from '../../components/SidebarItem.vue';
 
-vi.mock('../../lib/firebase', () => ({ auth: {}, db: {} }))
+vi.mock('../../lib/firebase', () => ({ auth: {}, db: {} }));
+vi.mock('../../services/profile', () => ({ profileService: { get: vi.fn().mockResolvedValue(null) } }));
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: ['/dashboard', '/transactions', '/budgets', '/stats', '/settings'].map(path => ({ path, component: {} }))
+});
+
+function mountSidebar() {
+  return mount(Sidebar, {
+    props: { isOpen: false },
+    global: { plugins: [router, createTestingPinia({ initialState: { user: { user: null, isGuestMode: true, isLoading: false } } })] }
+  });
+}
 
 describe('Sidebar', () => {
-  beforeEach(() => {
-    // Create a fresh Pinia instance for each test
-    setActivePinia(createPinia())
-  })
+  it('muestra la marca y las cinco secciones', () => {
+    const wrapper = mountSidebar();
 
-  const router = createRouter({
-    history: createWebHistory(),
-    routes: [
-      { path: '/', component: {} },
-      { path: '/transactions', component: {} },
-      { path: '/budgets', component: {} },
-      { path: '/stats', component: {} }
-    ]
-  })
+    expect(wrapper.text()).toContain('Cuadra');
+    const labels = wrapper.findAllComponents(SidebarItem).map(item => item.text());
+    expect(labels).toEqual(['Resumen', 'Movimientos', 'Presupuestos', 'Estadísticas', 'Ajustes']);
+  });
 
-  it('renders properly', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        plugins: [
-          router,
-          createTestingPinia() // Use testing pinia
-        ],
-        components: {
-          ...LucideIcons
-        }
-      }
-    })
-    const logoText = wrapper.find('span.text-blue-500')
-    const managerText = wrapper.find('span.text-white')
-    
-    expect(logoText.text()).toBe('Financial')
-    expect(managerText.text()).toBe('Manager')
-  })
+  it('marca como activa la sección actual', async () => {
+    await router.push('/budgets');
+    const wrapper = mountSidebar();
 
-  it('displays correct version', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        plugins: [
-          router,
-          createTestingPinia() // Use testing pinia
-        ],
-        components: {
-          ...LucideIcons
-        }
-      }
-    })
-    const versionText = wrapper.find('.version')
-    expect(versionText.text()).toBe('v1.4.0')
-  })
+    const active = wrapper.findAllComponents(SidebarItem).filter(item => item.classes().includes('bg-accent-soft'));
+    expect(active.map(item => item.text())).toEqual(['Presupuestos']);
+  });
 
-  it('contains all navigation items', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        plugins: [
-          router,
-          createTestingPinia() // Use testing pinia
-        ],
-        components: {
-          ...LucideIcons
-        }
-      }
-    })
-    const navItems = wrapper.findAllComponents(SidebarItem)
-    expect(navItems).toHaveLength(5)
-  })
-})
+  it('muestra al invitado en la tarjeta de usuario', () => {
+    const wrapper = mountSidebar();
+
+    expect(wrapper.text()).toContain('Invitado');
+    expect(wrapper.text()).toContain('Salir del modo invitado');
+  });
+});

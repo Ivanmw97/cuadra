@@ -1,253 +1,332 @@
 <template>
-  <div class="p-4 lg:p-6">
-    <!-- Header -->
-    <div class="mb-6 lg:mb-8">
-      <h1 class="hidden lg:block text-2xl font-bold">Dashboard</h1>
-      <p class="text-xs lg:text-sm text-gray-500">Real-time overview of your financial activity</p>
-      <p class="text-xs text-blue-600 mt-2">All budget and spending data resets at the beginning of each month</p>
-    </div>
+  <PageHeader :title="greeting" :subtitle="monthLabel(month)">
+    <MonthPicker v-model="month" />
+    <AppButton :icon="Plus" @click="openNew('expense')">Añadir movimiento</AppButton>
+  </PageHeader>
 
-    <!-- Stats Cards Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
-      <!-- Today's Spending -->
-      <div class="bg-white p-4 lg:p-6 rounded-lg shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-2">
-          <h3 class="text-sm text-gray-500">Spent Today</h3>
-          <span class="text-xs text-gray-400 mt-1 sm:mt-0">Updates in real-time</span>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold">{{ formatCurrency(todaySpent) }}</span>
-          <span v-if="spentDifference !== 0" 
-                class="text-sm" 
-                :class="spentDifference > 0 ? 'text-red-500' : 'text-green-500'">
-            {{ spentDifference > 0 ? '↑' : '↓' }} {{ formatCurrency(Math.abs(spentDifference)) }}
-          </span>
-        </div>
-        <p class="text-xs text-gray-500 mt-2">Activity on {{ formatDate(new Date()) }}</p>
-        <p v-if="spentDifference !== 0" 
-           class="text-xs" 
-           :class="spentDifference > 0 ? 'text-red-500' : 'text-green-500'">
-          That's {{ formatCurrency(Math.abs(spentDifference)) }} {{ spentDifference > 0 ? 'more' : 'less' }} than yesterday
-        </p>
-      </div>
+  <AppCard v-if="insight" class="flex items-start gap-3 border-accent/30! bg-accent-soft!">
+    <Sparkles :size="18" class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+    <p class="text-sm text-ink">{{ insight }}</p>
+  </AppCard>
 
-      <!-- Monthly Spending -->
-      <div class="bg-white p-6 rounded-lg shadow-xs">
-        <div class="flex justify-between items-start mb-2">
-          <h3 class="text-sm text-gray-500">Spent This Month</h3>
-          <span class="text-xs text-gray-400">Current month only</span>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold">{{ formatCurrency(monthlySpent) }}</span>
-        </div>
-        <p class="text-xs text-gray-500 mt-2">Activity for {{ formatMonth(new Date()) }}</p>
-        <p v-if="totalBudget > 0" class="text-xs text-gray-600">
-          That's {{ ((monthlySpent / totalBudget) * 100).toFixed(1) }}% of your total budget
-        </p>
-        <p v-else class="text-xs text-gray-500">
-          Set up a budget to track your spending
-        </p>
-      </div>
+  <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del mes">
+    <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex flex-col gap-1">
+      <span class="text-[13px] text-muted">{{ kpi.label }}</span>
+      <span :class="['font-display text-2xl font-bold tabular-nums', kpi.tone]">{{ kpi.value }}</span>
+      <span v-if="kpi.hint" class="text-xs text-muted">{{ kpi.hint }}</span>
+    </AppCard>
+  </section>
 
-      <!-- Budget Remaining -->
-      <div class="bg-white p-6 rounded-lg shadow-xs">
-        <div class="flex justify-between items-start mb-2">
-          <h3 class="text-sm text-gray-500">Budget Remaining</h3>
-          <span class="text-xs text-gray-400">Resets monthly</span>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-bold">{{ formatCurrency(totalBudget - monthlySpent) }}</span>
-        </div>
-        <p class="text-xs text-gray-500 mt-2">For {{ formatMonth(new Date()) }}</p>
-        <p v-if="totalBudget > 0" class="text-xs" :class="totalBudget - monthlySpent > 0 ? 'text-green-500' : 'text-red-500'">
-          {{ totalBudget - monthlySpent > 0 ? 'You are within budget' : 'You are over budget' }}
-        </p>
-        <p v-else class="text-xs text-gray-500">
-          No budget limits set
-        </p>
-      </div>
-    </div>
+  <section class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+    <AppCard class="flex flex-col gap-4">
+      <h2 class="font-display text-lg font-semibold">Saldo del mes</h2>
+      <ChartCanvas v-if="hasData" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="240" />
+      <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo.">
+        <AppButton :icon="Plus" @click="openNew('expense')">Añadir movimiento</AppButton>
+      </EmptyState>
+    </AppCard>
 
-    <!-- Budget Overview -->
-    <div class="bg-white rounded-lg shadow-xs p-4 lg:p-6 mb-6 lg:mb-8">
-      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
-        <div class="mb-2 sm:mb-0">
-          <h2 class="text-base lg:text-lg font-semibold">Budget Overview</h2>
-          <p class="text-xs lg:text-sm text-gray-500">Monthly progress by category</p>
-        </div>
+    <AppCard class="flex flex-col gap-4">
+      <h2 class="font-display text-lg font-semibold">Gasto por categoría</h2>
+      <template v-if="byCategory.length">
+        <ChartCanvas :build="donutChart" label="Gasto del mes por categoría" :height="160" />
+        <ul class="flex flex-col gap-2">
+          <li v-for="item in byCategory.slice(0, 5)" :key="item.categoryId" class="flex items-center gap-2 text-sm">
+            <CategoryDot :color="item.color" />
+            <span class="flex-1 truncate">{{ item.name }}</span>
+            <span class="tabular-nums text-muted">{{ formatMoney(item.cents) }}</span>
+          </li>
+        </ul>
+      </template>
+      <p v-else class="text-sm text-muted">Sin gastos este mes.</p>
+    </AppCard>
+  </section>
+
+  <section class="grid gap-4 lg:grid-cols-2">
+    <AppCard class="flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-semibold">Presupuestos</h2>
+        <RouterLink to="/budgets" class="text-sm font-medium text-accent hover:underline">Ver todos</RouterLink>
       </div>
-      
-      <div v-if="budgetsWithSpent.length > 0" class="space-y-4 lg:space-y-6">
-        <div v-for="budget in budgetsWithSpent" 
-             :key="budget.category" 
-             class="space-y-2">
-          <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center">
-            <span class="font-medium text-sm lg:text-base">{{ budget.category }}</span>
-            <span class="text-xs lg:text-sm">{{ formatCurrency(budget.spent) }} / {{ formatCurrency(budget.budget_limit) }}</span>
+      <ul v-if="budgetRows.length" class="flex flex-col gap-4">
+        <li v-for="row in budgetRows.slice(0, 4)" :key="row.id" class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-sm">
+            <span class="font-medium">{{ row.name }}</span>
+            <span class="tabular-nums text-muted">{{ formatMoney(row.spent) }} / {{ formatMoney(row.limit) }}</span>
           </div>
-          <div class="w-full bg-gray-100 rounded-full h-2">
-            <div class="h-2 rounded-full transition-all duration-300"
-                 :class="getBudgetColor(budget.spent / budget.budget_limit)"
-                 :style="{ width: `${Math.min((budget.spent / budget.budget_limit * 100), 100)}%` }">
-            </div>
-          </div>
-        </div>
-      </div>
-      <div v-else class="text-center py-12">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-blue-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-        <p class="text-gray-600 font-medium mb-2">No budgets set up yet</p>
-        <p class="text-gray-500 text-sm mb-4">Create budgets to track spending by category</p>
-        <router-link to="/budgets" 
-                     class="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-          Set Up Budget
-        </router-link>
-      </div>
-    </div>
+          <ProgressBar :percent="row.status.percent" :tone="row.status.tone" :label="`Presupuesto de ${row.name}`" />
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted">Crea un presupuesto para controlar lo que gastas en cada categoría.</p>
+    </AppCard>
 
-    <!-- Recent Transactions -->
-    <div v-if="recentTransactions.length > 0" class="bg-white rounded-lg shadow-xs p-4 lg:p-6">
-      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
-        <div class="mb-2 sm:mb-0">
-          <h2 class="text-base lg:text-lg font-semibold">Recent Transactions</h2>
-          <p class="text-xs lg:text-sm text-gray-500">Your latest 5 transactions</p>
-        </div>
-        <router-link to="/transactions" 
-                     class="text-blue-600 hover:text-blue-700 text-sm font-medium">
-          View All
-        </router-link>
-      </div>
+    <AppCard class="flex flex-col gap-4">
+      <h2 class="font-display text-lg font-semibold">Próximos pagos</h2>
+      <ul v-if="upcoming.length" class="flex flex-col gap-3">
+        <li v-for="rule in upcoming" :key="rule.id" class="flex items-center gap-3 text-sm">
+          <Repeat :size="16" class="text-muted" aria-hidden="true" />
+          <span class="flex-1 truncate">{{ rule.description }}</span>
+          <span class="text-muted">{{ shortDate(rule.nextDate) }}</span>
+          <span class="tabular-nums font-medium">{{ formatMoney(rule.amountCents) }}</span>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted">No tienes pagos recurrentes. Puedes crearlos en Ajustes.</p>
+    </AppCard>
+  </section>
 
-      <div class="space-y-3 lg:space-y-4">
-        <div v-for="transaction in recentTransactions" 
-             :key="transaction.id"
-             class="flex flex-col sm:flex-row sm:justify-between sm:items-center p-3 hover:bg-gray-50 rounded-lg transition-colors">
-          <div class="mb-2 sm:mb-0">
-            <p class="font-medium text-sm lg:text-base">{{ transaction.description }}</p>
-            <p class="text-xs lg:text-sm text-gray-500">{{ transaction.category }}</p>
-          </div>
-          <div class="text-left sm:text-right">
-            <p :class="transaction.type === 'expense' ? 'text-red-600' : 'text-green-600'"
-               class="text-sm lg:text-base">
-              {{ transaction.type === 'expense' ? '-' : '+' }}{{ transaction.amount.toFixed(2) }} €
-            </p>
-            <p class="text-xs text-gray-500">{{ formatDate(new Date(transaction.date)) }}</p>
-          </div>
-        </div>
+  <section class="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+    <AppCard :padded="false" class="flex flex-col">
+      <div class="flex items-center justify-between px-5 pt-5 sm:px-6">
+        <h2 class="font-display text-lg font-semibold">Últimos movimientos</h2>
+        <RouterLink to="/transactions" class="text-sm font-medium text-accent hover:underline">Ver todos</RouterLink>
       </div>
-    </div>
-  </div>
+      <TransactionList v-if="recent.length" :items="recent" @edit="edit" />
+      <p v-else class="px-6 py-8 text-sm text-muted">Todavía no hay movimientos.</p>
+    </AppCard>
+
+    <AppCard class="flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-semibold">Metas de ahorro</h2>
+        <button type="button" class="flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline" @click="goalOpen = true">
+          <Plus :size="14" aria-hidden="true" /> Nueva
+        </button>
+      </div>
+      <ul v-if="goals.goals.length" class="flex flex-col gap-4">
+        <li v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-sm">
+            <span class="font-medium">{{ goal.name }}</span>
+            <button type="button" class="min-h-11 text-xs font-medium text-accent hover:underline" @click="contribute(goal)">Aportar</button>
+          </div>
+          <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
+          <span class="text-xs tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} de {{ formatMoney(goal.targetCents) }}</span>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
+    </AppCard>
+  </section>
+
+  <TransactionForm v-model="formOpen" :editing="editing" :initial-type="initialType" />
+
+  <AppModal v-model="goalOpen" title="Nueva meta de ahorro">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="createGoal">
+      <AppField v-model="goalName" label="Nombre" placeholder="Ej. Viaje a Japón" :error="goalErrors.name" />
+      <AppField v-model="goalTarget" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="goalErrors.target" />
+      <div class="flex justify-end gap-2.5">
+        <AppButton variant="ghost" @click="goalOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">Crear meta</AppButton>
+      </div>
+    </form>
+  </AppModal>
+
+  <AppModal v-model="contributeOpen" :title="`Aportar a ${contributing?.name ?? ''}`">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="saveContribution">
+      <AppField v-model="contribution" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="contributionError" />
+      <div class="flex justify-end gap-2.5">
+        <AppButton variant="ghost" @click="contributeOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">Aportar</AppButton>
+      </div>
+    </form>
+  </AppModal>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useTransactionStore } from '../store/transactions';
+import { computed, reactive, ref } from 'vue';
+import { ChartColumn, Plus, Repeat, Sparkles } from '@lucide/vue';
+import AppButton from '../components/ui/AppButton.vue';
+import AppCard from '../components/ui/AppCard.vue';
+import AppField from '../components/ui/AppField.vue';
+import AppModal from '../components/ui/AppModal.vue';
+import CategoryDot from '../components/ui/CategoryDot.vue';
+import ChartCanvas from '../components/ui/ChartCanvas.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import MonthPicker from '../components/ui/MonthPicker.vue';
+import PageHeader from '../components/ui/PageHeader.vue';
+import ProgressBar from '../components/ui/ProgressBar.vue';
+import TransactionForm from '../components/TransactionForm.vue';
+import TransactionList from '../components/TransactionList.vue';
 import { useBudgetStore } from '../store/budgets';
-import { useCurrency } from '../composables/useCurrency';
-import { storeToRefs } from 'pinia';
+import { useCategoryStore } from '../store/categories';
+import { useGoalStore } from '../store/goals';
+import { useRecurringStore } from '../store/recurring';
+import { useTransactionStore } from '../store/transactions';
+import { useProfile } from '../composables/useProfile';
+import { useToast } from '../composables/useToast';
+import { budgetStatus } from '../lib/budgets';
+import { categoryColor, cssVar } from '../lib/chartTheme';
+import { currentMonth, daysInMonth, monthLabel, shortDate, today } from '../lib/dates';
+import { formatMoney, formatSigned, parseMoney } from '../lib/money';
+import { balanceSeries, expensesByCategory, inMonth, projectedBalance, spentByCategory, totals } from '../lib/summary';
+import type { Goal } from '../types/Goal';
+import type { Transaction, TransactionType } from '../types/Transaction';
 
-const { format: formatCurrency } = useCurrency();
+const transactions = useTransactionStore();
+const budgets = useBudgetStore();
+const categories = useCategoryStore();
+const goals = useGoalStore();
+const recurring = useRecurringStore();
+const toast = useToast();
+const { displayName } = useProfile();
 
-const transactionStore = useTransactionStore();
-const budgetStore = useBudgetStore();
-const { transactions } = storeToRefs(transactionStore);
-const { budgets } = storeToRefs(budgetStore);
+const month = ref(currentMonth());
+const formOpen = ref(false);
+const editing = ref<Transaction | null>(null);
+const initialType = ref<TransactionType>('expense');
 
-const currentMonth = ref(new Date().toISOString().substring(0, 7));
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  const salute = hour < 13 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
+  const name = displayName.value.split(' ')[0];
+  return name && name !== 'Invitado' ? `${salute}, ${name}` : salute;
+});
 
-// Update computed properties to use currentMonth.value
-const currentMonthTransactions = computed(() => 
-  transactions.value.filter(t => t.date.startsWith(currentMonth.value))
+const monthTransactions = computed(() => inMonth(transactions.transactions, month.value));
+const summary = computed(() => totals(monthTransactions.value));
+const hasData = computed(() => monthTransactions.value.length > 0);
+const byCategory = computed(() => expensesByCategory(monthTransactions.value, categories.categories));
+const recent = computed(() => transactions.transactions.slice(0, 6));
+
+const isCurrentMonth = computed(() => month.value === currentMonth());
+const elapsedDays = computed(() => (isCurrentMonth.value ? Number(today().slice(8, 10)) : daysInMonth(month.value)));
+
+const projection = computed(() => projectedBalance(summary.value.income, summary.value.expense, elapsedDays.value, month.value));
+
+const kpis = computed(() => [
+  { label: 'Saldo del mes', value: formatSigned(summary.value.balance), tone: summary.value.balance < 0 ? 'text-neg' : 'text-ink', hint: undefined },
+  { label: 'Ingresos', value: formatMoney(summary.value.income), tone: 'text-ink', hint: undefined },
+  { label: 'Gastos', value: formatMoney(summary.value.expense), tone: 'text-ink', hint: undefined },
+  {
+    label: 'Ahorro',
+    value: summary.value.income > 0 ? `${summary.value.savingsRate} %` : '—',
+    tone: 'text-ink',
+    hint: isCurrentMonth.value && hasData.value ? `Previsión a fin de mes: ${formatSigned(projection.value)}` : undefined
+  }
+]);
+
+const budgetRows = computed(() => {
+  const spent = spentByCategory(monthTransactions.value);
+  return budgets.budgets
+    .map(b => {
+      const category = categories.byId(b.categoryId);
+      const used = spent.get(b.categoryId) ?? 0;
+      return { id: b.id, name: category?.name ?? 'Sin categoría', spent: used, limit: b.limitCents, status: budgetStatus(used, b.limitCents) };
+    })
+    .sort((a, b) => b.status.percent - a.status.percent);
+});
+
+const insight = computed(() => {
+  const risky = budgetRows.value.find(r => r.status.tone !== 'good');
+  if (risky) {
+    return risky.status.tone === 'bad'
+      ? `Has superado el presupuesto de ${risky.name} en ${formatMoney(-risky.status.remainingCents)}.`
+      : `Llevas el ${risky.status.percent} % del presupuesto de ${risky.name}: te quedan ${formatMoney(risky.status.remainingCents)}.`;
+  }
+  if (isCurrentMonth.value && hasData.value && summary.value.income > 0 && projection.value < 0) {
+    return `Con el ritmo de gasto actual acabarás el mes en ${formatSigned(projection.value)}.`;
+  }
+  return '';
+});
+
+const upcoming = computed(() =>
+  recurring.rules
+    .filter(r => r.active && r.type === 'expense')
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate))
+    .slice(0, 4)
 );
 
-const todaySpent = computed(() => {
-  // Get today's date in YYYY-MM-DD format
-  const today = new Date().toISOString().split('T')[0];
-  
-  const todayTransactions = transactions.value.filter(t => {
-    // Extract just the date part from the transaction date
-    const transactionDate = t.date.split('T')[0];
-    return t.type === 'expense' && transactionDate === today;
-  });
-  
-  // Calculate the sum
-  return todayTransactions.reduce((sum, t) => sum + t.amount, 0);
-});
+function balanceChart() {
+  const lastDay = isCurrentMonth.value ? elapsedDays.value : daysInMonth(month.value);
+  const data = balanceSeries(transactions.transactions, month.value, lastDay).map(c => c / 100);
+  const accent = cssVar('--accent');
+  const muted = cssVar('--muted');
+  return {
+    type: 'line' as const,
+    data: {
+      labels: data.map((_, i) => String(i + 1)),
+      datasets: [{ data, borderColor: accent, backgroundColor: cssVar('--accent-soft'), fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: { parsed: { y: number | null } }) => formatMoney(Math.round((ctx.parsed.y ?? 0) * 100)) } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: muted, maxTicksLimit: 8 } },
+        y: { grid: { color: cssVar('--line') }, ticks: { color: muted, callback: (v: string | number) => formatMoney(Number(v) * 100) } }
+      }
+    }
+  };
+}
 
-const spentDifference = computed(() => {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
-  
-  // Get all expense transactions for yesterday
-  const yesterdayTransactions = transactions.value.filter(t => {
-    const transactionDate = t.date.split('T')[0];
-    return t.type === 'expense' && transactionDate === yesterdayStr;
-  });
-  
-  const yesterdaySpent = yesterdayTransactions.reduce((sum, t) => sum + t.amount, 0);
+function donutChart() {
+  return {
+    type: 'doughnut' as const,
+    data: {
+      labels: byCategory.value.map(c => c.name),
+      datasets: [{ data: byCategory.value.map(c => c.cents / 100), backgroundColor: byCategory.value.map(c => categoryColor(c.color)), borderColor: cssVar('--surface'), borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: { label: string; parsed: number }) => `${ctx.label}: ${formatMoney(Math.round(ctx.parsed * 100))}` } } }
+    }
+  };
+}
 
-  return todaySpent.value - yesterdaySpent;
-});
+function openNew(type: TransactionType) {
+  editing.value = null;
+  initialType.value = type;
+  formOpen.value = true;
+}
 
-const monthlySpent = computed(() => {
-  return currentMonthTransactions.value
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
-});
+function edit(transaction: Transaction) {
+  editing.value = transaction;
+  formOpen.value = true;
+}
 
-// Computed property for budgets with spent amounts
-const budgetsWithSpent = computed(() => {
-  if (!budgets.value || !transactions.value) return [];
-  
-  return budgets.value.map(budget => {
-    const spent = transactions.value
-      .filter(t => 
-        t.type === 'expense' && 
-        t.category === budget.category &&
-        t.date.startsWith(currentMonth.value)
-      )
-      .reduce((sum, t) => sum + t.amount, 0);
+const percentOf = (goal: Goal) => (goal.targetCents > 0 ? (goal.savedCents / goal.targetCents) * 100 : 0);
 
-    return {
-      ...budget,
-      spent
-    };
-  }).sort((a, b) => (b.spent / b.budget_limit) - (a.spent / a.budget_limit));
-});
+const goalOpen = ref(false);
+const goalName = ref('');
+const goalTarget = ref('');
+const goalErrors = reactive({ name: '', target: '' });
 
-// Total budget calculation
-const totalBudget = computed(() => 
-  budgets.value.reduce((sum, budget) => sum + budget.budget_limit, 0)
-);
+async function createGoal() {
+  const target = parseMoney(goalTarget.value);
+  goalErrors.name = goalName.value.trim() ? '' : 'Ponle un nombre.';
+  goalErrors.target = target && target > 0 ? '' : 'Escribe un objetivo mayor que 0.';
+  if (goalErrors.name || goalErrors.target || !target) return;
 
-// Function to get color class based on budget usage
-const getBudgetColor = (ratio: number) => {
-  if (ratio >= 1) return 'bg-red-500';
-  if (ratio >= 0.75) return 'bg-yellow-500';
-  return 'bg-green-500';
-};
+  const created = await goals.add({ name: goalName.value.trim(), targetCents: target, savedCents: 0, color: goals.goals.length % 8 });
+  if (created) {
+    toast.success('Meta creada');
+    goalOpen.value = false;
+    goalName.value = '';
+    goalTarget.value = '';
+  }
+}
 
-const recentTransactions = computed(() => {
-  return [...transactions.value]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 5);
-});
+const contributeOpen = ref(false);
+const contributing = ref<Goal | null>(null);
+const contribution = ref('');
+const contributionError = ref('');
 
-const formatDate = (date: Date) => {
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric'
-  });
-};
+function contribute(goal: Goal) {
+  contributing.value = goal;
+  contribution.value = '';
+  contributionError.value = '';
+  contributeOpen.value = true;
+}
 
-const formatMonth = (date: Date) => {
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric'
-  });
-};
+async function saveContribution() {
+  const cents = parseMoney(contribution.value);
+  if (!cents || cents <= 0 || !contributing.value) {
+    contributionError.value = 'Escribe un importe mayor que 0.';
+    return;
+  }
+  const ok = await goals.update({ ...contributing.value, savedCents: contributing.value.savedCents + cents });
+  if (ok) {
+    toast.success('Aportación guardada');
+    contributeOpen.value = false;
+  }
+}
 </script>

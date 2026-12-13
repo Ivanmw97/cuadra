@@ -32,30 +32,43 @@ describe('ResetPassword', () => {
     auth.confirmPasswordReset.mockResolvedValue(undefined);
   });
 
-  it('shows an error when the link has no code', async () => {
+  it('muestra enlace no válido cuando no hay código', async () => {
     const wrapper = await mountAt('/reset-password');
 
-    expect(wrapper.text()).toContain('Invalid or expired password reset link');
+    expect(wrapper.text()).toContain('Enlace no válido');
     expect(auth.verifyResetCode).not.toHaveBeenCalled();
   });
 
-  it('shows an error when the code is rejected', async () => {
+  it('muestra enlace no válido cuando el código se rechaza', async () => {
     auth.verifyResetCode.mockRejectedValue(new Error('expired'));
 
     const wrapper = await mountAt('/reset-password?oobCode=bad');
 
-    expect(wrapper.text()).toContain('Invalid or expired password reset link');
+    expect(wrapper.text()).toContain('Enlace no válido');
   });
 
-  it('confirms the new password with the code from the link', async () => {
+  it('confirma la contraseña nueva con el código del enlace', async () => {
     const wrapper = await mountAt('/reset-password?mode=resetPassword&oobCode=abc');
 
-    await wrapper.find('#password').setValue('Secret123');
-    await wrapper.find('#confirmPassword').setValue('Secret123');
+    const inputs = wrapper.findAll('input');
+    await inputs[0].setValue('Secret123');
+    await inputs[1].setValue('Secret123');
     await wrapper.find('form').trigger('submit');
     await flushPromises();
 
     expect(auth.confirmPasswordReset).toHaveBeenCalledWith('abc', 'Secret123');
-    expect(wrapper.text()).toContain('Password updated');
+    expect(wrapper.text()).toContain('Contraseña cambiada');
+  });
+
+  it('no envía si las contraseñas no coinciden', async () => {
+    const wrapper = await mountAt('/reset-password?oobCode=abc');
+
+    const inputs = wrapper.findAll('input');
+    await inputs[0].setValue('Secret123');
+    await inputs[1].setValue('Other1234');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(auth.confirmPasswordReset).not.toHaveBeenCalled();
   });
 });

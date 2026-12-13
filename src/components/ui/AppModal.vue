@@ -1,0 +1,46 @@
+<template>
+  <dialog
+    ref="dialog"
+    :aria-labelledby="titleId"
+    class="m-auto w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+    :class="wide ? 'max-w-2xl' : 'max-w-md'"
+    @close="open = false"
+    @click="onBackdropClick"
+  >
+    <div class="flex flex-col gap-5 p-6">
+      <div class="flex items-start gap-3">
+        <h2 :id="titleId" class="flex-1 font-display text-xl font-bold">{{ title }}</h2>
+        <button type="button" class="-m-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-hover" aria-label="Cerrar" @click="open = false">
+          <X :size="18" aria-hidden="true" />
+        </button>
+      </div>
+      <slot />
+    </div>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref, useId, watch } from 'vue';
+import { X } from '@lucide/vue';
+
+const open = defineModel<boolean>({ default: false });
+
+defineProps<{ title: string; wide?: boolean }>();
+
+const dialog = ref<HTMLDialogElement>();
+const titleId = useId();
+
+function sync() {
+  const el = dialog.value;
+  if (!el) return;
+  if (open.value && !el.open) el.showModal();
+  if (!open.value && el.open) el.close();
+}
+
+function onBackdropClick(event: MouseEvent) {
+  if (event.target === dialog.value) open.value = false;
+}
+
+watch(open, sync);
+onMounted(sync);
+</script>

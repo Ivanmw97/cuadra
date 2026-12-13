@@ -1,6 +1,9 @@
 import type { Repositories, Repository } from '../../repositories/types';
 import type { Transaction } from '../../types/Transaction';
 import type { Budget } from '../../types/Budget';
+import type { Category } from '../../types/Category';
+import type { RecurringRule } from '../../types/Recurring';
+import type { Goal } from '../../types/Goal';
 
 export function createInMemoryRepository<T extends { id?: string }>(): Repository<T> & { failWith(error: Error | null): void } {
   let items: T[] = [];
@@ -38,6 +41,9 @@ export function createInMemoryRepository<T extends { id?: string }>(): Repositor
 export function createInMemoryRepositories() {
   return {
     transactions: createInMemoryRepository<Transaction>(),
-    budgets: createInMemoryRepository<Budget>()
+    budgets: createInMemoryRepository<Budget>(),
+    categories: createInMemoryRepository<Category>(),
+    recurring: createInMemoryRepository<RecurringRule>(),
+    goals: createInMemoryRepository<Goal>()
   } satisfies Repositories;
 }

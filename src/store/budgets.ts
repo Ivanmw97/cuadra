@@ -1,82 +1,58 @@
 import { defineStore } from 'pinia';
 import type { Budget } from '../types/Budget';
 import { getRepositories } from '../repositories';
-import { errorMessage } from '../lib/errors';
+import { attempt } from '../lib/attempt';
 
 export const useBudgetStore = defineStore('budgets', {
   state: () => ({
     budgets: [] as Budget[],
-    currentMonth: new Date().toISOString().substring(0, 7),
     isLoading: false,
     error: ''
   }),
 
   actions: {
-    async loadBudgets() {
+    async load() {
       this.budgets = [];
       const repos = getRepositories();
       if (!repos) return;
 
       this.isLoading = true;
-      this.error = '';
-      try {
-        this.budgets = await repos.budgets.list();
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not load budgets';
-      } finally {
-        this.isLoading = false;
-      }
+      const list = await attempt(m => (this.error = m), 'No se pudieron cargar los presupuestos', () => repos.budgets.list());
+      if (list) this.budgets = list;
+      this.isLoading = false;
     },
 
-    async addBudget(budget: Omit<Budget, 'id'>) {
+    async add(budget: Omit<Budget, 'id'>) {
       const repos = getRepositories();
       if (!repos) return;
 
-      this.error = '';
-      try {
-        const created = await repos.budgets.add({ ...budget, month: this.currentMonth });
-        this.budgets.push(created);
-        return created;
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not add the budget';
-      }
+      const created = await attempt(m => (this.error = m), 'No se pudo crear el presupuesto', () => repos.budgets.add(budget));
+      if (created) this.budgets = [...this.budgets, created];
+      return created;
     },
 
-    async updateBudget(category: string, budget_limit: number) {
+    async update(updated: Budget) {
       const repos = getRepositories();
-      const budget = this.budgets.find(b => b.category === category);
-      if (!repos || !budget) return;
+      if (!repos) return false;
 
-      this.error = '';
-      try {
-        const updated = { ...budget, budget_limit, month: this.currentMonth };
+      const done = await attempt(m => (this.error = m), 'No se pudo actualizar el presupuesto', async () => {
         await repos.budgets.update(updated);
-        Object.assign(budget, updated);
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not update the budget';
-      }
+        return true;
+      });
+      if (done) this.budgets = this.budgets.map(b => (b.id === updated.id ? updated : b));
+      return !!done;
     },
 
-    async removeBudget(category: string) {
+    async remove(id: string) {
       const repos = getRepositories();
-      const budget = this.budgets.find(b => b.category === category);
-      if (!repos || !budget?.id) return;
+      if (!repos) return false;
 
-      this.error = '';
-      try {
-        await repos.budgets.remove(budget.id);
-        this.budgets = this.budgets.filter(b => b.id !== budget.id);
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not delete the budget';
-      }
-    },
-
-    async checkMonthlyReset() {
-      const newMonth = new Date().toISOString().substring(0, 7);
-      if (this.currentMonth !== newMonth) {
-        this.currentMonth = newMonth;
-        await this.loadBudgets();
-      }
+      const done = await attempt(m => (this.error = m), 'No se pudo borrar el presupuesto', async () => {
+        await repos.budgets.remove(id);
+        return true;
+      });
+      if (done) this.budgets = this.budgets.filter(b => b.id !== id);
+      return !!done;
     }
   }
 });

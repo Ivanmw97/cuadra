@@ -1,27 +1,34 @@
 <!doctype html>
-<html lang="en" class="h-full bg-gray-900">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/money-icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Financial Manager - Track your expenses and manage your budgets" />
-    <meta name="theme-color" content="#1E293B" />
-    <title>Financial Manager</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Handle GitHub Pages SPA routing -->
+    <meta name="description" content="Cuadra: apunta tus gastos, controla tus presupuestos y reparte gastos compartidos" />
+    <meta name="theme-color" content="#0f6b4f" />
+    <title>Cuadra</title>
     <script>
-      // Redirect script for GitHub Pages
-      (function() {
+      // Aplica el tema antes del primer pintado para evitar un destello claro en modo oscuro.
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Redirección de rutas profundas en GitHub Pages -->
+    <script>
+      (function () {
         var redirect = location.search.substr(1);
-        if (redirect) {
+        // Los enlaces de Firebase (?mode=…&oobCode=…) llevan parámetros, no una ruta.
+        if (redirect && redirect.split('&')[0].indexOf('=') === -1) {
           history.replaceState(null, null, redirect);
         }
       })();
     </script>
   </head>
-  <body class="h-full m-0 p-0 bg-gray-900 overflow-hidden">
+  <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

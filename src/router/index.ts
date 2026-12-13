@@ -1,88 +1,51 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { watch } from 'vue';
-import Dashboard from '../views/Dashboard.vue';
-import Transactions from '../views/Transactions.vue';
-import Stats from '../views/Stats.vue';
-import Budgets from '../views/Budgets.vue';
-import Auth from '../views/Auth.vue';
-import ResetPassword from '../views/ResetPassword.vue';
 import { useUserStore } from '../store/user';
 
-// GitHub Pages redirect support using spa-github-pages (preserve query + hash)
+// Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
-  const redirectPath = rawRedirect.slice(2); // remove "?/"
-  const newUrl = `${import.meta.env.BASE_URL}${redirectPath}`;
-  window.history.replaceState(null, '', newUrl);
+  window.history.replaceState(null, '', `${import.meta.env.BASE_URL}${rawRedirect.slice(2)}`);
+}
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+    requiresGuest?: boolean;
+    // Pantallas sin barra lateral (entrar, restablecer contraseña).
+    bare?: boolean;
+    title?: string;
+  }
 }
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL || '/gestor-gastos/'),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      // Firebase email links land on the app root with mode/oobCode in the query
+      // Los enlaces de Firebase llegan a la raíz con mode y oobCode en la query.
       redirect: to => (to.query.oobCode ? { path: '/reset-password', query: to.query } : '/auth')
     },
-    {
-      path: '/reset-password',
-      name: 'reset-password',
-      component: ResetPassword
-    },
-    {
-      path: '/auth',
-      name: 'auth',
-      component: Auth,
-      meta: { requiresGuest: true }
-    },
-    {
-      path: '/dashboard',
-      name: 'dashboard',
-      component: Dashboard,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: '/transactions',
-      name: 'transactions',
-      component: Transactions,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: '/stats',
-      name: 'stats',
-      component: Stats,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: '/budgets',
-      name: 'budgets',
-      component: Budgets,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: '/profile',
-      name: 'profile',
-      component: () => import('../views/Profile.vue'),
-      meta: { requiresAuth: true }
-    },
-    // Catch-all route
-    {
-      path: '/:pathMatch(.*)*',
-      redirect: '/dashboard'
-    }
+    { path: '/reset-password', name: 'reset-password', component: () => import('../views/ResetPassword.vue'), meta: { bare: true, title: 'Nueva contraseña' } },
+    { path: '/auth', name: 'auth', component: () => import('../views/Auth.vue'), meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
+    { path: '/dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { requiresAuth: true, title: 'Resumen' } },
+    { path: '/transactions', name: 'transactions', component: () => import('../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
+    { path: '/budgets', name: 'budgets', component: () => import('../views/Budgets.vue'), meta: { requiresAuth: true, title: 'Presupuestos' } },
+    { path: '/stats', name: 'stats', component: () => import('../views/Stats.vue'), meta: { requiresAuth: true, title: 'Estadísticas' } },
+    { path: '/settings', name: 'settings', component: () => import('../views/Settings.vue'), meta: { requiresAuth: true, title: 'Ajustes' } },
+    { path: '/profile', redirect: '/settings' },
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
   ]
 });
 
-// Navigation guard
-router.beforeEach(async (to, _, next) => {
+router.beforeEach(async to => {
   const userStore = useUserStore();
 
-  // If not yet initialized (first load), initialize once
   if (userStore.isLoading) {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       const stop = watch(
         () => userStore.isLoading,
-        (loading) => {
+        loading => {
           if (!loading) {
             stop();
             resolve();
@@ -91,20 +54,15 @@ router.beforeEach(async (to, _, next) => {
       );
     });
   }
-  
+
   const isAuthenticated = userStore.user !== null || userStore.isGuestMode;
-  
-  // Routes that require authentication
-  if (to.meta.requiresAuth && !isAuthenticated) {
-    next('/auth');
-  } 
-  // Routes that require guest (non-authenticated)
-  else if (to.meta.requiresGuest && isAuthenticated) {
-    next('/dashboard');
-  } 
-  else {
-    next();
-  }
+
+  if (to.meta.requiresAuth && !isAuthenticated) return '/auth';
+  if (to.meta.requiresGuest && isAuthenticated) return '/dashboard';
+});
+
+router.afterEach(to => {
+  document.title = to.meta.title ? `${to.meta.title} · Cuadra` : 'Cuadra';
 });
 
 export default router;

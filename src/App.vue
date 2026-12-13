@@ -1,114 +1,73 @@
 <template>
-  <!-- Layout dinámico según la ruta actual -->
-  <div :class="appWrapperClass">
-    <!-- Overlay de carga global -->
-    <div
-      v-if="isLoading"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-gray-800/75"
-    >
-      <div class="text-center text-white">
-        <svg class="w-10 h-10 mx-auto mb-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-        <p>Loading your data...</p>
-      </div>
-    </div>
+  <ToastHost />
 
-    <!-- Sidebar solo si no estás en /auth -->
-    <Sidebar v-if="!isAuthRoute" :is-open="mobileMenuOpen" @close="mobileMenuOpen = false" />
+  <div v-if="userStore.isLoading && !ready" class="flex min-h-screen items-center justify-center">
+    <BrandLogo :size="48" class="animate-pulse" />
+  </div>
 
-    <!-- Contenido principal -->
-    <div class="flex flex-col flex-1 h-screen overflow-hidden">
-      <!-- Mobile top bar -->
-      <div v-if="!isAuthRoute" class="flex items-center shrink-0 gap-3 px-4 bg-gray-900 border-b border-gray-800 lg:hidden h-14">
-        <button class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition-colors" @click="mobileMenuOpen = !mobileMenuOpen">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+  <RouterView v-else-if="route.meta.bare" />
+
+  <div v-else class="flex min-h-screen">
+    <Sidebar :is-open="menuOpen" @close="menuOpen = false" />
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
+        <button type="button" class="-ml-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-hover" aria-label="Abrir menú" @click="menuOpen = true">
+          <Menu :size="20" aria-hidden="true" />
         </button>
-        <h1 class="flex-1 text-sm font-semibold text-white">{{ routeTitle }}</h1>
+        <span class="font-display text-base font-semibold">{{ route.meta.title }}</span>
       </div>
 
-      <div
-        v-if="!isAuthRoute"
-        class="flex-1 overflow-y-auto"
-      >
-        <router-view />
-      </div>
-
-      <!-- Renderizar AuthView directamente si estás en /auth -->
-      <router-view v-if="isAuthRoute" />
+      <main class="mx-auto flex w-full max-w-300 flex-1 flex-col gap-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
+        <RouterView />
+      </main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed, watch, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Menu } from '@lucide/vue';
+import Sidebar from './components/Sidebar.vue';
+import BrandLogo from './components/ui/BrandLogo.vue';
+import ToastHost from './components/ui/ToastHost.vue';
 import { useUserStore } from './store/user';
 import { useTransactionStore } from './store/transactions';
 import { useBudgetStore } from './store/budgets';
-import Sidebar from './components/Sidebar.vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useCategoryStore } from './store/categories';
+import { useGoalStore } from './store/goals';
+import { useRecurringStore } from './store/recurring';
+import { useAppData } from './composables/useAppData';
+import { useToast } from './composables/useToast';
 
 const route = useRoute();
 const router = useRouter();
-const isAuthRoute = computed(() => route.path.includes('/auth') || route.path.includes('/reset-password'));
-
-const mobileMenuOpen = ref(false);
-
-const routeTitle = computed(() => {
-  const names: Record<string, string> = {
-    '/dashboard': 'Dashboard',
-    '/transactions': 'Transactions',
-    '/budgets': 'Budgets',
-    '/stats': 'Stats',
-    '/profile': 'Profile',
-  };
-  return names[route.path] ?? '';
-});
-
-
 const userStore = useUserStore();
-const transactionStore = useTransactionStore();
-const budgetStore = useBudgetStore();
+const toast = useToast();
+const { loadAll } = useAppData();
 
-const isLoading = computed(() => userStore.isLoading || transactionStore.isLoading || budgetStore.isLoading);
+const menuOpen = ref(false);
+const ready = ref(false);
 
-const appWrapperClass = computed(() => {
-  return isAuthRoute.value
-    ? 'w-screen h-screen overflow-hidden' // Auth ocupa todo, sin layout
-    : 'flex min-h-screen w-full bg-gray-100'; // Layout general
-});
+// Cualquier fallo de un store se avisa al usuario en vez de quedarse en silencio.
+const stores = [useTransactionStore(), useBudgetStore(), useCategoryStore(), useGoalStore(), useRecurringStore()];
+for (const store of stores) {
+  watch(() => store.error, message => message && toast.error(message));
+}
 
 onMounted(async () => {
   await userStore.initialize();
-  
-  // After user is initialized, load data if user is authenticated or in guest mode
-  if (userStore.user || userStore.isGuestMode) {
-    await Promise.all([
-      transactionStore.loadTransactions(),
-      budgetStore.loadBudgets()
-    ]);
-  }
-  
-  // Redirect to appropriate route if at root
-  if (route.path === '/') {
-    if (userStore.user || userStore.isGuestMode) {
-      router.push('/dashboard');
-    } else {
-      router.push('/auth');
-    }
-  }
+  ready.value = true;
+
+  if (userStore.user || userStore.isGuestMode) await loadAll();
+
+  if (route.path === '/') router.push(userStore.user || userStore.isGuestMode ? '/dashboard' : '/auth');
 });
 
-// Watch for changes in authentication state
-watch(() => userStore.user, async (newUser) => {
-  if (newUser || userStore.isGuestMode) {
-    await Promise.all([
-      transactionStore.loadTransactions(),
-      budgetStore.loadBudgets()
-    ]);
-  }
+watch(() => userStore.user?.id, async id => {
+  if (id || userStore.isGuestMode) await loadAll();
 });
+
+watch(() => route.path, () => (menuOpen.value = false));
 </script>

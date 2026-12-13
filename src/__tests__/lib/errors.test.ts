@@ -3,7 +3,7 @@ import { errorMessage } from '../../lib/errors';
 
 describe('errorMessage', () => {
   it('translates known Firebase codes', () => {
-    expect(errorMessage({ code: 'auth/invalid-credential' })).toBe('Invalid email or password');
+    expect(errorMessage({ code: 'auth/invalid-credential' })).toBe('Correo o contraseña incorrectos.');
   });
 
   it('falls back to the error message for unknown codes', () => {

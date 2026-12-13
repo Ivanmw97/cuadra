@@ -1,98 +1,27 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories'
-import { useBudgetStore } from '../../store/budgets'
-import type { Budget } from '../../types/Budget'
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { setActivePinia, createPinia } from 'pinia';
+import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { useBudgetStore } from '../../store/budgets';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
+vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
 
-vi.mock('../../repositories', () => ({
-  getRepositories: () => mocks.repos
-}));
-
-describe('Budget Store', () => {
+describe('store de presupuestos', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
-    vi.clearAllMocks()
-    mocks.repos = createInMemoryRepositories()
-  })
+    setActivePinia(createPinia());
+    mocks.repos = createInMemoryRepositories();
+  });
 
-  const createTestBudget = (): Budget => ({
-    category: 'Food',
-    budget_limit: 1000
-  })
+  it('añade, actualiza y borra', async () => {
+    const store = useBudgetStore();
+    const created = await store.add({ categoryId: 'c1', limitCents: 10000 });
+    if (!created) throw new Error('no se creó');
+    expect(store.budgets).toHaveLength(1);
 
-  it('initializes with empty budgets', () => {
-    const store = useBudgetStore()
-    expect(store.budgets).toEqual([])
-  })
+    await store.update({ ...created, limitCents: 20000 });
+    expect(store.budgets[0].limitCents).toBe(20000);
 
-  it('adds a new budget', async () => {
-    const store = useBudgetStore()
-    const budget = createTestBudget()
-    
-    // Add the budget and wait for the async operation
-    await store.addBudget(budget)
-    
-    // Check if budgets array has at least one item
-    expect(store.budgets.length).toBeGreaterThan(0)
-    
-    // Find the added budget by category
-    const addedBudget = store.budgets.find(b => b.category === budget.category)
-    expect(addedBudget).toBeDefined()
-    expect(addedBudget?.category).toBe(budget.category)
-    expect(addedBudget?.budget_limit).toBe(budget.budget_limit)
-  })
-
-  it('removes a budget', async () => {
-    const store = useBudgetStore()
-    const budget = createTestBudget()
-    
-    // Add the budget and wait for the async operation
-    await store.addBudget(budget)
-    
-    // Verify the budget was added
-    expect(store.budgets.length).toBeGreaterThan(0)
-    const addedBudget = store.budgets[0]
-    
-    // Now remove it using the category instead of ID
-    await store.removeBudget(addedBudget.category)
-    expect(store.budgets).toHaveLength(0)
-  })
-
-  it('updates a budget', async () => {
-    const store = useBudgetStore()
-    const budget = createTestBudget()
-    
-    // Add the budget and wait for the async operation
-    await store.addBudget(budget)
-    
-    // Verify the budget was added
-    const addedBudget = store.budgets.find(b => b.category === budget.category)
-    expect(addedBudget).toBeDefined()
-    expect(addedBudget?.budget_limit).toBe(1000)
-    
-    // Now update the budget
-    await store.updateBudget(budget.category, 2000)
-    
-    // Find the updated budget by category
-    const updatedBudget = store.budgets.find(b => b.category === budget.category)
-    expect(updatedBudget).toBeDefined()
-    expect(updatedBudget?.budget_limit).toBe(2000)
-  })
-
-  it('checks monthly reset', async () => {
-    const store = useBudgetStore()
-    const budget = createTestBudget()
-    
-    // Add the budget and wait for the async operation
-    await store.addBudget(budget)
-    
-    // Verify the budget was added
-    const addedBudget = store.budgets.find(b => b.category === budget.category)
-    expect(addedBudget).toBeDefined()
-    
-    await store.checkMonthlyReset()
-    expect(store.currentMonth).toBe(new Date().toISOString().substring(0, 7))
-  })
-})
+    await store.remove(created.id);
+    expect(store.budgets).toHaveLength(0);
+  });
+});

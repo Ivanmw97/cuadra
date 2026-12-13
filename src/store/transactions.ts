@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
 import type { Transaction } from '../types/Transaction';
 import { getRepositories } from '../repositories';
-import { errorMessage } from '../lib/errors';
+import { attempt } from '../lib/attempt';
+import { inMonth } from '../lib/summary';
 
 const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
 
@@ -13,77 +14,52 @@ export const useTransactionStore = defineStore('transactions', {
   }),
 
   getters: {
-    getTransactionsByMonth: (state) => (month: string) => {
-      return state.transactions.filter(t => t.date.startsWith(month));
-    },
-
-    availableMonths: (state) => {
-      const months = new Set(state.transactions.map(t => t.date.substring(0, 7)));
-      return Array.from(months).sort().reverse();
-    },
-
-    currentMonthTransactions: (state) => {
-      const currentMonth = new Date().toISOString().substring(0, 7);
-      return state.transactions.filter(t => t.date.startsWith(currentMonth));
-    }
+    byMonth: (state) => (month: string) => inMonth(state.transactions, month)
   },
 
   actions: {
-    async loadTransactions() {
+    async load() {
       this.transactions = [];
       const repos = getRepositories();
       if (!repos) return;
 
       this.isLoading = true;
-      this.error = '';
-      try {
-        this.transactions = (await repos.transactions.list()).sort(byDateDesc);
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not load transactions';
-      } finally {
-        this.isLoading = false;
-      }
+      const list = await attempt(m => (this.error = m), 'No se pudieron cargar los movimientos', () => repos.transactions.list());
+      if (list) this.transactions = list.sort(byDateDesc);
+      this.isLoading = false;
     },
 
-    async addTransaction(transaction: Omit<Transaction, 'id'>) {
+    async add(transaction: Omit<Transaction, 'id'>) {
       const repos = getRepositories();
       if (!repos) return;
 
-      this.error = '';
-      try {
-        const created = await repos.transactions.add(transaction);
-        this.transactions.push(created);
-        return created;
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not add the transaction';
-      }
+      const created = await attempt(m => (this.error = m), 'No se pudo guardar el movimiento', () => repos.transactions.add(transaction));
+      if (created) this.transactions = [...this.transactions, created].sort(byDateDesc);
+      return created;
     },
 
-    async updateTransaction(updated: Transaction) {
+    async update(updated: Transaction) {
       const repos = getRepositories();
-      if (!repos) return;
+      if (!repos) return false;
 
-      this.error = '';
-      try {
+      const done = await attempt(m => (this.error = m), 'No se pudo actualizar el movimiento', async () => {
         await repos.transactions.update(updated);
-        const index = this.transactions.findIndex(t => t.id === updated.id);
-        if (index !== -1) this.transactions[index] = updated;
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not update the transaction';
-      }
+        return true;
+      });
+      if (done) this.transactions = this.transactions.map(t => (t.id === updated.id ? updated : t)).sort(byDateDesc);
+      return !!done;
     },
 
-    async removeTransaction(id: string) {
+    async remove(id: string) {
       const repos = getRepositories();
-      if (!repos) return;
+      if (!repos) return false;
 
-      this.error = '';
-      try {
+      const done = await attempt(m => (this.error = m), 'No se pudo borrar el movimiento', async () => {
         await repos.transactions.remove(id);
-        this.transactions = this.transactions.filter(t => t.id !== id);
-      } catch (error) {
-        this.error = errorMessage(error) || 'Could not delete the transaction';
-      }
+        return true;
+      });
+      if (done) this.transactions = this.transactions.filter(t => t.id !== id);
+      return !!done;
     }
   }
 });
