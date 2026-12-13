@@ -1,10 +1,11 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}`">
     <MonthPicker v-model="month" />
+    <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <section class="grid gap-4 lg:grid-cols-[3fr_2fr]">
+  <section v-if="isVisible('saldo')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
@@ -24,7 +25,7 @@
     <QuickAdd />
   </section>
 
-  <section class="grid gap-4 md:grid-cols-3" aria-label="Resumen del mes">
+  <section v-if="isVisible('kpis')" class="grid gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
     <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5!">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
@@ -35,7 +36,7 @@
     </AppCard>
   </section>
 
-  <AppCard v-if="cardPlan.length && isCurrentMonth" class="flex flex-col gap-4">
+  <AppCard v-if="isVisible('tarjetas') && cardPlan.length && isCurrentMonth" class="flex flex-col gap-4" :style="{ order: orderOf('tarjetas') }">
     <div class="flex items-center">
       <h2 class="flex-1 font-display text-base font-semibold">Tarjetas: lo que saldrá de tu cuenta</h2>
       <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Gestionar</RouterLink>
@@ -53,7 +54,7 @@
     </ul>
   </AppCard>
 
-  <section class="grid gap-4 lg:grid-cols-[3fr_2fr]">
+  <section v-if="isVisible('gasto')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
     <AppCard class="flex flex-col gap-4.5">
       <h2 class="font-display text-base font-semibold">Gasto por categoría</h2>
       <div v-if="byCategory.length" class="flex flex-wrap items-center gap-6">
@@ -89,7 +90,7 @@
     </AppCard>
   </section>
 
-  <AppCard class="flex flex-col gap-3.5">
+  <AppCard v-if="isVisible('proximos')" class="flex flex-col gap-3.5" :style="{ order: orderOf('proximos') }">
     <div class="flex items-center">
       <h2 class="flex-1 font-display text-base font-semibold">Próximos 14 días</h2>
       <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline">Gastos fijos</RouterLink>
@@ -108,8 +109,8 @@
     <p v-else class="text-sm text-muted">No tienes pagos recurrentes en los próximos días.</p>
   </AppCard>
 
-  <section class="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-    <AppCard class="flex flex-col gap-3">
+  <section :class="['grid items-start gap-4', isVisible('movimientos') ? 'lg:grid-cols-[3fr_2fr]' : '']" :style="{ order: orderOf('movimientos') }">
+    <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Últimos movimientos</h2>
         <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline">Ver movimientos</RouterLink>
@@ -142,7 +143,7 @@
     </AppCard>
 
     <div class="flex flex-col gap-4">
-      <AppCard class="flex flex-col gap-4">
+      <AppCard v-if="isVisible('metas')" class="flex flex-col gap-4" :style="{ order: orderOf('metas') }">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Metas de ahorro</h2>
           <RouterLink to="/savings" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
@@ -159,7 +160,7 @@
         <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
       </AppCard>
 
-      <AppCard class="flex flex-col gap-3.5">
+      <AppCard v-if="isVisible('deudas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('deudas') }">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Deudas</h2>
           <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
@@ -171,7 +172,7 @@
         <p v-else class="text-sm text-muted">Registra tarjetas o préstamos si quieres seguir lo que debes.</p>
       </AppCard>
 
-      <AppCard class="flex flex-col gap-3.5">
+      <AppCard v-if="isVisible('espacios')" class="flex flex-col gap-3.5" :style="{ order: orderOf('espacios') }">
         <h2 class="font-display text-base font-semibold">Espacios compartidos</h2>
         <template v-if="userStore.isGuestMode"><p class="text-sm text-muted">Crea una cuenta para repartir gastos con otras personas.</p></template>
         <template v-else>
@@ -189,15 +190,40 @@
     </div>
   </section>
 
+  <AppModal v-model="customizeOpen" title="Personalizar el Resumen">
+    <div class="flex flex-col gap-5">
+      <p class="text-sm text-muted">Elige qué bloques ver y en qué orden. Se guarda en este dispositivo.</p>
+      <fieldset v-for="group in blockGroups" :key="group.title" class="flex flex-col gap-1">
+        <legend class="mb-1 text-[13px] font-medium text-ink">{{ group.title }}</legend>
+        <p v-if="group.hint" class="mb-1 text-xs text-muted">{{ group.hint }}</p>
+        <ul class="flex flex-col divide-y divide-line rounded-xl border border-line">
+          <li v-for="block in ordered(group.blocks)" :key="block.id" class="flex items-center gap-1 px-3">
+            <label class="flex min-h-11 flex-1 cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" class="size-5 accent-accent" :checked="isVisible(block.id)" @change="toggle(block.id)" />
+              {{ block.label }}
+            </label>
+            <button type="button" class="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-hover" :aria-label="`Subir ${block.label}`" @click="move(block.id, -1, group.blocks)"><ChevronUp :size="18" aria-hidden="true" /></button>
+            <button type="button" class="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-hover" :aria-label="`Bajar ${block.label}`" @click="move(block.id, 1, group.blocks)"><ChevronDown :size="18" aria-hidden="true" /></button>
+          </li>
+        </ul>
+      </fieldset>
+      <div class="flex justify-between gap-2.5">
+        <AppButton variant="ghost" @click="reset">Restaurar</AppButton>
+        <AppButton @click="customizeOpen = false">Listo</AppButton>
+      </div>
+    </div>
+  </AppModal>
+
   <TransactionForm v-model="formOpen" :editing="editing" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChartColumn, Plus, Repeat } from '@lucide/vue';
+import { ChartColumn, ChevronDown, ChevronUp, Plus, Repeat, SlidersHorizontal } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
+import AppModal from '../components/ui/AppModal.vue';
 import IconBadge from '../components/ui/IconBadge.vue';
 import ChartCanvas from '../components/ui/ChartCanvas.vue';
 import Chip from '../components/ui/Chip.vue';
@@ -218,6 +244,7 @@ import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
+import { MAIN_BLOCKS, SIDE_BLOCKS, useDashboardLayout } from '../composables/useDashboardLayout';
 import { useProfile } from '../composables/useProfile';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
@@ -239,6 +266,14 @@ const recurring = useRecurringStore();
 const spaces = useSpaceStore();
 const userStore = useUserStore();
 const { displayName } = useProfile();
+
+const { orderOf, isVisible, toggle, move, reset } = useDashboardLayout();
+const customizeOpen = ref(false);
+const ordered = <T extends { id: string }>(blocks: readonly T[]) => [...blocks].sort((a, b) => orderOf(a.id) - orderOf(b.id));
+const blockGroups: { title: string; hint: string; blocks: readonly { id: string; label: string }[] }[] = [
+  { title: 'Bloques', hint: 'La columna de metas, deudas y espacios va junto a Últimos movimientos.', blocks: MAIN_BLOCKS },
+  { title: 'Columna lateral', hint: '', blocks: SIDE_BLOCKS }
+];
 
 const month = ref(currentMonth());
 const formOpen = ref(false);
