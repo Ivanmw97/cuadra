@@ -31,6 +31,18 @@ export const spacesService = {
     return updateDoc(doc(spacesCol(), spaceId), look);
   },
 
+  // Se conserva su ficha en `members` para que sus gastos antiguos sigan mostrando el nombre.
+  leave(space: Space, userId: string) {
+    const rest = space.memberIds.filter(id => id !== userId);
+    return updateDoc(doc(spacesCol(), space.id), { memberIds: arrayRemove(userId), ...(space.ownerId === userId && rest.length ? { ownerId: rest[0] } : {}) });
+  },
+
+  async remove(spaceId: string) {
+    const snap = await getDocs(expensesOf(spaceId));
+    await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+    await deleteDoc(doc(spacesCol(), spaceId));
+  },
+
   invite(spaceId: string, email: string) {
     return updateDoc(doc(spacesCol(), spaceId), { invitedEmails: arrayUnion(email.toLowerCase()) });
   },

@@ -193,6 +193,20 @@
         <AppField v-model="inviteEmail" label="Invitar por correo" type="email" :icon="Mail" inputmode="email" placeholder="correo@ejemplo.com" :error="inviteError" hint="Tendrá que entrar en Cuadra con ese mismo correo para ver la invitación." />
         <div class="flex justify-end"><AppButton type="submit" :loading="inviting">Enviar invitación</AppButton></div>
       </form>
+
+      <section class="flex flex-col gap-3 border-t border-line pt-4" aria-label="Salir o eliminar">
+        <template v-if="confirming">
+          <p class="text-sm">{{ confirming === 'remove' ? 'Se borrará el espacio y todos sus gastos para todos los miembros. No se puede deshacer.' : 'Dejarás de ver este espacio y sus gastos. Si quedan saldos pendientes, salda antes con el resto.' }}</p>
+          <div class="flex flex-wrap justify-end gap-2.5">
+            <AppButton variant="ghost" @click="confirming = null">Cancelar</AppButton>
+            <AppButton variant="danger" :loading="leaving" @click="confirm">{{ confirming === 'remove' ? 'Sí, eliminar el espacio' : 'Sí, salir' }}</AppButton>
+          </div>
+        </template>
+        <div v-else class="flex flex-wrap justify-end gap-2.5">
+          <AppButton v-if="!isOwner || space.memberIds.length > 1" variant="ghost" :icon="LogOut" @click="confirming = 'leave'">Salir del espacio</AppButton>
+          <AppButton v-if="isOwner" variant="danger" :icon="Trash2" @click="confirming = 'remove'">Eliminar espacio</AppButton>
+        </div>
+      </section>
     </AppModal>
   </template>
 
@@ -205,8 +219,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { Check, ChevronLeft, ChevronRight, Mail, Palette, Plus, UserPlus, Users, X } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Check, ChevronLeft, ChevronRight, LogOut, Mail, Palette, Plus, Trash2, UserPlus, Users, X } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
@@ -223,6 +237,7 @@ import UserAvatar from '../components/ui/Avatar.vue';
 import ExpenseForm from '../components/ExpenseForm.vue';
 import SpacePeople from '../components/SpacePeople.vue';
 import { useSpaceStore } from '../store/spaces';
+import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
 import { artByKey } from '../lib/artSets';
 import { currentMonth, monthLabel, shortDate, today } from '../lib/dates';
@@ -233,6 +248,7 @@ import { expensesOfMonth, expensesOfYear, monthSummaries, personRows, summarizeM
 import type { ExpenseStatus, SharedExpense, SpaceKind } from '../types/Space';
 
 const route = useRoute();
+const router = useRouter();
 const spaces = useSpaceStore();
 const toast = useToast();
 
@@ -336,6 +352,25 @@ async function settleAll() {
   const pending = expenses.value.filter(e => e.status === 'pending');
   for (const expense of pending) await spaces.updateExpense(spaceId.value, { ...expense, status: 'paid' });
   toast.success('Gastos marcados como pagados');
+}
+
+const userStore = useUserStore();
+const isOwner = computed(() => space.value?.ownerId === userStore.user?.id);
+const confirming = ref<'leave' | 'remove' | null>(null);
+const leaving = ref(false);
+watch(membersOpen, isOpen => {
+  if (!isOpen) confirming.value = null;
+});
+
+async function confirm() {
+  if (!space.value || !confirming.value) return;
+  leaving.value = true;
+  const ok = confirming.value === 'remove' ? await spaces.removeSpace(space.value.id) : await spaces.leave(space.value);
+  leaving.value = false;
+  if (ok) {
+    toast.success(confirming.value === 'remove' ? 'Espacio eliminado' : 'Has salido del espacio');
+    router.push('/spaces');
+  }
 }
 
 const inviteEmail = ref('');

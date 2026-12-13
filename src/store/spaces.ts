@@ -58,6 +58,29 @@ export const useSpaceStore = defineStore('spaces', {
       return !!ok;
     },
 
+    async leave(space: Space) {
+      const user = me();
+      if (!user) return false;
+      const ok = await attempt(m => (this.error = m), 'No se pudo salir del espacio', async () => {
+        await spacesService.leave(space, user.id);
+        return true;
+      });
+      if (ok) this.spaces = this.spaces.filter(s => s.id !== space.id);
+      return !!ok;
+    },
+
+    async removeSpace(spaceId: string) {
+      const ok = await attempt(m => (this.error = m), 'No se pudo eliminar el espacio', async () => {
+        await spacesService.remove(spaceId);
+        return true;
+      });
+      if (ok) {
+        this.spaces = this.spaces.filter(s => s.id !== spaceId);
+        delete this.expenses[spaceId];
+      }
+      return !!ok;
+    },
+
     async invite(spaceId: string, email: string) {
       const space = this.byId(spaceId);
       if (!space) return false;
