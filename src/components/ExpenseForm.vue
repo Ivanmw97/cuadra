@@ -40,7 +40,9 @@
         </label>
         <template v-if="recordMine">
           <AppSelect v-model="recordCategory" label="Categoría en mi cuenta" :options="recordCategoryOptions" />
-          <p class="text-xs text-muted">Sale de tu cuenta el importe entero que has pagado. Lo que te devuelvan los demás lo apuntas al saldar el espacio.</p>
+          <AppSelect v-if="cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
+          <AppSelect v-if="showAccount" v-model="accountId" label="Pagar desde" :options="accountOptions" />
+          <p class="text-xs text-muted">Sale de {{ payWith === ACCOUNT ? 'tu cuenta' : 'la tarjeta' }} el importe entero que has pagado. Lo que te devuelvan los demás lo apuntas al saldar el espacio.</p>
         </template>
       </fieldset>
 
@@ -61,6 +63,8 @@ import AppField from './ui/AppField.vue';
 import AppModal from './ui/AppModal.vue';
 import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
+import { useAccountChoice } from '../composables/useAccountChoice';
+import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
@@ -95,6 +99,10 @@ const errors = reactive({ description: '', amount: '', split: '' });
 const memberList = computed(() => props.space.memberIds.map(id => ({ id, name: props.space.members[id]?.name ?? 'Miembro' })));
 const categories = useCategoryStore();
 const shared = useSharedRecord();
+const { cards, options: payOptions, cardIdOf } = usePayWith();
+const { accountId, options: accountOptions, visible: accountsVisible, reset: resetAccount, payload: accountPayload } = useAccountChoice();
+const payWith = ref(ACCOUNT);
+const showAccount = computed(() => recordMine.value && accountsVisible.value && payWith.value === ACCOUNT);
 const recordCategoryOptions = computed(() => categories.ofType('expense').map(c => ({ value: c.id, label: c.name })));
 const memberOptions = computed(() => memberList.value.map(m => ({ value: m.id, label: m.name })));
 
@@ -115,6 +123,8 @@ watch(open, isOpen => {
   const linked = e ? shared.linkedTo(e.id) : undefined;
   recordMine.value = e ? !!linked : true;
   recordCategory.value = linked?.categoryId ?? recordCategoryOptions.value[0]?.value ?? '';
+  payWith.value = linked?.cardId ?? ACCOUNT;
+  resetAccount(linked?.accountId);
   included.value = e ? Object.keys(e.split) : [...props.space.memberIds];
   for (const m of memberList.value) custom[m.id] = e?.split[m.id] ? (e.split[m.id] / 100).toFixed(2).replace('.', ',') : '';
   // Un reparto guardado se muestra como "iguales" solo si coincide con el reparto igualitario.
@@ -156,7 +166,7 @@ async function submit() {
   } else {
     saved = (await spaces.addExpense(props.space.id, { ...data, status: 'pending' })) ?? null;
   }
-  if (saved) await shared.sync(props.space.id, saved, mine, recordCategory.value);
+  if (saved) await shared.sync(props.space.id, saved, mine, recordCategory.value, { ...cardIdOf(payWith.value), ...(showAccount.value ? accountPayload() : {}) });
   const ok = !!saved;
   saving.value = false;
 

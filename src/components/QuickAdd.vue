@@ -34,10 +34,10 @@
 
     <AppField v-model="description" label="Descripción" placeholder="Café con Marta" />
     <PaymentFromMember v-if="type === 'income' && spaces.spaces.length" v-model:space="paySpace" v-model:person="payPerson" />
-    <AppSelect v-if="type === 'expense' && cards.length && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+    <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
     <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
     <AppSelect v-if="type === 'expense' && spaces.spaces.length" v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
-    <p v-if="shareWith && type === 'expense'" class="-mt-2 text-xs text-muted">Sale de tu cuenta entero y se reparte a partes iguales en el espacio.</p>
+    <p v-if="shareWith && type === 'expense'" class="-mt-2 text-xs text-muted">Se apunta entero en lo que elijas y se reparte a partes iguales en el espacio.</p>
 
     <AppButton block :icon="Check" :loading="saving" @click="save">{{ type === 'expense' ? 'Guardar gasto' : 'Guardar ingreso' }}</AppButton>
   </AppCard>

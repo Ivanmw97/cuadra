@@ -7,6 +7,9 @@ import type { Transaction } from '../types/Transaction';
 
 const SPACES_CATEGORY = 'Espacios compartidos';
 
+// Con qué se pagó: una tarjeta o una de tus cuentas.
+type PayTarget = { cardId?: string; accountId?: string };
+
 // Une lo que pagas en un espacio con tu cuenta personal.
 export function useSharedRecord() {
   const spaces = useSpaceStore();
@@ -16,15 +19,19 @@ export function useSharedRecord() {
   const linkedTo = (expenseId: string) => transactions.transactions.find(t => t.spaceExpenseId === expenseId);
 
   // Lo que pagaste tú sale entero de tu cuenta, aunque luego te devuelvan una parte.
-  async function record(spaceId: string, expense: SharedExpense, categoryId: string) {
-    return transactions.add({ type: 'expense', description: expense.description, categoryId, amountCents: expense.amountCents, date: expense.date, spaceId, spaceExpenseId: expense.id });
+  async function record(spaceId: string, expense: SharedExpense, categoryId: string, pay: PayTarget = {}) {
+    return transactions.add({ type: 'expense', description: expense.description, categoryId, amountCents: expense.amountCents, date: expense.date, spaceId, spaceExpenseId: expense.id, ...pay });
   }
 
-  async function sync(spaceId: string, expense: SharedExpense, mine: boolean, categoryId: string) {
+  async function sync(spaceId: string, expense: SharedExpense, mine: boolean, categoryId: string, pay: PayTarget = {}) {
     const linked = linkedTo(expense.id);
     if (!mine) return linked ? transactions.remove(linked.id) : true;
-    if (!linked) return !!(await record(spaceId, expense, categoryId));
-    return transactions.update({ ...linked, description: expense.description, amountCents: expense.amountCents, date: expense.date, categoryId });
+    if (!linked) return !!(await record(spaceId, expense, categoryId, pay));
+    const next: Transaction = { ...linked, description: expense.description, amountCents: expense.amountCents, date: expense.date, categoryId };
+    // Con la tarjeta o la cuenta anterior no se arrastra nada: el repositorio sustituye el documento entero.
+    delete next.cardId;
+    delete next.accountId;
+    return transactions.update({ ...next, ...pay });
   }
 
   async function unlink(expenseId: string) {
@@ -53,9 +60,7 @@ export function useSharedRecord() {
   async function addShared(space: Space, me: string, data: Omit<Transaction, 'id'>) {
     const expense = await spaces.addExpense(space.id, { description: data.description, amountCents: data.amountCents, paidBy: me, date: data.date, split: equalSplit(data.amountCents, space.memberIds), status: 'pending' });
     if (!expense) return false;
-    const own = { ...data };
-    delete own.cardId;
-    const created = await transactions.add({ ...own, spaceId: space.id, spaceExpenseId: expense.id });
+    const created = await transactions.add({ ...data, spaceId: space.id, spaceExpenseId: expense.id });
     if (!created) await spaces.removeExpense(space.id, expense.id);
     return !!created;
   }

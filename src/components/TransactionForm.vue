@@ -17,12 +17,12 @@
         <AppField v-model="description" label="Descripción" :placeholder="transfer ? 'Opcional' : 'Ej. Compra semanal'" :error="errors.description" />
 
         <AppSelect v-if="transfer" v-model="fromCard" label="Sacar de la tarjeta" :options="cardOptions" />
-        <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+        <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf" v-model="payWith" label="Pagar con" :options="payOptions" />
         <AppSelect v-if="showAccount" v-model="accountId" :label="transfer ? 'Entra en la cuenta' : type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
         <PaymentFromMember v-if="canReceive" v-model:space="paySpace" v-model:person="payPerson" />
         <template v-if="canShare">
           <AppSelect v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
-          <p v-if="shareWith" class="-mt-2 text-xs text-muted">Sale de tu cuenta el importe entero y se apunta en el espacio como pagado por ti, repartido a partes iguales entre todos. Podrás cambiar el reparto desde el espacio.</p>
+          <p v-if="shareWith" class="-mt-2 text-xs text-muted">Se apunta el importe entero en lo que elijas y en el espacio como pagado por ti, repartido a partes iguales entre todos. Podrás cambiar el reparto desde el espacio.</p>
         </template>
         <p v-if="transfer" class="-mt-2 text-xs text-muted">Entra en tu cuenta y sube lo que debes en la tarjeta. No cuenta como ingreso ni como gasto.</p>
 
