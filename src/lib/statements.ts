@@ -1,5 +1,5 @@
 import { currentMonth, daysInMonth, shiftMonth } from './dates';
-import type { Debt } from '../types/Debt';
+import type { Debt, FinancingPlan } from '../types/Debt';
 import type { Transaction } from '../types/Transaction';
 
 export interface Statement {
@@ -31,20 +31,61 @@ export function cardSpent(transactions: Transaction[], cardId: string, month: st
     .reduce((sum, t) => sum + t.amountCents, 0);
 }
 
+const monthsBetween = (from: string, to: string) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5)) - Number(from.slice(5));
+
+// Cuotas iguales; la última absorbe el céntimo que sobre del reparto.
+export function planPayment(plan: FinancingPlan, month: string): number {
+  const index = monthsBetween(plan.startMonth, month);
+  if (index < 0 || index >= plan.months) return 0;
+  const base = Math.floor(plan.totalCents / plan.months);
+  return index === plan.months - 1 ? plan.totalCents - base * (plan.months - 1) : base;
+}
+
+export function planPaidCount(plan: FinancingPlan, month: string): number {
+  return Math.min(Math.max(monthsBetween(plan.startMonth, month) + 1, 0), plan.months);
+}
+
+// Lo que queda por pagar del plan una vez cobrado el cargo de `month`; no cuenta hasta el mes en que se financia.
+export function planRemaining(plan: FinancingPlan, month: string): number {
+  if (plan.source && month < plan.source) return 0;
+  const count = planPaidCount(plan, month);
+  const base = Math.floor(plan.totalCents / plan.months);
+  return plan.totalCents - (count === plan.months ? plan.totalCents : base * count);
+}
+
+export const usesPlans = (debt: Debt) => debt.kind === 'card' && debt.plans !== undefined;
+
+export const plansBalance = (plans: FinancingPlan[], month: string) => plans.reduce((sum, p) => sum + planRemaining(p, month), 0);
+
 export function statementFor(debt: Debt, month: string, spent: number, today: string): Statement {
-  const financed = Math.min(Math.max(debt.financed?.[month] ?? 0, 0), spent);
+  const chargeOn = chargeDate(debt, month);
+  if (usesPlans(debt)) {
+    const plans = debt.plans ?? [];
+    const financed = plans.filter(p => p.source === month).reduce((sum, p) => sum + p.totalCents, 0);
+    const fixed = plans.reduce((sum, p) => sum + planPayment(p, month), 0);
+    return {
+      month,
+      spent,
+      financed: Math.min(financed, spent),
+      interest: 0,
+      fixed,
+      toPay: fixed + spent - Math.min(financed, spent),
+      balanceAfter: plansBalance(plans, month),
+      chargeOn,
+      due: chargeOn <= today
+    };
+  }
   const interest = Math.round((debt.balanceCents * debt.aprPercent) / 1200);
   const owed = debt.balanceCents + interest;
   const fixed = Math.min(debt.minPaymentCents, owed);
-  const chargeOn = chargeDate(debt, month);
   return {
     month,
     spent,
-    financed,
+    financed: 0,
     interest,
     fixed,
-    toPay: fixed + spent - financed,
-    balanceAfter: owed - fixed + financed,
+    toPay: fixed + spent,
+    balanceAfter: owed - fixed,
     chargeOn,
     due: chargeOn <= today
   };

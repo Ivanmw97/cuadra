@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chargeDate, statementFor, statementsFor } from '../../lib/statements';
+import { chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../../lib/statements';
 import { dueContributions, goalReachedMonth } from '../../lib/goals';
 import { balanceSeries, expensesByCategory, totals } from '../../lib/summary';
 import type { Debt } from '../../types/Debt';
@@ -30,14 +30,7 @@ describe('tarjeta de crédito', () => {
     expect(s.balanceAfter).toBe(310000);
   });
 
-  it('lo financiado no se cobra y sube la deuda', () => {
-    const s = statementFor({ ...card, financed: { '2026-12': 80000 } }, '2026-12', 160000, '2026-12-13');
-    expect(s.toPay).toBe(110000);
-    expect(s.balanceAfter).toBe(390000);
-  });
-
-  it('no deja financiar más de lo gastado ni cobra más de lo que se debe', () => {
-    expect(statementFor({ ...card, financed: { '2026-12': 999999 } }, '2026-12', 1000, '2026-12-13').financed).toBe(1000);
+  it('no cobra más de lo que se debe', () => {
     expect(statementFor({ ...card, balanceCents: 10000 }, '2026-12', 0, '2026-12-13').fixed).toBe(10000);
   });
 
@@ -54,6 +47,42 @@ describe('tarjeta de crédito', () => {
     const older = statementsFor({ ...card, closedThrough: '2026-10' }, [], '2026-12-13');
     expect(older.map(s => [s.month, s.due])).toEqual([['2026-11', true], ['2026-12', false]]);
     expect(older[1].balanceAfter).toBe(340000 - 30000 - 30000);
+  });
+});
+
+describe('financiaciones de tarjeta', () => {
+  const plan = { id: 'p', name: 'Noviembre', totalCents: 160000, months: 3, startMonth: '2026-12' };
+  const withPlans: Debt = { ...card, balanceCents: 160000, minPaymentCents: 0, plans: [plan], closedThrough: '2026-11' };
+
+  it('reparte en cuotas iguales y la última absorbe el sobrante', () => {
+    expect(planPayment(plan, '2026-12')).toBe(53333);
+    expect(planPayment(plan, '2027-02')).toBe(160000 - 53333 * 2);
+    expect(planPayment(plan, '2027-03')).toBe(0);
+    expect(planPayment(plan, '2026-11')).toBe(0);
+  });
+
+  it('lo que queda baja con cada pago y vale 0 antes de existir el plan', () => {
+    expect(planRemaining(plan, '2026-11')).toBe(160000);
+    expect(planRemaining(plan, '2026-12')).toBe(160000 - 53333);
+    expect(planRemaining(plan, '2027-02')).toBe(0);
+    expect(planRemaining({ ...plan, source: '2026-12' }, '2026-11')).toBe(0);
+  });
+
+  it('un plan de 4.000 € a 1 pago y otro de 1.600 € a 3 suman sus cuotas en el cargo', () => {
+    const debt: Debt = { ...withPlans, plans: [plan, { id: 'q', name: 'Sofá', totalCents: 400000, months: 1, startMonth: '2026-12' }] };
+    const s = statementFor(debt, '2026-12', 0, '2026-12-13');
+    expect(s.fixed).toBe(53333 + 400000);
+    expect(s.balanceAfter).toBe(plansBalance(debt.plans!, '2026-12'));
+  });
+
+  it('lo financiado del mes no se cobra y pasa a la deuda en cuotas desde el mes siguiente', () => {
+    const financed = { ...plan, id: 'f', totalCents: 100000, months: 2, startMonth: '2027-01', source: '2026-12' };
+    const debt: Debt = { ...withPlans, plans: [financed] };
+    const s = statementFor(debt, '2026-12', 160000, '2026-12-13');
+    expect(s.financed).toBe(100000);
+    expect(s.toPay).toBe(60000);
+    expect(s.balanceAfter).toBe(100000);
+    expect(statementFor(debt, '2027-01', 0, '2027-01-20').toPay).toBe(50000);
   });
 });
 

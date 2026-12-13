@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import type { Debt } from '../types/Debt';
 import { getRepositories } from '../repositories';
 import { attempt } from '../lib/attempt';
-import { monthLabel, today } from '../lib/dates';
+import { currentMonth, monthLabel, shiftMonth, today } from '../lib/dates';
 import { statementsFor } from '../lib/statements';
 import { useCategoryStore } from './categories';
 import { useTransactionStore } from './transactions';
@@ -47,13 +47,24 @@ export const useDebtStore = defineStore('debts', {
       return !!done;
     },
 
+    // Las tarjetas guardadas antes de las financiaciones pasan su deuda a un plan que se paga con el pago fijo que tenían.
+    async migrateCard(debt: Debt): Promise<Debt> {
+      if (debt.kind !== 'card' || debt.plans) return debt;
+      const next = shiftMonth(debt.closedThrough ?? shiftMonth(currentMonth(), -1), 1);
+      const months = debt.minPaymentCents > 0 ? Math.max(Math.ceil(debt.balanceCents / debt.minPaymentCents), 1) : 1;
+      const plans = debt.balanceCents > 0 ? [{ id: crypto.randomUUID(), name: 'Deuda anterior', totalCents: debt.balanceCents, months, startMonth: next }] : [];
+      const migrated = { ...debt, plans, closedThrough: debt.closedThrough ?? shiftMonth(currentMonth(), -1) };
+      return (await this.update(migrated)) ? migrated : debt;
+    },
+
     // Cobra los meses que ya tocaban: el cargo sale de la cuenta, la deuda financiada se actualiza y el mes queda cerrado.
     async settleDue() {
       const transactions = useTransactionStore();
       const categories = useCategoryStore();
       let created = 0;
 
-      for (const debt of [...this.debts]) {
+      for (const original of [...this.debts]) {
+        const debt = await this.migrateCard(original);
         const due = statementsFor(debt, transactions.transactions, today()).filter(s => s.due);
         if (due.length === 0) continue;
         const last = due[due.length - 1];

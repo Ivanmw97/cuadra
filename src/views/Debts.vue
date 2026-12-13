@@ -17,7 +17,7 @@
         </span>
         <div class="min-w-0 flex-1">
           <h2 class="truncate font-semibold">{{ debt.name }}</h2>
-          <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}<template v-if="debt.aprPercent > 0"> · {{ formatRate(debt.aprPercent) }} % TAE</template></p>
+          <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}<template v-if="debt.aprPercent > 0 && debt.kind !== 'card'"> · {{ formatRate(debt.aprPercent) }} % TAE</template></p>
         </div>
         <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
       </div>
@@ -30,20 +30,29 @@
         </p>
       </template>
 
-      <div v-if="debt.minPaymentCents > 0 || debt.dueDay > 0" class="flex flex-wrap gap-2">
-        <Chip v-if="debt.minPaymentCents > 0" tone="neutral">Pago fijo {{ formatMoney(debt.minPaymentCents) }} al mes</Chip>
+      <div v-if="fixedMonthly(debt) > 0 || debt.dueDay > 0" class="flex flex-wrap gap-2">
+        <Chip v-if="fixedMonthly(debt) > 0" tone="neutral">Pago fijo {{ formatMoney(fixedMonthly(debt)) }} al mes</Chip>
         <Chip v-if="debt.dueDay > 0" tone="warn">Se cobra el día {{ debt.dueDay }}</Chip>
       </div>
 
       <template v-if="debt.kind === 'card'">
+        <ul v-if="activePlans(debt).length" class="flex flex-col gap-2 text-sm">
+          <li v-for="plan in activePlans(debt)" :key="plan.id" class="flex flex-col gap-1.5 rounded-xl bg-bg p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="min-w-0 truncate font-medium">{{ plan.name }}</span>
+              <span class="shrink-0 tabular-nums text-muted">quedan {{ formatMoney(planRemaining(plan, closedMonth(debt))) }}</span>
+            </div>
+            <ProgressBar :percent="(planPaidCount(plan, closedMonth(debt)) / plan.months) * 100" :label="`Pagos de ${plan.name}`" />
+            <p class="text-[13px] text-muted">{{ planPaidCount(plan, closedMonth(debt)) }} de {{ plan.months }} pagos · {{ plan.months === 1 ? '1 pago' : `${plan.months} pagos` }} de {{ formatMoney(planPayment(plan, plan.startMonth)) }}</p>
+          </li>
+        </ul>
         <div v-for="s in upcoming(debt)" :key="s.month" class="flex flex-col gap-2 rounded-xl bg-bg p-3.5 text-sm">
           <div class="flex items-center justify-between gap-2">
             <span class="font-medium">Gastos de {{ monthLabel(s.month).toLowerCase() }}</span>
             <span class="font-semibold tabular-nums">{{ formatMoney(s.spent) }}</span>
           </div>
           <dl class="flex flex-col gap-1 text-[13px] text-muted">
-            <div v-if="s.fixed > 0" class="flex justify-between"><dt>Pago fijo de la deuda</dt><dd class="tabular-nums">{{ formatMoney(s.fixed) }}</dd></div>
-            <div v-if="s.interest > 0" class="flex justify-between"><dt>Intereses del mes</dt><dd class="tabular-nums">{{ formatMoney(s.interest) }}</dd></div>
+            <div v-if="s.fixed > 0" class="flex justify-between"><dt>Cuotas de tus financiaciones</dt><dd class="tabular-nums">{{ formatMoney(s.fixed) }}</dd></div>
             <div class="flex justify-between"><dt>Gastos que pagas entero</dt><dd class="tabular-nums">{{ formatMoney(s.spent - s.financed) }}</dd></div>
             <div v-if="s.financed > 0" class="flex justify-between"><dt>Gastos que financias</dt><dd class="tabular-nums">{{ formatMoney(s.financed) }}</dd></div>
           </dl>
@@ -84,13 +93,33 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppSelect v-model="kind" label="Tipo" :options="kindOptions" />
       <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco" :error="errors.name" />
-      <AppField v-model="balance" :label="kind === 'card' ? 'Deuda ya financiada en la tarjeta (€)' : 'Importe pendiente (€)'" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
-      <AppField v-if="kind === 'card'" v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Opcional" :error="errors.limit" />
-      <div class="grid gap-4 sm:grid-cols-2">
+      <AppField v-if="kind !== 'card'" v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
+      <AppField v-else v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Ej. 6000" :error="errors.limit" />
+      <div v-if="kind !== 'card'" class="grid gap-4 sm:grid-cols-2">
         <AppField v-model="apr" label="TAE (%)" inputmode="decimal" placeholder="Opcional" :error="errors.apr" />
         <AppField v-model="minPayment" label="Pago fijo al mes (€)" inputmode="decimal" placeholder="Opcional" :error="errors.minPayment" />
       </div>
-      <AppField v-model="dueDay" label="Día de cobro (1-31)" inputmode="numeric" placeholder="Opcional" :error="errors.dueDay" />
+
+      <fieldset v-if="kind === 'card'" class="flex flex-col gap-3">
+        <legend class="text-[13px] font-medium text-ink">¿Tienes algo financiado en esta tarjeta?</legend>
+        <p class="text-xs text-muted">Añade cada financiación: el importe total, en cuántos pagos mensuales y cuántos llevas ya. Por ejemplo, 1.600 € a 3 pagos, o 4.000 € en 1 solo pago.</p>
+        <div v-for="(row, index) in planRows" :key="index" class="flex flex-col gap-3 rounded-xl border border-line p-3.5">
+          <AppField v-model="row.name" label="Concepto" placeholder="Ej. Compra de noviembre" />
+          <div class="grid gap-3 sm:grid-cols-3">
+            <AppField v-model="row.total" label="Importe total (€)" inputmode="decimal" placeholder="0,00" />
+            <AppField v-model="row.months" label="Nº de pagos" inputmode="numeric" placeholder="3" />
+            <AppField v-model="row.paid" label="Ya pagados" inputmode="numeric" placeholder="0" />
+          </div>
+          <p v-if="rowSummary(row)" class="text-[13px] text-muted">{{ rowSummary(row) }}</p>
+          <p v-if="row.error" class="text-xs text-neg">{{ row.error }}</p>
+          <div><AppButton variant="ghost" :icon="Trash2" @click="planRows.splice(index, 1)">Quitar</AppButton></div>
+        </div>
+        <div><AppButton variant="secondary" :icon="Plus" @click="addPlanRow">Añadir financiación</AppButton></div>
+        <p v-if="planRows.length" class="rounded-xl bg-bg p-3 text-sm">
+          Deuda financiada: <span class="font-semibold tabular-nums">{{ formatMoney(rowsBalance) }}</span> · cuota fija al mes: <span class="font-semibold tabular-nums">{{ formatMoney(rowsMonthly) }}</span>
+        </p>
+      </fieldset>
+      <AppField v-model="dueDay" :label="kind === 'card' ? 'Día del mes en que se cobra la tarjeta (1-31)' : 'Día de cobro (1-31)'" inputmode="numeric" placeholder="Opcional" :error="errors.dueDay" />
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
@@ -104,13 +133,17 @@
       <p class="text-sm text-muted">
         Gastos de {{ financing ? monthLabel(financing.month).toLowerCase() : '' }}: {{ formatMoney(financing?.spent ?? 0) }}. Lo que financies no se cobra ese día: pasa a la deuda y lo vas pagando con el pago fijo de cada mes.
       </p>
-      <AppField v-model="financeAmount" label="Importe a financiar (€)" inputmode="decimal" placeholder="0,00" :error="financeError" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <AppField v-model="financeAmount" label="Importe a financiar (€)" inputmode="decimal" placeholder="0,00" :error="financeError" />
+        <AppField v-model="financeMonths" label="En cuántos pagos" inputmode="numeric" placeholder="3" :error="financeMonthsError" />
+      </div>
       <div class="flex gap-2">
         <AppButton variant="ghost" @click="financeAmount = ''">Nada</AppButton>
         <AppButton variant="ghost" @click="financeAmount = toInput(financing?.spent ?? 0)">Todo</AppButton>
       </div>
       <p v-if="financePreview" class="rounded-xl bg-bg p-3.5 text-sm">
         Se cobrarán <span class="font-semibold tabular-nums">{{ formatMoney(financePreview.toPay) }}</span> el {{ shortDate(financePreview.chargeOn) }} y tu deuda financiada será de <span class="font-semibold tabular-nums">{{ formatMoney(financePreview.balanceAfter) }}</span>.
+        <template v-if="financeInstallment"> Después pagarás {{ financeInstallment }}.</template>
       </p>
       <div class="flex justify-end gap-2.5">
         <AppButton variant="ghost" @click="financeOpen = false">Cancelar</AppButton>
@@ -152,9 +185,9 @@ import { useDebtStore } from '../store/debts';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '../lib/dates';
-import { statementFor, statementsFor, type Statement } from '../lib/statements';
+import { planPaidCount, planPayment, planRemaining, plansBalance, statementsFor, type Statement } from '../lib/statements';
 import { formatMoney, parseMoney } from '../lib/money';
-import type { Debt, DebtKind } from '../types/Debt';
+import type { Debt, DebtKind, FinancingPlan } from '../types/Debt';
 
 const debts = useDebtStore();
 const transactions = useTransactionStore();
@@ -170,6 +203,9 @@ const upcoming = (debt: Debt): Statement[] => statementsFor(debt, transactions.t
 const unsettled = (debt: Debt) => upcoming(debt).reduce((sum, s) => sum + s.spent, 0);
 const used = (debt: Debt) => debt.balanceCents + unsettled(debt);
 const usage = (debt: Debt) => Math.min((used(debt) / debt.limitCents) * 100, 100);
+const closedMonth = (debt: Debt) => debt.closedThrough ?? shiftMonth(currentMonth(), -1);
+const activePlans = (debt: Debt) => (debt.plans ?? []).filter(p => planRemaining(p, closedMonth(debt)) > 0 || p.startMonth > closedMonth(debt));
+const fixedMonthly = (debt: Debt) => (debt.kind === 'card' ? upcoming(debt)[0]?.fixed ?? 0 : debt.minPaymentCents);
 const nextPayment = (debt: Debt) => upcoming(debt).find(s => s.toPay > 0);
 
 const history = (id: string) => transactions.transactions.filter(t => t.debtId === id || t.cardId === id).slice(0, 3);
@@ -195,16 +231,46 @@ const minPayment = ref('');
 const dueDay = ref('');
 const errors = reactive({ name: '', balance: '', limit: '', apr: '', minPayment: '', dueDay: '' });
 
+interface PlanRow { name: string; total: string; months: string; paid: string; error: string }
+const planRows = ref<PlanRow[]>([]);
+const addPlanRow = () => planRows.value.push({ name: '', total: '', months: '', paid: '', error: '' });
+
+// Una fila válida da el total, los pagos y los ya hechos; null si falta algo o no cuadra.
+function parseRow(row: PlanRow) {
+  const total = parseMoney(row.total);
+  const months = Number(row.months);
+  const paid = row.paid.trim() ? Number(row.paid) : 0;
+  if (!total || total <= 0 || !Number.isInteger(months) || months < 1 || months > 120) return null;
+  if (!Number.isInteger(paid) || paid < 0 || paid >= months) return null;
+  return { total, months, paid };
+}
+
+function rowSummary(row: PlanRow) {
+  const parsed = parseRow(row);
+  if (!parsed) return '';
+  const first = Math.floor(parsed.total / parsed.months);
+  const left = parsed.months - parsed.paid;
+  return `${parsed.months === 1 ? '1 pago' : `${parsed.months} pagos`} de ${formatMoney(first)} · te quedan ${left} (${formatMoney(parsed.total - first * parsed.paid)})`;
+}
+
+const rowsParsed = computed(() => planRows.value.map(parseRow).filter(r => r !== null));
+const rowsBalance = computed(() => rowsParsed.value.reduce((sum, r) => sum + r.total - Math.floor(r.total / r.months) * r.paid, 0));
+const rowsMonthly = computed(() => rowsParsed.value.reduce((sum, r) => sum + Math.floor(r.total / r.months), 0));
+
 const toInput = (cents: number) => (cents > 0 ? (cents / 100).toFixed(2).replace('.', ',') : '');
 
 function resetErrors() {
   Object.assign(errors, { name: '', balance: '', limit: '', apr: '', minPayment: '', dueDay: '' });
 }
 
+// Las financiaciones que salen de gastos del mes se gestionan desde la tarjeta; aquí solo las que el usuario escribió.
+const manualPlans = (debt: Debt) => (debt.plans ?? []).filter(p => !p.source);
+
 function openNew() {
   editing.value = null;
   kind.value = 'card';
   name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
+  planRows.value = [];
   resetErrors();
   confirmingDelete.value = false;
   formOpen.value = true;
@@ -219,6 +285,13 @@ function edit(debt: Debt) {
   apr.value = debt.aprPercent > 0 ? String(debt.aprPercent).replace('.', ',') : '';
   minPayment.value = toInput(debt.minPaymentCents);
   dueDay.value = debt.dueDay > 0 ? String(debt.dueDay) : '';
+  planRows.value = manualPlans(debt).map(plan => ({
+    name: plan.name,
+    total: toInput(plan.totalCents),
+    months: String(plan.months),
+    paid: String(planPaidCount(plan, closedMonth(debt))),
+    error: ''
+  }));
   resetErrors();
   confirmingDelete.value = false;
   formOpen.value = true;
@@ -231,10 +304,11 @@ function optionalMoney(text: string): number | null {
 
 async function submit() {
   resetErrors();
-  const balanceCents = parseMoney(balance.value);
-  const limitCents = kind.value === 'card' ? optionalMoney(limit.value) : 0;
-  const minCents = optionalMoney(minPayment.value);
-  const aprValue = apr.value.trim() ? Number(apr.value.replace(',', '.')) : 0;
+  const isCard = kind.value === 'card';
+  const balanceCents = isCard ? 0 : parseMoney(balance.value);
+  const limitCents = isCard ? optionalMoney(limit.value) : 0;
+  const minCents = isCard ? 0 : optionalMoney(minPayment.value);
+  const aprValue = !isCard && apr.value.trim() ? Number(apr.value.replace(',', '.')) : 0;
   const day = dueDay.value.trim() ? Number(dueDay.value) : 0;
 
   if (!name.value.trim()) errors.name = 'Ponle un nombre.';
@@ -243,13 +317,30 @@ async function submit() {
   if (minCents === null) errors.minPayment = 'Escribe un importe válido.';
   if (!Number.isFinite(aprValue) || aprValue < 0 || aprValue > 100) errors.apr = 'Entre 0 y 100.';
   if (!Number.isInteger(day) || day < 0 || day > 31) errors.dueDay = 'Un día entre 1 y 31.';
-  if (Object.values(errors).some(Boolean) || balanceCents === null || limitCents === null || minCents === null) return;
 
+  let plansError = false;
+  for (const row of planRows.value) {
+    row.error = isCard && !parseRow(row) ? 'Revisa el importe, los pagos totales y los ya pagados (menos que el total).' : '';
+    plansError ||= !!row.error;
+  }
+  if (Object.values(errors).some(Boolean) || plansError || balanceCents === null || limitCents === null || minCents === null) return;
+
+  const closedThrough = editing.value ? closedMonth(editing.value) : shiftMonth(currentMonth(), -1);
   const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day };
-  // Una deuda nueva empieza a cobrarse desde este mes, sin reclamar meses anteriores.
-  const ok = editing.value
-    ? await debts.update({ ...editing.value, ...data })
-    : !!(await debts.add({ ...data, closedThrough: shiftMonth(currentMonth(), -1) }));
+
+  let saved: Omit<Debt, 'id'> & { id?: string } = { ...editing.value, ...data, closedThrough };
+  if (isCard) {
+    // La primera cuota que falta es la del próximo cargo; hacia atrás se cuentan los pagos que el usuario ya hizo.
+    const next = shiftMonth(closedThrough, 1);
+    const manual: FinancingPlan[] = planRows.value.map(row => {
+      const parsed = parseRow(row)!;
+      return { id: crypto.randomUUID(), name: row.name.trim() || 'Financiación', totalCents: parsed.total, months: parsed.months, startMonth: shiftMonth(next, -parsed.paid) };
+    });
+    const plans = [...(editing.value?.plans ?? []).filter(p => p.source), ...manual];
+    saved = { ...saved, plans, balanceCents: plansBalance(plans, closedThrough), minPaymentCents: 0 };
+  }
+
+  const ok = editing.value ? await debts.update(saved as Debt) : !!(await debts.add(saved as Omit<Debt, 'id'>));
   if (ok) {
     toast.success('Deuda guardada');
     formOpen.value = false;
@@ -271,40 +362,59 @@ async function remove() {
 const financeOpen = ref(false);
 const financing = ref<{ debt: Debt; month: string; spent: number } | null>(null);
 const financeAmount = ref('');
+const financeMonths = ref('3');
 const financeError = ref('');
+const financeMonthsError = ref('');
 
 function openFinance(debt: Debt, statement: Statement) {
+  const current = debt.plans?.find(p => p.source === statement.month);
   financing.value = { debt, month: statement.month, spent: statement.spent };
-  financeAmount.value = toInput(statement.financed);
-  financeError.value = '';
+  financeAmount.value = current ? toInput(current.totalCents) : '';
+  financeMonths.value = String(current?.months ?? 3);
+  financeError.value = financeMonthsError.value = '';
   financeOpen.value = true;
+}
+
+// El plan nuevo sustituye al que ya hubiera para ese mes; con 0 € se quita.
+function plansWithFinance(debt: Debt, month: string, cents: number, months: number): FinancingPlan[] {
+  const others = (debt.plans ?? []).filter(p => p.source !== month);
+  if (cents <= 0) return others;
+  const label = monthLabel(month).split(' ')[0].toLowerCase();
+  return [...others, { id: crypto.randomUUID(), name: `Gastos de ${label}`, totalCents: cents, months, startMonth: shiftMonth(month, 1), source: month }];
+}
+
+function readFinance() {
+  const cents = financeAmount.value.trim() ? parseMoney(financeAmount.value) : 0;
+  const months = Number(financeMonths.value);
+  return { cents, months };
 }
 
 const financePreview = computed(() => {
   if (!financing.value) return null;
-  const cents = financeAmount.value.trim() ? parseMoney(financeAmount.value) : 0;
-  if (cents === null || cents < 0 || cents > financing.value.spent) return null;
-  const { debt, month, spent } = financing.value;
-  const base = statementsFor({ ...debt, financed: { ...debt.financed, [month]: cents } }, transactions.transactions, today());
-  return base.find(s => s.month === month) ?? statementFor(debt, month, spent, today());
+  const { cents, months } = readFinance();
+  if (cents === null || cents < 0 || cents > financing.value.spent || !Number.isInteger(months) || months < 1 || months > 120) return null;
+  const { debt, month } = financing.value;
+  const next = { ...debt, plans: plansWithFinance(debt, month, cents, months) };
+  return statementsFor(next, transactions.transactions, today()).find(s => s.month === month) ?? null;
+});
+
+const financeInstallment = computed(() => {
+  const { cents, months } = readFinance();
+  if (!cents || cents <= 0 || !Number.isInteger(months) || months < 1) return '';
+  return `${months === 1 ? '1 pago' : `${months} pagos`} de ${formatMoney(Math.floor(cents / months))} desde el cargo de ${financing.value ? monthLabel(shiftMonth(financing.value.month, 2)).toLowerCase() : ''}`;
 });
 
 async function submitFinance() {
   if (!financing.value) return;
-  const cents = financeAmount.value.trim() ? parseMoney(financeAmount.value) : 0;
-  if (cents === null || cents < 0) {
-    financeError.value = 'Escribe un importe válido.';
-    return;
-  }
-  if (cents > financing.value.spent) {
-    financeError.value = 'No puedes financiar más de lo gastado.';
-    return;
-  }
+  const { cents, months } = readFinance();
+  financeError.value = financeMonthsError.value = '';
+  if (cents === null || cents < 0) financeError.value = 'Escribe un importe válido.';
+  else if (cents > financing.value.spent) financeError.value = 'No puedes financiar más de lo gastado.';
+  if (!Number.isInteger(months) || months < 1 || months > 120) financeMonthsError.value = 'Entre 1 y 120 pagos.';
+  if (financeError.value || financeMonthsError.value || cents === null) return;
+
   const { debt, month } = financing.value;
-  const financed = { ...debt.financed };
-  if (cents > 0) financed[month] = cents;
-  else delete financed[month];
-  if (await debts.update({ ...debt, financed })) {
+  if (await debts.update({ ...debt, plans: plansWithFinance(debt, month, cents, months) })) {
     toast.success('Financiación guardada');
     financeOpen.value = false;
   }
