@@ -62,7 +62,8 @@ const DEFAULT_BY_NAME: Record<string, string> = {
   deudas: 'banco',
   ahorro: 'hucha',
   traspasos: 'tarjeta',
-  préstamos: 'banco'
+  préstamos: 'banco',
+  'espacios compartidos': 'familia'
 };
 
 // Las categorías anteriores a los iconos usan uno según su nombre.

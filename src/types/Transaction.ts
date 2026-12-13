@@ -18,4 +18,7 @@ export interface Transaction {
   transferId?: string;
   // Dinero de un préstamo que entra en la cuenta (id de la deuda). Sube el saldo, pero no es un ingreso.
   loanOf?: string;
+  // Movimiento que viene de un espacio compartido. Un gasto con `spaceExpenseId` es lo que pagaste tú; un ingreso es un reembolso.
+  spaceId?: string;
+  spaceExpenseId?: string;
 }

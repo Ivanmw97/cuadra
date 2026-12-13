@@ -35,6 +35,7 @@
       <SpacePeople :space="space" :rows="people" :transfers="transfers" />
       <div v-if="transfers.length" class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <AppButton variant="secondary" :icon="Check" @click="settleAll">Marcar todo como pagado</AppButton>
+        <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm"><input v-model="reflect" type="checkbox" class="size-5 accent-(--accent)" /> Reflejar mi parte en mi cuenta</label>
         <span class="text-xs text-muted">Mueve los gastos de «Por pagar» a «Pagado».</span>
       </div>
     </AppCard>
@@ -61,6 +62,7 @@
           <p v-else class="text-sm text-muted">Aún no hay gastos este mes. Añade el primero con «Añadir gasto».</p>
           <div v-if="monthSummary.count" class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
             <AppButton v-if="!monthSummary.settled" variant="secondary" :icon="Check" @click="setMonthStatus('pending', 'paid')">Marcar el mes como pagado</AppButton>
+            <label v-if="!monthSummary.settled && monthSummary.transfers.length" class="flex min-h-11 cursor-pointer items-center gap-2 text-sm"><input v-model="reflect" type="checkbox" class="size-5 accent-(--accent)" /> Reflejar mi parte en mi cuenta</label>
             <AppButton v-else variant="ghost" @click="setMonthStatus('paid', 'pending')">Reabrir el mes</AppButton>
           </div>
         </AppCard>
@@ -243,7 +245,8 @@ import { artByKey } from '../lib/artSets';
 import { currentMonth, monthLabel, shortDate, today } from '../lib/dates';
 import { iconComponent } from '../lib/icons';
 import { formatMoney } from '../lib/money';
-import { balances, settlements } from '../lib/split';
+import { balances, settlements, type Transfer } from '../lib/split';
+import { useSharedRecord } from '../composables/useSharedRecord';
 import { expensesOfMonth, expensesOfYear, monthSummaries, personRows, summarizeMonth } from '../lib/spaceMonths';
 import type { ExpenseStatus, SharedExpense, SpaceKind } from '../types/Space';
 
@@ -302,7 +305,18 @@ const monthSummary = computed(() => summarizeMonth(expenses.value, month.value, 
 const monthItems = computed(() => expensesOfMonth(expenses.value, month.value).sort((a, b) => b.date.localeCompare(a.date)));
 const defaultDate = computed(() => (isOngoing.value && month.value !== currentMonth() ? `${month.value}-01` : today()));
 
+const shared = useSharedRecord();
+const reflect = ref(true);
+
+// Lo que me devuelven o pago al saldar entra o sale de mi cuenta personal.
+async function reflectSettlement(transfers: Transfer[]) {
+  const me = userStore.user?.id;
+  if (!reflect.value || !me || !space.value) return;
+  await shared.settle(space.value.id, space.value.name, transfers, me, id => nameOf(id), today());
+}
+
 async function setMonthStatus(from: ExpenseStatus, to: ExpenseStatus) {
+  if (to === 'paid') await reflectSettlement(monthSummary.value.transfers);
   for (const expense of monthItems.value.filter(e => e.status === from)) await spaces.updateExpense(spaceId.value, { ...expense, status: to });
   toast.success(to === 'paid' ? 'Mes marcado como pagado' : 'Mes reabierto');
 }
@@ -349,6 +363,7 @@ async function drop(status: ExpenseStatus) {
 }
 
 async function settleAll() {
+  await reflectSettlement(transfers.value);
   const pending = expenses.value.filter(e => e.status === 'pending');
   for (const expense of pending) await spaces.updateExpense(spaceId.value, { ...expense, status: 'paid' });
   toast.success('Gastos marcados como pagados');

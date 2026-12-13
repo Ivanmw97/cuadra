@@ -7,6 +7,9 @@
       <p v-else-if="editing?.loanOf" class="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
         Este movimiento es el dinero de un préstamo al entrar en tu cuenta. Para cambiarlo, bórralo y créalo de nuevo.
       </p>
+      <p v-else-if="editing?.spaceId" class="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
+        {{ editing.spaceExpenseId ? 'Este gasto es de un espacio compartido. Para cambiarlo, edítalo allí; se actualiza aquí. Si lo borras aquí, solo se quita de tu cuenta.' : 'Este movimiento viene de saldar un espacio compartido. Para cambiarlo, bórralo y créalo de nuevo.' }}
+      </p>
       <template v-else>
         <Segmented v-model="kind" label="Tipo de movimiento" :options="kindOptions" />
 
@@ -14,7 +17,11 @@
         <AppField v-model="description" label="Descripción" :placeholder="transfer ? 'Opcional' : 'Ej. Compra semanal'" :error="errors.description" />
 
         <AppSelect v-if="transfer" v-model="fromCard" label="Sacar de la tarjeta" :options="cardOptions" />
-        <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf" v-model="payWith" label="Pagar con" :options="payOptions" />
+        <AppSelect v-else-if="type === 'expense' && cards.length && !editing?.statementOf && !shareWith" v-model="payWith" label="Pagar con" :options="payOptions" />
+        <template v-if="canShare">
+          <AppSelect v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
+          <p v-if="shareWith" class="-mt-2 text-xs text-muted">Sale de tu cuenta el importe entero y se apunta en el espacio como pagado por ti, repartido a partes iguales entre todos. Podrás cambiar el reparto desde el espacio.</p>
+        </template>
         <p v-if="transfer" class="-mt-2 text-xs text-muted">Entra en tu cuenta y sube lo que debes en la tarjeta. No cuenta como ingreso ni como gasto.</p>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -28,7 +35,7 @@
           {{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}
         </AppButton>
         <AppButton variant="ghost" @click="open = false">Cancelar</AppButton>
-        <AppButton v-if="!editing?.transferId && !editing?.loanOf" type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir' }}</AppButton>
+        <AppButton v-if="!editing?.transferId && !editing?.loanOf && !editing?.spaceId" type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir' }}</AppButton>
       </div>
     </form>
   </AppModal>
@@ -44,10 +51,14 @@ import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
 import { useCategoryStore } from '../store/categories';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
+import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
+import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
 import { parseMoney } from '../lib/money';
 import { today } from '../lib/dates';
+import { equalSplit } from '../lib/split';
+import type { Space } from '../types/Space';
 import type { Transaction, TransactionType } from '../types/Transaction';
 
 const open = defineModel<boolean>({ default: false });
@@ -75,6 +86,11 @@ const kind = computed({
     if (!transfer.value) type.value = value as TransactionType;
   }
 });
+const spaces = useSpaceStore();
+const userStore = useUserStore();
+const shareWith = ref('');
+const shareOptions = computed(() => [{ value: '', label: 'Ninguno, solo mío' }, ...spaces.spaces.map(s => ({ value: s.id, label: s.name }))]);
+const canShare = computed(() => type.value === 'expense' && !transfer.value && !props.editing && spaces.spaces.length > 0);
 const amount = ref('');
 const description = ref('');
 const categoryId = ref('');
@@ -95,6 +111,7 @@ watch(open, isOpen => {
   Object.assign(errors, { amount: '', description: '', date: '' });
   const t = props.editing;
   transfer.value = false;
+  shareWith.value = '';
   fromCard.value = cards.value[0]?.id ?? '';
   type.value = t?.type ?? props.initialType ?? 'expense';
   amount.value = t ? (t.amountCents / 100).toFixed(2).replace('.', ',') : '';
@@ -135,6 +152,18 @@ async function submitTransfer(cents: number) {
   }
 }
 
+// El gasto se apunta en el espacio y en tu cuenta, enlazados; si falla lo segundo se deshace lo primero.
+async function addShared(space: Space, cents: number, data: Omit<Transaction, 'id'>) {
+  const me = userStore.user!.id;
+  const expense = await spaces.addExpense(space.id, { description: data.description, amountCents: cents, paidBy: me, date: data.date, split: equalSplit(cents, space.memberIds), status: 'pending' });
+  if (!expense) return false;
+  const own = { ...data };
+  delete own.cardId;
+  const created = await transactions.add({ ...own, spaceId: space.id, spaceExpenseId: expense.id });
+  if (!created) await spaces.removeExpense(space.id, expense.id);
+  return !!created;
+}
+
 async function submit() {
   const cents = parseMoney(amount.value);
   errors.amount = cents && cents > 0 ? '' : 'Escribe un importe mayor que 0.';
@@ -160,9 +189,13 @@ async function submit() {
   if (data.type === 'income' || payWith.value === ACCOUNT) delete base.cardId;
 
   saving.value = true;
-  const ok = props.editing
-    ? await transactions.update({ ...(base as Transaction), ...data })
-    : !!(await transactions.add(data));
+  let ok: boolean;
+  const space = canShare.value ? spaces.spaces.find(s => s.id === shareWith.value) : undefined;
+  if (space && userStore.user) {
+    ok = await addShared(space, cents, data);
+  } else {
+    ok = props.editing ? await transactions.update({ ...(base as Transaction), ...data }) : !!(await transactions.add(data));
+  }
   saving.value = false;
 
   if (ok) {

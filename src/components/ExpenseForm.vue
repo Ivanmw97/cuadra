@@ -33,6 +33,17 @@
 
       <AppField v-model="notes" label="Notas (opcional)" placeholder="Ej. Incluye la factura de la luz" />
 
+      <fieldset v-if="paidBy === userStore.user?.id" class="flex flex-col gap-3 rounded-xl border border-line p-3.5">
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input v-model="recordMine" type="checkbox" class="size-5 accent-(--accent)" />
+          Registrarlo también en mi cuenta
+        </label>
+        <template v-if="recordMine">
+          <AppSelect v-model="recordCategory" label="Categoría en mi cuenta" :options="recordCategoryOptions" />
+          <p class="text-xs text-muted">Sale de tu cuenta el importe entero que has pagado. Lo que te devuelvan los demás lo apuntas al saldar el espacio.</p>
+        </template>
+      </fieldset>
+
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="open = false">Cancelar</AppButton>
@@ -50,6 +61,8 @@ import AppField from './ui/AppField.vue';
 import AppModal from './ui/AppModal.vue';
 import AppSelect from './ui/AppSelect.vue';
 import Segmented from './ui/Segmented.vue';
+import { useCategoryStore } from '../store/categories';
+import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
@@ -73,11 +86,16 @@ const notes = ref('');
 const mode = ref<'equal' | 'custom'>('equal');
 const included = ref<string[]>([]);
 const custom = reactive<Record<string, string>>({});
+const recordMine = ref(true);
+const recordCategory = ref('');
 const saving = ref(false);
 const confirmingDelete = ref(false);
 const errors = reactive({ description: '', amount: '', split: '' });
 
 const memberList = computed(() => props.space.memberIds.map(id => ({ id, name: props.space.members[id]?.name ?? 'Miembro' })));
+const categories = useCategoryStore();
+const shared = useSharedRecord();
+const recordCategoryOptions = computed(() => categories.ofType('expense').map(c => ({ value: c.id, label: c.name })));
 const memberOptions = computed(() => memberList.value.map(m => ({ value: m.id, label: m.name })));
 
 const totalCents = computed(() => parseMoney(amount.value) ?? 0);
@@ -94,6 +112,9 @@ watch(open, isOpen => {
   paidBy.value = e?.paidBy ?? userStore.user?.id ?? props.space.memberIds[0];
   date.value = e?.date ?? props.defaultDate ?? today();
   notes.value = e?.notes ?? '';
+  const linked = e ? shared.linkedTo(e.id) : undefined;
+  recordMine.value = e ? !!linked : true;
+  recordCategory.value = linked?.categoryId ?? recordCategoryOptions.value[0]?.value ?? '';
   included.value = e ? Object.keys(e.split) : [...props.space.memberIds];
   for (const m of memberList.value) custom[m.id] = e?.split[m.id] ? (e.split[m.id] / 100).toFixed(2).replace('.', ',') : '';
   // Un reparto guardado se muestra como "iguales" solo si coincide con el reparto igualitario.
@@ -127,9 +148,16 @@ async function submit() {
   const data = { description: description.value.trim(), amountCents: cents, paidBy: paidBy.value, date: date.value, split, notes: notes.value.trim() || undefined };
 
   saving.value = true;
-  const ok = props.editing
-    ? await spaces.updateExpense(props.space.id, { ...props.editing, ...data })
-    : !!(await spaces.addExpense(props.space.id, { ...data, status: 'pending' }));
+  const mine = recordMine.value && paidBy.value === userStore.user?.id && !!recordCategory.value;
+  let saved: SharedExpense | null;
+  if (props.editing) {
+    const next = { ...props.editing, ...data };
+    saved = (await spaces.updateExpense(props.space.id, next)) ? next : null;
+  } else {
+    saved = (await spaces.addExpense(props.space.id, { ...data, status: 'pending' })) ?? null;
+  }
+  if (saved) await shared.sync(props.space.id, saved, mine, recordCategory.value);
+  const ok = !!saved;
   saving.value = false;
 
   if (ok) {
@@ -144,7 +172,9 @@ async function remove() {
     confirmingDelete.value = true;
     return;
   }
-  if (await spaces.removeExpense(props.space.id, props.editing.id)) {
+  const id = props.editing.id;
+  if (await spaces.removeExpense(props.space.id, id)) {
+    await shared.unlink(id);
     toast.success('Gasto borrado');
     open.value = false;
   }

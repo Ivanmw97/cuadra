@@ -1,5 +1,6 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}`">
+    <Segmented v-if="hasSpaceMoves" v-model="scope" label="Qué ver en el Resumen" :options="SCOPE_OPTIONS" />
     <MonthPicker v-model="month" />
     <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
@@ -231,6 +232,7 @@ import DonutChart from '../components/ui/DonutChart.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import MonthPicker from '../components/ui/MonthPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import Segmented from '../components/ui/Segmented.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import Sparkline from '../components/ui/Sparkline.vue';
 import UserAvatar from '../components/ui/Avatar.vue';
@@ -282,16 +284,24 @@ const editing = ref<Transaction | null>(null);
 const isCurrentMonth = computed(() => month.value === currentMonth());
 const elapsedDays = computed(() => (isCurrentMonth.value ? Number(today().slice(8, 10)) : daysInMonth(month.value)));
 
-const monthTransactions = computed(() => inMonth(transactions.transactions, month.value));
+// Lo que viene de espacios compartidos se puede ver aparte, junto a lo personal o todo junto.
+const scope = ref<'all' | 'personal' | 'spaces'>('all');
+const SCOPE_OPTIONS = [{ value: 'all', label: 'Todo' }, { value: 'personal', label: 'Personal' }, { value: 'spaces', label: 'Espacios' }];
+const hasSpaceMoves = computed(() => transactions.transactions.some(t => t.spaceId));
+const scoped = computed(() => {
+  if (!hasSpaceMoves.value || scope.value === 'all') return transactions.transactions;
+  return transactions.transactions.filter(t => (scope.value === 'spaces') === !!t.spaceId);
+});
+const monthTransactions = computed(() => inMonth(scoped.value, month.value));
 const summary = computed(() => totals(monthTransactions.value));
 const hasData = computed(() => monthTransactions.value.length > 0);
 const byCategory = computed(() => expensesByCategory(monthTransactions.value, categories.categories));
-const recent = computed(() => transactions.transactions.slice(0, 7));
+const recent = computed(() => scoped.value.slice(0, 7));
 
 
 const prevMonth = computed(() => shiftMonth(month.value, -1));
 const prevMonthName = computed(() => monthLabel(prevMonth.value).split(' ')[0].toLowerCase());
-const prevTransactions = computed(() => inMonth(transactions.transactions, prevMonth.value));
+const prevTransactions = computed(() => inMonth(scoped.value, prevMonth.value));
 
 // Cargos de tarjeta que aún caen este mes: salen de la cuenta aunque las compras fueran del mes pasado.
 const pendingCardCharges = computed(() => {
@@ -323,7 +333,7 @@ const projection = computed(() =>
 const prevDay = computed(() => Math.min(elapsedDays.value, daysInMonth(prevMonth.value)));
 const balanceDiff = computed(() => {
   if (!prevTransactions.value.length) return null;
-  const prevBalance = balanceSeries(transactions.transactions, prevMonth.value, prevDay.value)[prevDay.value - 1];
+  const prevBalance = balanceSeries(scoped.value, prevMonth.value, prevDay.value)[prevDay.value - 1];
   return summary.value.balance - prevBalance;
 });
 
@@ -399,7 +409,7 @@ const spaceRows = computed(() => {
 
 function balanceChart() {
   const lastDay = elapsedDays.value;
-  const data = balanceSeries(transactions.transactions, month.value, lastDay).map(c => c / 100);
+  const data = balanceSeries(scoped.value, month.value, lastDay).map(c => c / 100);
   const accent = cssVar('--accent');
   const muted = cssVar('--muted');
   return {
