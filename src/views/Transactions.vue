@@ -5,7 +5,7 @@
     <AppButton :icon="Plus" @click="openNew">Añadir movimiento</AppButton>
   </PageHeader>
 
-  <AppCard class="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+  <AppCard class="relative z-20 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
     <AppField v-model="search" label="Buscar" :icon="Search" placeholder="Descripción" inputmode="search" />
     <AppSelect v-model="typeFilter" label="Tipo" :options="[{ value: 'all', label: 'Todos' }, { value: 'expense', label: 'Gastos' }, { value: 'income', label: 'Ingresos' }]" />
     <AppSelect v-model="categoryFilter" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
