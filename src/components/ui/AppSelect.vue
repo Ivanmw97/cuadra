@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="relative flex flex-col gap-1.5">
-    <span :id="`${id}-label`" class="text-[13px] font-medium text-ink">{{ label }}</span>
+    <span :id="`${id}-label`" class="text-[13px] font-medium text-ink" :class="{ 'sr-only': hideLabel }">{{ label }}</span>
     <button
       :id="id"
       type="button"
@@ -55,6 +55,7 @@ const model = defineModel<string>({ default: '' });
 
 const props = defineProps<{
   label: string;
+  hideLabel?: boolean;
   options: { value: string; label: string }[];
 }>();
 

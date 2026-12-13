@@ -1,6 +1,6 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${scopeHint}`">
-    <Segmented v-if="hasSpaceMoves" v-model="scope" label="Qué movimientos ver" :options="SCOPE_OPTIONS" />
+    <ScopeFilter />
     <MonthPicker v-model="month" />
     <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
@@ -234,7 +234,8 @@ import DonutChart from '../components/ui/DonutChart.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import MonthPicker from '../components/ui/MonthPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
-import Segmented from '../components/ui/Segmented.vue';
+import ScopeFilter from '../components/ScopeFilter.vue';
+import { useScope } from '../composables/useScope';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import Sparkline from '../components/ui/Sparkline.vue';
 import UserAvatar from '../components/ui/Avatar.vue';
@@ -292,11 +293,10 @@ const isCurrentMonth = computed(() => month.value === currentMonth());
 const elapsedDays = computed(() => (isCurrentMonth.value ? Number(today().slice(8, 10)) : daysInMonth(month.value)));
 
 // El filtro cambia lo que se cuenta (ingresos, gastos, categorías, lista); el saldo es siempre el de la cuenta real.
-const scope = ref<'all' | 'mine' | 'spaces'>('all');
-const SCOPE_OPTIONS = [{ value: 'all', label: 'Todo' }, { value: 'mine', label: 'Personal' }, { value: 'spaces', label: 'Espacios' }];
+const { scope, scopeSpace, apply: applyScope } = useScope();
 const hasSpaceMoves = computed(() => transactions.transactions.some(t => t.spaceId));
-const scopeHint = computed(() => (!hasSpaceMoves.value || scope.value === 'all' ? '' : scope.value === 'mine' ? ' · solo lo personal' : ' · solo lo de espacios'));
-const scoped = computed(() => transactions.transactions.filter(t => scope.value === 'all' || !hasSpaceMoves.value || (scope.value === 'spaces') === !!t.spaceId));
+const scopeHint = computed(() => (!hasSpaceMoves.value || scope.value === 'all' ? '' : scope.value === 'mine' ? ' · solo lo personal' : (scopeSpace.value ? ` · solo ${spaces.byId(scopeSpace.value)?.name ?? 'el espacio'}` : ' · solo lo de espacios')));
+const scoped = computed(() => applyScope(transactions.transactions, hasSpaceMoves.value));
 const monthTransactions = computed(() => inMonth(scoped.value, month.value));
 const summary = computed(() => totals(monthTransactions.value));
 const realSummary = computed(() => totals(inMonth(transactions.transactions, month.value)));

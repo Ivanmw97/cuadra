@@ -57,6 +57,12 @@
   </AppCard>
 
   <AppCard class="flex flex-col gap-4">
+    <h2 class="font-display text-lg font-semibold">Espacios y gastos compartidos</h2>
+    <Segmented :model-value="defaultScope" label="Qué ver al abrir la app" :options="SCOPE_OPTIONS" @update:model-value="setDefault($event as Scope)" />
+    <p class="text-sm text-muted">Elige si el Resumen, Movimientos y Estadísticas empiezan mostrando todo, solo lo personal o solo lo de espacios. Puedes cambiarlo en cada pantalla.</p>
+  </AppCard>
+
+  <AppCard class="flex flex-col gap-4">
     <h2 class="font-display text-lg font-semibold">Categorías</h2>
     <ul class="grid gap-2 sm:grid-cols-2">
       <li v-for="category in categories.categories" :key="category.id" class="flex items-center gap-2.5 rounded-xl border border-line px-3 py-1.5">
@@ -162,6 +168,7 @@ import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
 import { authService } from '../services/auth';
 import { useProfile } from '../composables/useProfile';
+import { SCOPE_OPTIONS, useScope, type Scope } from '../composables/useScope';
 import { ACCENTS, useTheme, type ThemePreference } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { buildBackup, parseBackup } from '../lib/backup';
@@ -175,6 +182,7 @@ import type { Category } from '../types/Category';
 import type { TransactionType } from '../types/Transaction';
 
 const router = useRouter();
+const { defaultScope, setDefault } = useScope();
 const userStore = useUserStore();
 const categories = useCategoryStore();
 const transactions = useTransactionStore();

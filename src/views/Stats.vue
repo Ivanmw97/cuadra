@@ -1,5 +1,6 @@
 <template>
   <PageHeader title="Estadísticas" subtitle="Cómo evolucionan tus ingresos y gastos.">
+    <ScopeFilter />
     <Segmented v-model="range" label="Periodo" :options="[{ value: '3', label: '3 meses' }, { value: '6', label: '6 meses' }, { value: '12', label: '12 meses' }]" />
   </PageHeader>
 
@@ -39,6 +40,8 @@ import ChartCanvas from '../components/ui/ChartCanvas.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import Segmented from '../components/ui/Segmented.vue';
+import ScopeFilter from '../components/ScopeFilter.vue';
+import { useScope } from '../composables/useScope';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
 import { cssVar } from '../lib/chartTheme';
@@ -47,6 +50,8 @@ import { formatMoney } from '../lib/money';
 import { expensesByCategory, monthlyTotals } from '../lib/summary';
 
 const transactions = useTransactionStore();
+const { apply: applyScope } = useScope();
+const scopedTransactions = computed(() => applyScope(transactions.transactions, transactions.transactions.some(t => t.spaceId)));
 const categories = useCategoryStore();
 
 const range = ref('6');
@@ -56,7 +61,7 @@ const months = computed(() => {
   return Array.from({ length: count }, (_, i) => shiftMonth(currentMonth(), i - count + 1));
 });
 
-const points = computed(() => monthlyTotals(transactions.transactions, months.value));
+const points = computed(() => monthlyTotals(scopedTransactions.value, months.value));
 
 const periodTotals = computed(() => ({
   income: points.value.reduce((sum, p) => sum + p.income, 0),
@@ -64,7 +69,7 @@ const periodTotals = computed(() => ({
 }));
 
 const categoryRows = computed(() =>
-  expensesByCategory(transactions.transactions.filter(t => months.value.includes(monthOf(t.date))), categories.categories)
+  expensesByCategory(scopedTransactions.value.filter(t => months.value.includes(monthOf(t.date))), categories.categories)
 );
 
 function barChart() {

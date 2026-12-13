@@ -1,5 +1,6 @@
 <template>
   <PageHeader title="Movimientos" :subtitle="`${filtered.length} ${filtered.length === 1 ? 'movimiento' : 'movimientos'}`">
+    <ScopeFilter />
     <AppButton variant="secondary" :icon="Download" @click="exportCsv">Exportar CSV</AppButton>
     <AppButton :icon="Plus" @click="openNew">Añadir movimiento</AppButton>
   </PageHeader>
@@ -38,6 +39,8 @@
 import { computed, ref, watch } from 'vue';
 import { ArrowLeftRight, Download, Plus, Search } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
+import ScopeFilter from '../components/ScopeFilter.vue';
+import { useScope } from '../composables/useScope';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppSelect from '../components/ui/AppSelect.vue';
@@ -55,6 +58,7 @@ import type { Transaction } from '../types/Transaction';
 const PAGE_SIZE = 20;
 
 const transactions = useTransactionStore();
+const { apply: applyScope } = useScope();
 const categories = useCategoryStore();
 
 const search = ref('');
@@ -68,7 +72,7 @@ const editing = ref<Transaction | null>(null);
 
 const filtered = computed(() => {
   const query = search.value.trim().toLowerCase();
-  return transactions.transactions.filter(t =>
+  return applyScope(transactions.transactions, transactions.transactions.some(t => t.spaceId)).filter(t =>
     monthOf(t.date) === month.value &&
     (typeFilter.value === 'all' || t.type === typeFilter.value) &&
     (categoryFilter.value === 'all' || t.categoryId === categoryFilter.value) &&
