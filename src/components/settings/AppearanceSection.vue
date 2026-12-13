@@ -9,7 +9,7 @@
     />
     <fieldset class="flex flex-col gap-2.5">
       <legend class="text-[13px] font-medium text-ink">Color de acento</legend>
-      <div class="flex flex-wrap gap-2.5">
+      <div class="flex flex-wrap gap-3.5 p-2">
         <button
           v-for="option in ACCENTS"
           :key="option.id"

@@ -20,7 +20,7 @@
     </div>
     <fieldset class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">O elige un avatar</legend>
-      <div class="grid grid-cols-4 gap-3 sm:grid-cols-7">
+      <div class="grid grid-cols-4 gap-x-3 gap-y-5 p-2 sm:grid-cols-7">
         <button
           type="button"
           :aria-pressed="!photo && !avatarId"
@@ -46,7 +46,7 @@
     </fieldset>
     <fieldset v-if="!photo && !avatarId" class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">Color de tus iniciales</legend>
-      <div class="flex flex-wrap gap-2.5">
+      <div class="flex flex-wrap gap-3.5 p-2">
         <button
           v-for="index in 8"
           :key="index"
