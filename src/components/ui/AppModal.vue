@@ -2,7 +2,7 @@
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto w-[calc(100%-2rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+    class="m-auto w-[calc(100%-2rem)] overflow-visible rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
     :class="wide ? 'max-w-2xl' : 'max-w-md'"
     @close="open = false"
     @click="onBackdropClick"

@@ -62,11 +62,13 @@ onMounted(async () => {
 
   if (userStore.user || userStore.isGuestMode) await loadAll();
 
+  await router.isReady();
   if (route.path === '/') router.push(userStore.user || userStore.isGuestMode ? '/dashboard' : '/auth');
 });
 
-watch(() => userStore.user?.id, async id => {
-  if (id || userStore.isGuestMode) await loadAll();
+// Se recarga al entrar con cuenta o como invitado desde la pantalla de acceso.
+watch(() => [userStore.user?.id, userStore.isGuestMode] as const, async ([id, guest]) => {
+  if (id || guest) await loadAll();
 });
 
 watch(() => route.path, () => (menuOpen.value = false));

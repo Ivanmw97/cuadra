@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { watch } from 'vue';
 import { useUserStore } from '../store/user';
 
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
@@ -41,19 +40,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   const userStore = useUserStore();
 
-  if (userStore.isLoading) {
-    await new Promise<void>(resolve => {
-      const stop = watch(
-        () => userStore.isLoading,
-        loading => {
-          if (!loading) {
-            stop();
-            resolve();
-          }
-        }
-      );
-    });
-  }
+  await userStore.initialize();
 
   const isAuthenticated = userStore.user !== null || userStore.isGuestMode;
 

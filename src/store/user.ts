@@ -32,6 +32,8 @@ function resetDataStores() {
   if (ids.includes('recurring')) useRecurringStore().$reset();
 }
 
+let initialization: Promise<void> | null = null;
+
 export const useUserStore = defineStore('user', {
   state: () => ({
     user: null as AppUser | null,
@@ -44,7 +46,13 @@ export const useUserStore = defineStore('user', {
       this.user = user;
     },
 
-    async initialize() {
+    // La sesión se restaura una sola vez; el router y App esperan a la misma promesa.
+    initialize() {
+      initialization ??= this.restoreSession();
+      return initialization;
+    },
+
+    async restoreSession() {
       this.isLoading = true;
       try {
         if (localStorage.getItem('guestMode') === 'true') {
