@@ -28,7 +28,7 @@
           </div>
           <div class="flex flex-col gap-1.5">
             <h2 class="truncate font-display text-lg font-semibold">{{ space.name }}</h2>
-            <p class="text-sm opacity-80">{{ space.memberIds.length }} {{ space.memberIds.length === 1 ? 'miembro' : 'miembros' }}<template v-if="space.invitedEmails.length"> · {{ space.invitedEmails.length }} invitación(es) pendiente(s)</template></p>
+            <p class="text-sm opacity-80">{{ space.kind === 'ongoing' ? 'Mes a mes' : 'Viaje o evento' }} · {{ space.memberIds.length }} {{ space.memberIds.length === 1 ? 'miembro' : 'miembros' }}<template v-if="space.invitedEmails.length"> · {{ space.invitedEmails.length }} invitación(es) pendiente(s)</template></p>
           </div>
         </CardArt>
       </RouterLink>
@@ -44,6 +44,11 @@
   <AppModal v-model="createOpen" title="Nuevo espacio">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="create">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Piso, Viaje a Roma, Pareja" :error="nameError" />
+      <div class="flex flex-col gap-2">
+        <span class="text-[13px] font-medium text-ink">¿Qué vais a compartir?</span>
+        <Segmented v-model="kind" block label="¿Qué vais a compartir?" :options="KIND_OPTIONS" />
+        <p class="text-xs text-muted">{{ kind === 'ongoing' ? 'Gastos que se repiten cada mes (alquiler, luz, súper). Verás abril, mayo, junio… por separado, quién debe a quién cada mes y un total general.' : 'Un viaje, una cena o un evento. Todos los gastos van a un único reparto, sin separar por meses.' }}</p>
+      </div>
       <SkinPicker v-model="skin" set="space" label="Portada" />
       <IconPicker v-model="icon" />
       <div class="flex justify-end gap-2.5">
@@ -66,13 +71,14 @@ import CardArt from '../components/ui/CardArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import Segmented from '../components/ui/Segmented.vue';
 import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
 import { ART_SETS, artByKey } from '../lib/artSets';
 import { iconComponent } from '../lib/icons';
-import type { Space } from '../types/Space';
+import type { Space, SpaceKind } from '../types/Space';
 
 const router = useRouter();
 const spaces = useSpaceStore();
@@ -85,13 +91,15 @@ const nameError = ref('');
 const creating = ref(false);
 const skin = ref(ART_SETS.space[0].id);
 const icon = ref('familia');
+const kind = ref<SpaceKind>('ongoing');
+const KIND_OPTIONS = [{ value: 'ongoing', label: 'Día a día (casa)' }, { value: 'project', label: 'Viaje o evento' }];
 
 async function create() {
   nameError.value = name.value.trim() ? '' : 'Ponle un nombre.';
   if (nameError.value) return;
 
   creating.value = true;
-  const space = await spaces.create(name.value.trim(), { skin: skin.value, icon: icon.value });
+  const space = await spaces.create(name.value.trim(), { skin: skin.value, icon: icon.value, kind: kind.value });
   creating.value = false;
   if (space) {
     createOpen.value = false;

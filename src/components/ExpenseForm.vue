@@ -59,7 +59,7 @@ import { equalSplit, splitTotal } from '../lib/split';
 import type { SharedExpense, Space } from '../types/Space';
 
 const open = defineModel<boolean>({ default: false });
-const props = defineProps<{ space: Space; editing?: SharedExpense | null }>();
+const props = defineProps<{ space: Space; editing?: SharedExpense | null; defaultDate?: string }>();
 
 const spaces = useSpaceStore();
 const userStore = useUserStore();
@@ -92,7 +92,7 @@ watch(open, isOpen => {
   description.value = e?.description ?? '';
   amount.value = e ? (e.amountCents / 100).toFixed(2).replace('.', ',') : '';
   paidBy.value = e?.paidBy ?? userStore.user?.id ?? props.space.memberIds[0];
-  date.value = e?.date ?? today();
+  date.value = e?.date ?? props.defaultDate ?? today();
   notes.value = e?.notes ?? '';
   included.value = e ? Object.keys(e.split) : [...props.space.memberIds];
   for (const m of memberList.value) custom[m.id] = e?.split[m.id] ? (e.split[m.id] / 100).toFixed(2).replace('.', ',') : '';

@@ -3,9 +3,13 @@ export interface SpaceMember {
   email: string;
 }
 
+// 'ongoing': gastos del día a día que se ven mes a mes (casa, piso, pareja). 'project': un viaje o evento con un único reparto.
+export type SpaceKind = 'ongoing' | 'project';
+
 export interface SpaceLook {
   skin: string;
   icon: string;
+  kind: SpaceKind;
 }
 
 export interface Space {
@@ -19,6 +23,8 @@ export interface Space {
   // Portada del espacio: diseño (lib/cardSkins.ts) e icono (lib/icons.ts).
   skin?: string;
   icon?: string;
+  // Los espacios anteriores a este campo se tratan como 'project'.
+  kind?: SpaceKind;
 }
 
 export type ExpenseStatus = 'pending' | 'paid' | 'settled';
