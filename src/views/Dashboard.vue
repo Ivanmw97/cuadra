@@ -14,6 +14,7 @@
         <div class="flex flex-wrap gap-2">
           <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
           <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(projection) }}</Chip>
+          <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
         </div>
       </div>
       <ChartCanvas v-if="hasData" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
@@ -33,6 +34,24 @@
       <Sparkline :values="kpi.series" :color="kpi.color" />
     </AppCard>
   </section>
+
+  <AppCard v-if="cardPlan.length && isCurrentMonth" class="flex flex-col gap-4">
+    <div class="flex items-center">
+      <h2 class="flex-1 font-display text-base font-semibold">Tarjetas: lo que saldrá de tu cuenta</h2>
+      <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Gestionar</RouterLink>
+    </div>
+    <ul class="grid gap-3 md:grid-cols-2">
+      <li v-for="s in cardPlan" :key="`${s.card.id}-${s.month}`" class="flex flex-col gap-2 rounded-xl bg-hover p-4 text-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium">{{ s.card.name }} · gastos de {{ monthLabel(s.month).split(' ')[0].toLowerCase() }}</span>
+          <span class="font-semibold tabular-nums">{{ formatMoney(s.spent) }}</span>
+        </div>
+        <div class="flex justify-between text-[13px] text-muted"><span>Sale de tu cuenta el {{ shortDate(s.chargeOn) }}</span><span class="tabular-nums text-neg">−{{ formatMoney(s.toPay) }}</span></div>
+        <div v-if="s.financed > 0" class="flex justify-between text-[13px] text-muted"><span>Financiado: se queda en tu cuenta</span><span class="tabular-nums text-accent">+{{ formatMoney(s.financed) }}</span></div>
+        <div class="flex justify-between text-[13px] text-muted"><span>Deuda financiada de la tarjeta</span><span class="tabular-nums">{{ formatMoney(s.card.balanceCents) }} → {{ formatMoney(s.balanceAfter) }}</span></div>
+      </li>
+    </ul>
+  </AppCard>
 
   <section class="grid gap-4 lg:grid-cols-[3fr_2fr]">
     <AppCard class="flex flex-col gap-4.5">
@@ -248,6 +267,16 @@ const pendingCardCharges = computed(() => {
     .reduce((sum, s) => sum + s.toPay, 0);
 });
 
+// Para cada tarjeta, los meses aún sin cobrar: cuánto saldrá de la cuenta y cuánto se queda como deuda financiada.
+const cardPlan = computed(() =>
+  debts.debts
+    .filter(d => d.kind === 'card')
+    .flatMap(card => statementsFor(card, transactions.transactions, today()).filter(s => !s.due && (s.spent > 0 || s.toPay > 0)).map(s => ({ ...s, card })))
+    .sort((a, b) => a.chargeOn.localeCompare(b.chargeOn))
+);
+const cardOutflow = computed(() => cardPlan.value.reduce((sum, s) => sum + s.toPay, 0));
+const cardSpentThisMonth = computed(() => monthTransactions.value.filter(t => t.cardId && t.type === 'expense').reduce((sum, t) => sum + t.amountCents, 0));
+
 const projection = computed(() =>
   (prevTransactions.value.length
     ? projectedBalanceFromHistory(summary.value.balance, prevTransactions.value, elapsedDays.value)
@@ -273,7 +302,7 @@ function cumulative(type: 'income' | 'expense'): number[] {
   const perDay = new Array<number>(elapsedDays.value).fill(0);
   for (const t of monthTransactions.value) {
     const day = Number(t.date.slice(8, 10));
-    if (t.type === type && day <= perDay.length) perDay[day - 1] += t.amountCents;
+    if (t.type === type && !t.statementOf && day <= perDay.length) perDay[day - 1] += t.amountCents;
   }
   let run = 0;
   return perDay.map(v => (run += v));
@@ -286,7 +315,7 @@ const kpis = computed(() => {
   const count = (type: string) => monthTransactions.value.filter(t => t.type === type).length;
   return [
     { label: 'Ingresos', value: '', cents: summary.value.income, prefix: '+', tone: 'text-accent', hint: `${count('income')} ${count('income') === 1 ? 'movimiento' : 'movimientos'}`, series: income, color: 'var(--accent)' },
-    { label: 'Gastos', value: '', cents: summary.value.expense, prefix: '−', tone: 'text-neg', hint: `${count('expense')} ${count('expense') === 1 ? 'movimiento' : 'movimientos'}`, series: expense, color: 'var(--neg)' },
+    { label: 'Gastos', value: '', cents: summary.value.expense, prefix: '−', tone: 'text-neg', hint: `${count('expense')} ${count('expense') === 1 ? 'movimiento' : 'movimientos'}${cardSpentThisMonth.value > 0 ? ` · ${formatMoney(cardSpentThisMonth.value)} con tarjeta` : ''}`, series: expense, color: 'var(--neg)' },
     { label: 'Ahorro', cents: undefined as number | undefined, prefix: '', value: summary.value.income > 0 ? `${summary.value.savingsRate} %` : '—', tone: '', hint: 'de tus ingresos del mes', series: rate, color: 'var(--cat-1)' }
   ];
 });
