@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { balances, equalSplit, settlements, splitTotal } from '../../lib/split';
-import { monthSummaries, personRows, summarizeMonth } from '../../lib/spaceMonths';
+import { expensesOfYear, monthSummaries, personRows, summarizeMonth } from '../../lib/spaceMonths';
 import type { SharedExpense } from '../../types/Space';
 
 const expense = (paidBy: string, amountCents: number, split: Record<string, number>, status: SharedExpense['status'] = 'pending'): SharedExpense => ({
@@ -55,10 +55,17 @@ describe('espacios mes a mes', () => {
     expect(summarizeMonth([at('x', '2026-03-01', 'a', 1000, 'paid')], '2026-03', ['a', 'b']).settled).toBe(true);
   });
 
-  it('resume por persona lo puesto, lo que le corresponde y el saldo', () => {
+  it('resume por persona lo puesto y lo que le corresponde, con el saldo de lo que falta por pagar', () => {
     expect(personRows(list, ['a', 'b'])).toEqual([
-      { id: 'a', paidCents: 6000, shareCents: 5000, balanceCents: 1000 },
-      { id: 'b', paidCents: 4000, shareCents: 5000, balanceCents: -1000 }
+      { id: 'a', paidCents: 6000, shareCents: 6000, balanceCents: 1000 },
+      { id: 'b', paidCents: 6000, shareCents: 6000, balanceCents: -1000 }
     ]);
+  });
+});
+
+describe('espacios por año', () => {
+  it('separa los gastos por año', () => {
+    const e = (date: string): SharedExpense => ({ id: date, description: 'x', amountCents: 100, paidBy: 'a', date, split: { a: 100 }, status: 'pending' });
+    expect(expensesOfYear([e('2025-12-31'), e('2026-01-01')], 2026).map(x => x.id)).toEqual(['2026-01-01']);
   });
 });

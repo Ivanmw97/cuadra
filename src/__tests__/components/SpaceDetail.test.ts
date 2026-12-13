@@ -25,16 +25,25 @@ async function mountSpace(kind: Space['kind']) {
 }
 
 describe('SpaceDetail', () => {
-  it('en un espacio mensual muestra el mes a mes y quién debe a quién', async () => {
+  it('en un espacio mensual muestra el mes con lo puesto y quién debe a quién', async () => {
     const text = (await mountSpace('ongoing')).text();
-    expect(text).toContain('Mes a mes');
+    expect(text).toContain('Año completo');
+    expect(text).toContain('Ha puesto');
+    expect(text).toContain('800,00');
+    expect(text).not.toContain('Cómo va el reparto');
+  });
+
+  it('en la vista de año lista los meses', async () => {
+    const wrapper = await mountSpace('ongoing');
+    await wrapper.findAll('button').find(b => b.text() === 'Año completo')!.trigger('click');
+    const text = wrapper.text();
+    expect(text).toContain(`Año ${new Date().getFullYear()}`);
     expect(text).toContain('Bea debe 400,00');
-    expect(text).toContain('General: todos los meses');
   });
 
   it('en un viaje o evento muestra el tablero por estado', async () => {
     const text = (await mountSpace('project')).text();
     expect(text).toContain('Por pagar');
-    expect(text).not.toContain('General: todos los meses');
+    expect(text).toContain('Cómo va el reparto');
   });
 });

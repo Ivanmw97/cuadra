@@ -38,14 +38,15 @@ export interface PersonRow {
   balanceCents: number;
 }
 
-// Lo que cada miembro ha puesto, lo que le corresponde y su saldo, solo con los gastos por pagar.
+// Lo que cada miembro ha puesto y le corresponde en el periodo, y su saldo con lo que sigue por pagar.
 export function personRows(expenses: SharedExpense[], memberIds: string[]): PersonRow[] {
-  const pending = expenses.filter(e => e.status === 'pending');
-  const balance = balances(pending, memberIds);
+  const balance = balances(expenses, memberIds);
   return memberIds.map(id => ({
     id,
-    paidCents: pending.filter(e => e.paidBy === id).reduce((sum, e) => sum + e.amountCents, 0),
-    shareCents: pending.reduce((sum, e) => sum + (e.split[id] ?? 0), 0),
+    paidCents: expenses.filter(e => e.paidBy === id).reduce((sum, e) => sum + e.amountCents, 0),
+    shareCents: expenses.reduce((sum, e) => sum + (e.split[id] ?? 0), 0),
     balanceCents: balance[id] ?? 0
   }));
 }
+
+export const expensesOfYear = (expenses: SharedExpense[], year: number) => expenses.filter(e => e.date.startsWith(`${year}-`));
