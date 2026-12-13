@@ -14,6 +14,14 @@
       <AppButton :icon="Plus" @click="openNew">Añadir gasto</AppButton>
     </PageHeader>
 
+    <CardArt :skin-id="space.skin ?? skinByKey(space.id)" class="min-h-28">
+      <div class="flex items-start justify-between gap-3">
+        <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(space.icon ?? 'familia')" :size="20" aria-hidden="true" /></span>
+        <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium hover:bg-current/10" @click="openLook"><Palette :size="16" aria-hidden="true" /> Personalizar</button>
+      </div>
+      <p class="font-display text-lg font-semibold">{{ space.name }}</p>
+    </CardArt>
+
     <AppCard class="flex flex-col gap-4">
       <h2 class="font-display text-lg font-semibold">Quién debe a quién</h2>
       <ul v-if="transfers.length" class="flex flex-col gap-2.5">
@@ -76,6 +84,17 @@
 
     <ExpenseForm v-model="formOpen" :space="space" :editing="editing" />
 
+    <AppModal v-model="lookOpen" title="Personalizar el espacio">
+      <div class="flex flex-col gap-4">
+        <SkinPicker v-model="lookSkin" label="Portada" />
+        <IconPicker v-model="lookIcon" />
+        <div class="flex justify-end gap-2.5">
+          <AppButton variant="ghost" @click="lookOpen = false">Cancelar</AppButton>
+          <AppButton @click="saveLook">Guardar</AppButton>
+        </div>
+      </div>
+    </AppModal>
+
     <AppModal v-model="membersOpen" title="Miembros">
       <ul class="flex flex-col divide-y divide-line">
         <li v-for="(id, index) in space.memberIds" :key="id" class="flex items-center gap-3 py-2.5">
@@ -110,19 +129,24 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { ArrowRight, Check, ChevronLeft, Mail, Plus, UserPlus, Users, X } from '@lucide/vue';
+import { ArrowRight, Check, ChevronLeft, Mail, Palette, Plus, UserPlus, Users, X } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
+import CardArt from '../components/ui/CardArt.vue';
 import Chip from '../components/ui/Chip.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
+import SkinPicker from '../components/ui/SkinPicker.vue';
 import UserAvatar from '../components/ui/Avatar.vue';
 import ExpenseForm from '../components/ExpenseForm.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useToast } from '../composables/useToast';
+import { skinByKey } from '../lib/cardSkins';
 import { shortDate } from '../lib/dates';
+import { iconComponent } from '../lib/icons';
 import { formatMoney } from '../lib/money';
 import { balances, settlements } from '../lib/split';
 import type { ExpenseStatus, SharedExpense } from '../types/Space';
@@ -138,6 +162,24 @@ const expenses = computed(() => spaces.expenses[spaceId.value] ?? []);
 watch([spaceId, space], ([id, current]) => {
   if (current && !spaces.expenses[id]) spaces.loadExpenses(id);
 }, { immediate: true });
+
+const lookOpen = ref(false);
+const lookSkin = ref('');
+const lookIcon = ref('');
+
+function openLook() {
+  if (!space.value) return;
+  lookSkin.value = space.value.skin ?? skinByKey(space.value.id);
+  lookIcon.value = space.value.icon ?? 'familia';
+  lookOpen.value = true;
+}
+
+async function saveLook() {
+  if (await spaces.setLook(spaceId.value, { skin: lookSkin.value, icon: lookIcon.value })) {
+    toast.success('Diseño guardado');
+    lookOpen.value = false;
+  }
+}
 
 const nameOf = (id: string) => space.value?.members[id]?.name ?? 'Miembro';
 

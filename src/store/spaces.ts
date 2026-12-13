@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { spacesService } from '../services/spaces';
 import { attempt } from '../lib/attempt';
 import { useUserStore } from './user';
-import type { SharedExpense, Space, SpaceMember } from '../types/Space';
+import type { SharedExpense, Space, SpaceLook, SpaceMember } from '../types/Space';
 
 function me(): { id: string; member: SpaceMember } | null {
   const user = useUserStore().user;
@@ -40,12 +40,22 @@ export const useSpaceStore = defineStore('spaces', {
       this.isLoading = false;
     },
 
-    async create(name: string) {
+    async create(name: string, look: SpaceLook) {
       const user = me();
       if (!user) return;
-      const space = await attempt(m => (this.error = m), 'No se pudo crear el espacio', () => spacesService.create(name, user.id, user.member));
+      const space = await attempt(m => (this.error = m), 'No se pudo crear el espacio', () => spacesService.create(name, user.id, user.member, look));
       if (space) this.spaces = [...this.spaces, space];
       return space;
+    },
+
+    async setLook(spaceId: string, look: SpaceLook) {
+      const space = this.byId(spaceId);
+      const ok = await attempt(m => (this.error = m), 'No se pudo guardar el diseño', async () => {
+        await spacesService.setLook(spaceId, look);
+        return true;
+      });
+      if (ok && space) Object.assign(space, look);
+      return !!ok;
     },
 
     async invite(spaceId: string, email: string) {

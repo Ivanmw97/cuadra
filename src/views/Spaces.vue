@@ -21,19 +21,16 @@
 
     <section v-if="spaces.spaces.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <RouterLink v-for="space in spaces.spaces" :key="space.id" :to="`/spaces/${space.id}`" class="group">
-        <AppCard class="flex h-full flex-col gap-4 transition group-hover:border-accent">
-          <div class="flex items-center justify-between gap-2">
+        <CardArt :skin-id="space.skin ?? skinByKey(space.id)" class="h-full min-h-40 transition group-hover:-translate-y-0.5">
+          <div class="flex items-start justify-between gap-2">
+            <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(space.icon ?? 'familia')" :size="20" aria-hidden="true" /></span>
+            <ArrowRight :size="16" aria-hidden="true" />
+          </div>
+          <div class="flex flex-col gap-1.5">
             <h2 class="truncate font-display text-lg font-semibold">{{ space.name }}</h2>
-            <ArrowRight :size="16" class="text-muted group-hover:text-accent" aria-hidden="true" />
+            <p class="text-sm opacity-80">{{ space.memberIds.length }} {{ space.memberIds.length === 1 ? 'miembro' : 'miembros' }}<template v-if="space.invitedEmails.length"> · {{ space.invitedEmails.length }} invitación(es) pendiente(s)</template></p>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="flex -space-x-2">
-              <UserAvatar v-for="(member, id, index) in space.members" :key="id" :name="member.name" :size="32" :color-index="index" />
-            </div>
-            <span class="text-sm text-muted">{{ space.memberIds.length }} {{ space.memberIds.length === 1 ? 'miembro' : 'miembros' }}</span>
-          </div>
-          <Chip v-if="space.invitedEmails.length" tone="neutral">{{ space.invitedEmails.length }} invitación(es) pendiente(s)</Chip>
-        </AppCard>
+        </CardArt>
       </RouterLink>
     </section>
 
@@ -47,6 +44,8 @@
   <AppModal v-model="createOpen" title="Nuevo espacio">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="create">
       <AppField v-model="name" label="Nombre" placeholder="Ej. Piso, Viaje a Roma, Pareja" :error="nameError" />
+      <SkinPicker v-model="skin" label="Portada" />
+      <IconPicker v-model="icon" />
       <div class="flex justify-end gap-2.5">
         <AppButton variant="ghost" @click="createOpen = false">Cancelar</AppButton>
         <AppButton type="submit" :loading="creating">Crear espacio</AppButton>
@@ -63,13 +62,16 @@ import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
-import Chip from '../components/ui/Chip.vue';
+import CardArt from '../components/ui/CardArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
-import UserAvatar from '../components/ui/Avatar.vue';
+import SkinPicker from '../components/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
+import { CARD_SKINS, skinByKey } from '../lib/cardSkins';
+import { iconComponent } from '../lib/icons';
 import type { Space } from '../types/Space';
 
 const router = useRouter();
@@ -81,13 +83,15 @@ const createOpen = ref(false);
 const name = ref('');
 const nameError = ref('');
 const creating = ref(false);
+const skin = ref(CARD_SKINS[0].id);
+const icon = ref('familia');
 
 async function create() {
   nameError.value = name.value.trim() ? '' : 'Ponle un nombre.';
   if (nameError.value) return;
 
   creating.value = true;
-  const space = await spaces.create(name.value.trim());
+  const space = await spaces.create(name.value.trim(), { skin: skin.value, icon: icon.value });
   creating.value = false;
   if (space) {
     createOpen.value = false;

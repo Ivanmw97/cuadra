@@ -3,6 +3,11 @@ export interface SpaceMember {
   email: string;
 }
 
+export interface SpaceLook {
+  skin: string;
+  icon: string;
+}
+
 export interface Space {
   id: string;
   name: string;
@@ -11,6 +16,9 @@ export interface Space {
   members: Record<string, SpaceMember>;
   // Correos en minúsculas pendientes de aceptar la invitación.
   invitedEmails: string[];
+  // Portada del espacio: diseño (lib/cardSkins.ts) e icono (lib/icons.ts).
+  skin?: string;
+  icon?: string;
 }
 
 export type ExpenseStatus = 'pending' | 'paid' | 'settled';

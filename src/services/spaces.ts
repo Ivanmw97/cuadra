@@ -2,7 +2,7 @@ import {
   addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import type { SharedExpense, Space, SpaceMember } from '../types/Space';
+import type { SharedExpense, Space, SpaceLook, SpaceMember } from '../types/Space';
 
 // Se resuelve al usarla para no tocar Firestore al importar el módulo.
 const spacesCol = () => collection(db, 'spaces');
@@ -21,10 +21,14 @@ export const spacesService = {
     return snap.docs.map(d => toSpace(d.id, d.data()));
   },
 
-  async create(name: string, ownerId: string, owner: SpaceMember): Promise<Space> {
-    const data = { name, ownerId, memberIds: [ownerId], members: { [ownerId]: owner }, invitedEmails: [] as string[] };
+  async create(name: string, ownerId: string, owner: SpaceMember, look: SpaceLook): Promise<Space> {
+    const data = { name, ownerId, memberIds: [ownerId], members: { [ownerId]: owner }, invitedEmails: [] as string[], ...look };
     const ref = await addDoc(spacesCol(), data);
     return { ...data, id: ref.id };
+  },
+
+  setLook(spaceId: string, look: SpaceLook) {
+    return updateDoc(doc(spacesCol(), spaceId), look);
   },
 
   invite(spaceId: string, email: string) {
