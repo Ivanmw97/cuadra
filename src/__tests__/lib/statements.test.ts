@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../../lib/statements';
+import { cardSpent, chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../../lib/statements';
 import { dueContributions, goalReachedMonth } from '../../lib/goals';
 import { balanceSeries, expensesByCategory, totals } from '../../lib/summary';
 import type { Debt } from '../../types/Debt';
@@ -124,3 +124,19 @@ describe('ahorro con aportación fija', () => {
     expect(goalReachedMonth({ ...goal, savedCents: 40000 }, '2026-12')).toBe('2027-02');
   });
 });
+
+describe('traspasos de tarjeta a cuenta', () => {
+  const tx = (o: Partial<Transaction>): Transaction => ({ id: 'x', type: 'expense', description: '', categoryId: 'c', amountCents: 0, date: '2026-12-05', ...o });
+  const transfer = [
+    tx({ id: 'a', type: 'income', amountCents: 20000, transferId: 't1' }),
+    tx({ id: 'b', amountCents: 20000, cardId: 'card', transferId: 't1' })
+  ];
+
+  it('sube el saldo de la cuenta sin contar como ingreso ni gasto', () => {
+    expect(totals(transfer)).toMatchObject({ income: 0, expense: 0, balance: 20000 });
+  });
+
+  it('suma a lo gastado en la tarjeta para el próximo cargo', () => {
+    expect(cardSpent(transfer, 'card', '2026-12')).toBe(20000);
+  });
+})

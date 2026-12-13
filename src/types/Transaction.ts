@@ -14,4 +14,6 @@ export interface Transaction {
   cardId?: string;
   // Cargo mensual de una tarjeta (cuota fija + gastos sin financiar). Mueve dinero de la cuenta, pero no es un gasto nuevo.
   statementOf?: string;
+  // Traspaso de tarjeta a cuenta: las dos mitades comparten este id. Mueve dinero, pero no es ingreso ni gasto.
+  transferId?: string;
 }

@@ -54,11 +54,13 @@ export const useTransactionStore = defineStore('transactions', {
       const repos = getRepositories();
       if (!repos) return false;
 
+      const target = this.transactions.find(t => t.id === id);
+      const ids = target?.transferId ? this.transactions.filter(t => t.transferId === target.transferId).map(t => t.id) : [id];
       const done = await attempt(m => (this.error = m), 'No se pudo borrar el movimiento', async () => {
-        await repos.transactions.remove(id);
+        for (const removeId of ids) await repos.transactions.remove(removeId);
         return true;
       });
-      if (done) this.transactions = this.transactions.filter(t => t.id !== id);
+      if (done) this.transactions = this.transactions.filter(t => !ids.includes(t.id));
       return !!done;
     }
   }
