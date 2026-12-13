@@ -1,5 +1,6 @@
 <template>
   <PageHeader title="Estadísticas" subtitle="Cómo evolucionan tus ingresos y gastos.">
+    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="accountOptions" />
     <ScopeFilter />
     <Segmented v-model="range" label="Periodo" :options="[{ value: '3', label: '3 meses' }, { value: '6', label: '6 meses' }, { value: '12', label: '12 meses' }]" />
   </PageHeader>
@@ -43,6 +44,9 @@ import Segmented from '../components/ui/Segmented.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { useScope } from '../composables/useScope';
 import { useCategoryStore } from '../store/categories';
+import AppSelect from '../components/ui/AppSelect.vue';
+import { useAccountStore } from '../store/accounts';
+import { useAccountView } from '../composables/useAccountView';
 import { useTransactionStore } from '../store/transactions';
 import { cssVar } from '../lib/chartTheme';
 import { currentMonth, monthLabel, monthOf, shiftMonth } from '../lib/dates';
@@ -51,7 +55,9 @@ import { expensesByCategory, monthlyTotals } from '../lib/summary';
 
 const transactions = useTransactionStore();
 const { apply: applyScope } = useScope();
-const scopedTransactions = computed(() => applyScope(transactions.transactions, transactions.transactions.some(t => t.spaceId)));
+const accounts = useAccountStore();
+const { view: accountView, options: accountOptions, filter: filterAccount } = useAccountView();
+const scopedTransactions = computed(() => applyScope(filterAccount(transactions.transactions), transactions.transactions.some(t => t.spaceId)));
 const categories = useCategoryStore();
 
 const range = ref('6');

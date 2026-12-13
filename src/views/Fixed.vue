@@ -52,7 +52,7 @@
       <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
       <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
       <p v-if="!editing" class="-mt-1 text-xs text-muted">Si la fecha ya pasó, se apuntan los cobros que tocaban hasta hoy.</p>
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton v-if="editing" variant="ghost" @click="togglePause">{{ editing.active ? 'Pausar' : 'Reanudar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>

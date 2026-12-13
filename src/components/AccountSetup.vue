@@ -3,7 +3,7 @@
     <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
       <p class="text-sm text-muted">Escribe el saldo que tienes hoy en {{ main?.name ?? 'tu cuenta' }}. A partir de ahí, el Resumen te muestra el saldo real y no solo lo que entra y sale cada mes.</p>
       <AppField v-model="amount" label="Saldo actual (€)" inputmode="decimal" placeholder="0,00" :error="error" />
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="open = false">Más tarde</AppButton>
         <AppButton type="submit" :loading="saving">Guardar</AppButton>
       </div>

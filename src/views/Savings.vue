@@ -61,7 +61,7 @@
         <AppField v-model="contribDay" label="Día de aportación (1-31)" inputmode="numeric" placeholder="1" :error="errors.contribDay" />
       </div>
       <p class="-mt-2 text-xs text-muted">Con una aportación fija, cada mes se apunta sola como gasto en Ahorro y se suma a la meta.</p>
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Guardar</AppButton>
@@ -77,7 +77,7 @@
         <span v-if="moveKind === 'deposit'">Descontarlo de mi saldo<span class="block text-xs text-muted">Crea un gasto en la categoría Ahorro.</span></span>
         <span v-else>Sumarlo a mi saldo<span class="block text-xs text-muted">Crea un ingreso en la categoría Ahorro.</span></span>
       </label>
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="moveOpen = false">Cancelar</AppButton>
         <AppButton type="submit">{{ moveKind === 'deposit' ? 'Aportar' : 'Retirar' }}</AppButton>
       </div>

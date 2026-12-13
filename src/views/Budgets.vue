@@ -41,7 +41,7 @@
       <AppSelect v-if="!editingBudget" v-model="categoryId" label="Categoría" :options="availableCategories.map(c => ({ value: c.id, label: c.name }))" />
       <p v-else class="text-sm font-medium">{{ categories.byId(editingBudget.categoryId)?.name }}</p>
       <AppField v-model="limit" label="Límite mensual (€)" inputmode="decimal" placeholder="0,00" :error="limitError" />
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editingBudget" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Guardar</AppButton>

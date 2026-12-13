@@ -44,7 +44,7 @@
         </template>
       </fieldset>
 
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="open = false">Cancelar</AppButton>
         <AppButton type="submit" :loading="saving">{{ editing ? 'Guardar' : 'Añadir gasto' }}</AppButton>

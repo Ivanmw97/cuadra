@@ -1,6 +1,6 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${viewAccount ? ` · ${viewAccount.name}` : ''}${scopeHint}`">
-    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="[{ value: 'all', label: 'Todas las cuentas' }, ...accounts.active.map(a => ({ value: a.id, label: a.name }))]" />
+    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="accountOptions" />
     <ScopeFilter />
     <MonthPicker v-model="month" />
     <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
@@ -270,8 +270,9 @@ import { useProfile } from '../composables/useProfile';
 import { budgetStatus } from '../lib/budgets';
 import { cssVar } from '../lib/chartTheme';
 import { iconIdFor } from '../lib/icons';
+import { useAccountView } from '../composables/useAccountView';
 import AppSelect from '../components/ui/AppSelect.vue';
-import { accountIdOf, totalBalance, balanceOf } from '../lib/accounts';
+import { totalBalance, balanceOf } from '../lib/accounts';
 import AccountSetup from '../components/AccountSetup.vue';
 import IconBadge from '../components/ui/IconBadge.vue';
 import { addDays, currentMonth, daysInMonth, monthLabel, shiftMonth, shortDate, today } from '../lib/dates';
@@ -317,13 +318,8 @@ const { scope, scopeSpace, apply: applyScope } = useScope();
 const hasSpaceMoves = computed(() => transactions.transactions.some(t => t.spaceId));
 const scopeHint = computed(() => (!hasSpaceMoves.value || scope.value === 'all' ? '' : scope.value === 'mine' ? ' · solo lo personal' : (scopeSpace.value ? ` · solo ${spaces.byId(scopeSpace.value)?.name ?? 'el espacio'}` : ' · solo lo de espacios')));
 // Vista por cuenta: solo cuenta el dinero que entra y sale de la cuenta elegida (las compras con tarjeta no tocan ninguna hasta su cargo).
-const accountView = ref('all');
-const viewAccount = computed(() => (accountView.value === 'all' ? undefined : accounts.byId(accountView.value)));
-const accountTransactions = computed(() => {
-  const account = viewAccount.value;
-  if (!account) return transactions.transactions;
-  return transactions.transactions.filter(t => !t.cardId && accountIdOf(t, accounts.accounts) === account.id);
-});
+const { view: accountView, account: viewAccount, options: accountOptions, filter: filterAccount } = useAccountView();
+const accountTransactions = computed(() => filterAccount(transactions.transactions));
 const scoped = computed(() => applyScope(accountTransactions.value, hasSpaceMoves.value));
 const monthTransactions = computed(() => inMonth(scoped.value, month.value));
 const summary = computed(() => totals(monthTransactions.value));

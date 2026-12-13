@@ -6,9 +6,10 @@
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="flex items-center gap-2">
             <span class="truncate text-sm font-medium">{{ item.description }}</span>
+            <Chip v-if="item.transferId" tone="neutral">Traspaso</Chip>
             <Chip v-if="item.spaceId" :tone="spaceTag(item).pending ? 'warn' : 'neutral'">{{ spaceTag(item).label }}</Chip>
           </span>
-          <span class="truncate text-xs text-muted">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}<template v-if="item.cardId"> · con {{ debts.debts.find(d => d.id === item.cardId)?.name ?? 'tarjeta' }}</template></span>
+          <span class="truncate text-xs text-muted">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}<template v-if="item.cardId"> · con {{ debts.debts.find(d => d.id === item.cardId)?.name ?? 'tarjeta' }}</template><template v-else-if="accounts.active.length > 1"> · {{ accountName(item) }}</template></span>
         </span>
         <span :class="['text-sm font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : 'text-ink']">
           {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
@@ -21,6 +22,8 @@
 <script setup lang="ts">
 import Chip from './ui/Chip.vue';
 import IconBadge from './ui/IconBadge.vue';
+import { useAccountStore } from '../store/accounts';
+import { accountIdOf } from '../lib/accounts';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useSpaceStore } from '../store/spaces';
@@ -35,6 +38,8 @@ defineEmits<{ (e: 'edit', item: Transaction): void }>();
 const categories = useCategoryStore();
 const debts = useDebtStore();
 const spaces = useSpaceStore();
+const accounts = useAccountStore();
+const accountName = (item: Transaction) => accounts.byId(accountIdOf(item, accounts.accounts))?.name ?? 'Cuenta';
 
 function spaceTag(item: Transaction) {
   const name = spaces.byId(item.spaceId ?? '')?.name ?? 'Espacio';

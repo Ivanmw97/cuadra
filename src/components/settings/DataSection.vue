@@ -22,7 +22,7 @@
       <input v-model="wipeConfirmed" type="checkbox" class="mt-0.5 size-4 accent-(--accent)" />
       <span>Estoy seguro: entiendo que se borrarán para siempre y no se podrán recuperar.</span>
     </label>
-    <div class="flex justify-end gap-2.5">
+    <div class="modal-actions">
       <AppButton variant="ghost" @click="wipeOpen = false">Cancelar</AppButton>
       <AppButton variant="danger" :icon="Trash2" :disabled="!wipeConfirmed" :loading="wiping" @click="wipeAll">Borrar todo</AppButton>
     </div>

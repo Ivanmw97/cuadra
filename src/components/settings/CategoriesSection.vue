@@ -38,7 +38,7 @@
           />
         </div>
       </fieldset>
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="categoryOpen = false">Cancelar</AppButton>
         <AppButton @click="saveCategory">Guardar</AppButton>
       </div>

@@ -5,15 +5,18 @@
     <AppButton :icon="Plus" @click="openNew">Añadir movimiento</AppButton>
   </PageHeader>
 
-  <AppCard class="relative z-20 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+  <AppCard class="relative z-20 flex flex-col gap-4">
     <AppField v-model="search" label="Buscar" :icon="Search" placeholder="Descripción" inputmode="search" />
-    <AppSelect v-model="typeFilter" label="Tipo" :options="[{ value: 'all', label: 'Todos' }, { value: 'expense', label: 'Gastos' }, { value: 'income', label: 'Ingresos' }]" />
-    <AppSelect v-if="accounts.active.length > 1" v-model="accountFilter" label="Cuenta" :options="[{ value: 'all', label: 'Todas' }, ...accounts.accounts.map(a => ({ value: a.id, label: a.name }))]" />
-    <AppSelect v-model="categoryFilter" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
-    <div class="flex flex-col gap-1.5">
-      <span class="text-[13px] font-medium">Mes</span>
-      <MonthPicker v-model="month" />
+    <div :class="['grid grid-cols-1 gap-3 sm:grid-cols-2', accounts.active.length > 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']">
+      <AppSelect v-model="typeFilter" label="Tipo" :options="[{ value: 'all', label: 'Todos' }, { value: 'expense', label: 'Gastos' }, { value: 'income', label: 'Ingresos' }, { value: 'transfer', label: 'Traspasos' }]" />
+      <AppSelect v-if="accounts.active.length > 1" v-model="accountFilter" label="Cuenta" :options="[{ value: 'all', label: 'Todas' }, ...accounts.accounts.map(a => ({ value: a.id, label: a.name }))]" />
+      <AppSelect v-model="categoryFilter" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[13px] font-medium">Mes</span>
+        <MonthPicker v-model="month" />
+      </div>
     </div>
+    <button v-if="filtersActive" type="button" class="-mt-1 min-h-11 self-start text-[13px] font-semibold text-accent hover:underline" @click="clearFilters">Quitar filtros</button>
   </AppCard>
 
   <AppCard :padded="false">
@@ -69,6 +72,11 @@ const search = ref('');
 const typeFilter = ref('all');
 const categoryFilter = ref('all');
 const accountFilter = ref('all');
+const filtersActive = computed(() => !!search.value || typeFilter.value !== 'all' || categoryFilter.value !== 'all' || accountFilter.value !== 'all');
+function clearFilters() {
+  search.value = '';
+  typeFilter.value = categoryFilter.value = accountFilter.value = 'all';
+}
 const month = ref(currentMonth());
 const page = ref(1);
 
@@ -79,7 +87,7 @@ const filtered = computed(() => {
   const query = search.value.trim().toLowerCase();
   return applyScope(transactions.transactions, transactions.transactions.some(t => t.spaceId)).filter(t =>
     monthOf(t.date) === month.value &&
-    (typeFilter.value === 'all' || t.type === typeFilter.value) &&
+    (typeFilter.value === 'all' || (typeFilter.value === 'transfer' ? !!t.transferId : t.type === typeFilter.value)) &&
     (categoryFilter.value === 'all' || t.categoryId === categoryFilter.value) &&
     (accountFilter.value === 'all' || (!t.cardId && accountIdOf(t, accounts.accounts) === accountFilter.value)) &&
     (!query || t.description.toLowerCase().includes(query))

@@ -51,7 +51,7 @@
       </div>
       <SkinPicker v-model="skin" set="space" label="Portada" />
       <IconPicker v-model="icon" />
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="createOpen = false">Cancelar</AppButton>
         <AppButton type="submit" :loading="creating">Crear espacio</AppButton>
       </div>

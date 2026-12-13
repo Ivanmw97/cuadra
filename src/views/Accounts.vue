@@ -5,24 +5,7 @@
   </PageHeader>
 
   <section v-if="accounts.accounts.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Tus cuentas">
-    <button
-      v-for="account in visibleAccounts"
-      :key="account.id"
-      type="button"
-      :class="['flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 text-left transition hover:bg-hover', account.archived ? 'opacity-60' : '']"
-      @click="openEdit(account)"
-    >
-      <span class="flex items-center gap-3">
-        <IconBadge :icon="account.icon ?? defaultIcon(account.kind)" :color="account.color" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate font-semibold">{{ account.name }}</span>
-          <span class="truncate text-xs text-muted">{{ account.bank ? `${account.bank} · ` : '' }}{{ kindLabel(account.kind) }}</span>
-        </span>
-        <Chip v-if="account.main" tone="good">Principal</Chip>
-        <Chip v-else-if="account.archived" tone="neutral">Archivada</Chip>
-      </span>
-      <span :class="['font-display text-2xl font-bold tabular-nums', balanceOf(account) < 0 ? 'text-neg' : '']">{{ formatMoney(balanceOf(account)) }}</span>
-    </button>
+    <AccountCard v-for="account in visibleAccounts" :key="account.id" :account="account" :balance="balanceOf(account)" @click="openEdit(account)" />
   </section>
 
   <AppCard v-if="archivedCount" class="flex items-center justify-between gap-3">
@@ -65,7 +48,7 @@
         <p v-if="editing.initialCents" class="text-xs text-muted">El saldo con el que empezó ({{ formatMoney(editing.initialCents) }}) deja de contar en el total.</p>
         <p v-if="editing.main" class="text-xs text-muted">Era la principal: la cuenta elegida pasará a serlo.</p>
       </div>
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editing && !editing.main" variant="ghost" @click="toggleArchive">{{ editing.archived ? 'Reactivar' : 'Archivar' }}</AppButton>
         <AppButton v-if="editing && accounts.accounts.length > 1" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
@@ -85,7 +68,7 @@
         <AppField v-model="moveDate" label="Fecha" type="date" />
       </div>
       <p class="text-xs text-muted">No cuenta como ingreso ni como gasto: solo mueve el dinero de una cuenta a otra.</p>
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="moveOpen = false">Cancelar</AppButton>
         <AppButton type="submit" :loading="saving">Traspasar</AppButton>
       </div>
@@ -96,20 +79,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { ArrowLeftRight, Plus, Trash2 } from '@lucide/vue';
+import AccountCard from '../components/AccountCard.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
 import AppSelect from '../components/ui/AppSelect.vue';
-import Chip from '../components/ui/Chip.vue';
-import IconBadge from '../components/ui/IconBadge.vue';
 import IconPicker from '../components/ui/IconPicker.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { useAccountStore } from '../store/accounts';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '../composables/useToast';
-import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, kindLabel, totalBalance } from '../lib/accounts';
+import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, totalBalance } from '../lib/accounts';
 import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '../lib/banks';
 import { useRecurringStore } from '../store/recurring';
 import { useDebtStore } from '../store/debts';

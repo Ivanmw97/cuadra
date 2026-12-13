@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, useId, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { X } from '@lucide/vue';
 
 const open = defineModel<boolean>({ default: false });
@@ -30,11 +30,22 @@ defineProps<{ title: string; wide?: boolean }>();
 const dialog = ref<HTMLDialogElement>();
 const titleId = useId();
 
+// El fondo no debe moverse mientras la ventana está abierta.
+let locked = false;
+function setScrollLock(on: boolean) {
+  if (on === locked) return;
+  locked = on;
+  const count = Number(document.documentElement.dataset.modals ?? 0) + (on ? 1 : -1);
+  document.documentElement.dataset.modals = String(Math.max(0, count));
+  document.documentElement.style.overflow = count > 0 ? 'hidden' : '';
+}
+
 function sync() {
   const el = dialog.value;
   if (!el) return;
   if (open.value && !el.open) el.showModal();
   if (!open.value && el.open) el.close();
+  setScrollLock(open.value);
 }
 
 function onBackdropClick(event: MouseEvent) {
@@ -43,4 +54,5 @@ function onBackdropClick(event: MouseEvent) {
 
 watch(open, sync);
 onMounted(sync);
+onBeforeUnmount(() => setScrollLock(false));
 </script>

@@ -170,7 +170,7 @@
           <AppField v-model="payDate" label="Fecha" type="date" />
         </div>
         <p class="text-xs text-muted">{{ payMode === 'pay' ? 'Sale de tu cuenta ahora. Para que cuente en el espacio, la otra persona recibe un aviso y tiene que aceptarlo.' : 'Entra en tu cuenta y cuenta en el espacio al momento. No es un ingreso, descuenta lo que te debían.' }}</p>
-        <div class="flex justify-end gap-2.5">
+        <div class="modal-actions">
           <AppButton variant="ghost" @click="paymentOpen = false">Cancelar</AppButton>
           <AppButton type="submit" :loading="paySaving">Registrar</AppButton>
         </div>
@@ -181,7 +181,7 @@
       <div v-if="paymentDetail" class="flex flex-col gap-4">
         <p class="text-sm">{{ nameOf(paymentDetail.paidBy) }} → {{ nameOf(paymentDetail.payment!.to) }} · <strong class="tabular-nums">{{ formatMoney(paymentDetail.amountCents) }}</strong> · {{ shortDate(paymentDetail.date) }}</p>
         <Chip :tone="paymentDetail.payment!.state === 'rejected' ? 'bad' : paymentDetail.payment!.state === 'proposed' ? 'warn' : 'good'">{{ paymentLabel(paymentDetail) }}</Chip>
-        <div class="flex justify-end gap-2.5">
+        <div class="modal-actions">
           <AppButton variant="ghost" @click="paymentDetailOpen = false">Cerrar</AppButton>
           <AppButton variant="danger" :icon="Trash2" @click="removePayment">{{ confirmingPayment ? 'Confirmar borrado' : 'Borrar pago' }}</AppButton>
         </div>
@@ -197,7 +197,7 @@
         </div>
         <SkinPicker v-model="lookSkin" set="space" label="Portada" />
         <IconPicker v-model="lookIcon" />
-        <div class="flex justify-end gap-2.5">
+        <div class="modal-actions">
           <AppButton variant="ghost" @click="lookOpen = false">Cancelar</AppButton>
           <AppButton @click="saveLook">Guardar</AppButton>
         </div>

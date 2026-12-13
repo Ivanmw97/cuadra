@@ -206,7 +206,7 @@
       </fieldset>
       <AppSelect v-if="accountsVisible" v-model="accountId" :label="kind === 'card' ? 'Cuenta de la que se cobra' : 'Cuenta del préstamo (cobros y dinero recibido)'" :options="accountOptions" />
       <AppField v-model="dueDay" :label="kind === 'card' ? 'Día del mes en que se cobra la tarjeta (1-31)' : 'Día de cobro (1-31)'" inputmode="numeric" placeholder="Opcional" :error="errors.dueDay" />
-      <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
         <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Guardar</AppButton>
@@ -231,7 +231,7 @@
         Se cobrarán <span class="font-semibold tabular-nums">{{ formatMoney(financePreview.toPay) }}</span> el {{ shortDate(financePreview.chargeOn) }} y tu deuda financiada será de <span class="font-semibold tabular-nums">{{ formatMoney(financePreview.balanceAfter) }}</span>.
         <template v-if="financeInstallment"> Después pagarás {{ financeInstallment }}.</template>
       </p>
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="financeOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Guardar</AppButton>
       </div>
@@ -246,7 +246,7 @@
         <input v-model="recordExpense" type="checkbox" class="mt-0.5 size-5 accent-accent" />
         <span>Registrarlo también como gasto en Movimientos<span class="block text-xs text-muted">Se descuenta de tu saldo del mes, en la categoría Deudas.</span></span>
       </label>
-      <div class="flex justify-end gap-2.5">
+      <div class="modal-actions">
         <AppButton variant="ghost" @click="paymentOpen = false">Cancelar</AppButton>
         <AppButton type="submit">Registrar</AppButton>
       </div>
