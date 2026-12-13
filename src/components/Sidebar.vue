@@ -18,6 +18,8 @@
       <SidebarItem :icon="ArrowLeftRight" label="Movimientos" to="/transactions" />
       <SidebarItem :icon="Wallet" label="Presupuestos" to="/budgets" />
       <SidebarItem :icon="ChartColumn" label="Estadísticas" to="/stats" />
+      <SidebarItem :icon="PiggyBank" label="Ahorros" to="/savings" />
+      <SidebarItem :icon="CreditCard" label="Deudas" to="/debts" />
       <SidebarItem :icon="Users" label="Espacios" to="/spaces" />
       <SidebarItem :icon="Settings" label="Ajustes" to="/settings" />
     </nav>
@@ -28,7 +30,7 @@
 
 <script setup lang="ts">
 import { provide } from 'vue';
-import { ArrowLeftRight, ChartColumn, LayoutDashboard, Settings, Users, Wallet } from '@lucide/vue';
+import { ArrowLeftRight, ChartColumn, CreditCard, LayoutDashboard, PiggyBank, Settings, Users, Wallet } from '@lucide/vue';
 import SidebarItem from './SidebarItem.vue';
 import UserProfile from './UserProfile.vue';
 import BrandLogo from './ui/BrandLogo.vue';

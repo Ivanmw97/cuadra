@@ -1,10 +1,10 @@
 <template>
-  <PageHeader title="Resumen" subtitle="Tu mes de un vistazo">
+  <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}`">
     <MonthPicker v-model="month" />
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <div class="flex flex-wrap items-center gap-3.5 rounded-2xl bg-accent-soft px-5 py-4 text-[15px] font-medium">
+  <div v-if="insight" class="flex flex-wrap items-center gap-3.5 rounded-2xl bg-accent-soft px-5 py-4 text-[15px] font-medium">
     <ChartColumn :size="22" class="text-accent" aria-hidden="true" />
     <p class="min-w-60 flex-1">{{ insight }}</p>
     <RouterLink to="/stats" class="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
@@ -134,7 +134,7 @@
       <AppCard class="flex flex-col gap-4">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Metas de ahorro</h2>
-          <button type="button" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent" @click="goalOpen = true"><Plus :size="14" aria-hidden="true" /> Nueva</button>
+          <RouterLink to="/savings" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
         </div>
         <ul v-if="goals.goals.length" class="flex flex-col gap-4">
           <li v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-2">
@@ -147,6 +147,18 @@
           </li>
         </ul>
         <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
+      </AppCard>
+
+      <AppCard class="flex flex-col gap-3.5">
+        <div class="flex items-center">
+          <h2 class="flex-1 font-display text-base font-semibold">Deudas</h2>
+          <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
+        </div>
+        <template v-if="debts.debts.length">
+          <p class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(debtTotal) }}</p>
+          <p class="text-[13px] text-muted">{{ debts.debts.length }} {{ debts.debts.length === 1 ? 'deuda' : 'deudas' }} · pagos mínimos {{ formatMoney(debtMinimum) }} al mes</p>
+        </template>
+        <p v-else class="text-sm text-muted">Registra tarjetas o préstamos si quieres seguir lo que debes.</p>
       </AppCard>
 
       <AppCard class="flex flex-col gap-3.5">
@@ -212,6 +224,7 @@ import QuickAdd from '../components/QuickAdd.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
+import { useDebtStore } from '../store/debts';
 import { useGoalStore } from '../store/goals';
 import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';
@@ -232,6 +245,7 @@ const transactions = useTransactionStore();
 const budgets = useBudgetStore();
 const categories = useCategoryStore();
 const goals = useGoalStore();
+const debts = useDebtStore();
 const recurring = useRecurringStore();
 const spaces = useSpaceStore();
 const userStore = useUserStore();
@@ -266,15 +280,17 @@ const balanceDiff = computed(() => {
   return summary.value.balance - prevBalance;
 });
 
-const insight = computed(() => {
-  const name = displayName.value.split(' ')[0];
+const greeting = computed(() => {
   const hour = new Date().getHours();
   const salute = hour < 13 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
-  const greeting = name && name !== 'Invitado' ? `${salute}, ${name}.` : `${salute}.`;
+  const name = displayName.value.split(' ')[0];
+  return name && name !== 'Invitado' ? `${salute}, ${name}` : salute;
+});
 
-  if (!hasData.value) return `${greeting} Añade tu primer movimiento y aquí verás cómo va tu mes.`;
+const insight = computed(() => {
+  if (!hasData.value) return 'Añade tu primer movimiento y aquí verás cómo va tu mes.';
 
-  const parts = [greeting];
+  const parts: string[] = [];
   if (prevSpentSameSpan.value > 0) {
     const pct = Math.round((Math.abs(summary.value.expense - prevSpentSameSpan.value) / prevSpentSameSpan.value) * 100);
     const less = summary.value.expense <= prevSpentSameSpan.value;
@@ -384,6 +400,9 @@ function edit(transaction: Transaction) {
   editing.value = transaction;
   formOpen.value = true;
 }
+
+const debtTotal = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceCents, 0));
+const debtMinimum = computed(() => debts.debts.filter(d => d.balanceCents > 0).reduce((sum, d) => sum + d.minPaymentCents, 0));
 
 const percentOf = (goal: Goal) => (goal.targetCents > 0 ? (goal.savedCents / goal.targetCents) * 100 : 0);
 

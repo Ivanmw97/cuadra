@@ -1,0 +1,230 @@
+<template>
+  <PageHeader title="Deudas" subtitle="Tarjetas de crédito, préstamos y lo que debes, en un solo sitio.">
+    <AppButton :icon="Plus" @click="openNew">Nueva deuda</AppButton>
+  </PageHeader>
+
+  <AppCard v-if="debts.debts.length" class="grid gap-4 sm:grid-cols-3">
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Deuda total</span><span class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(totalBalance) }}</span></div>
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Pagos mínimos al mes</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(totalMinimum) }}</span></div>
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Próximo vencimiento</span><span class="font-display text-2xl font-bold">{{ nextDue }}</span></div>
+  </AppCard>
+
+  <section v-if="debts.debts.length" class="grid gap-4 md:grid-cols-2">
+    <AppCard v-for="debt in sorted" :key="debt.id" class="flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neg-soft text-neg">
+          <component :is="kindIcon[debt.kind]" :size="20" aria-hidden="true" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <h2 class="truncate font-semibold">{{ debt.name }}</h2>
+          <p class="text-xs text-muted">{{ kindLabel[debt.kind] }}<template v-if="debt.aprPercent > 0"> · {{ formatRate(debt.aprPercent) }} % TAE</template></p>
+        </div>
+        <span class="font-display text-xl font-bold tabular-nums">{{ formatMoney(debt.balanceCents) }}</span>
+      </div>
+
+      <template v-if="debt.kind === 'card' && debt.limitCents > 0">
+        <ProgressBar :percent="usage(debt)" :tone="usage(debt) > 90 ? 'bad' : usage(debt) > 70 ? 'warn' : 'good'" :label="`Uso de ${debt.name}`" />
+        <p class="flex justify-between text-sm text-muted">
+          <span>{{ Math.round(usage(debt)) }} % del límite</span>
+          <span class="tabular-nums">Disponible {{ formatMoney(Math.max(debt.limitCents - debt.balanceCents, 0)) }}</span>
+        </p>
+      </template>
+
+      <div v-if="debt.minPaymentCents > 0 || debt.dueDay > 0" class="flex flex-wrap gap-2">
+        <Chip v-if="debt.minPaymentCents > 0" tone="neutral">Mínimo {{ formatMoney(debt.minPaymentCents) }}</Chip>
+        <Chip v-if="debt.dueDay > 0" tone="warn">Vence el día {{ debt.dueDay }}</Chip>
+      </div>
+
+      <div class="flex justify-end gap-1">
+        <AppButton variant="ghost" :icon="Pencil" @click="edit(debt)">Editar</AppButton>
+        <AppButton variant="secondary" :icon="Banknote" :disabled="debt.balanceCents === 0" @click="openPayment(debt)">Registrar pago</AppButton>
+      </div>
+    </AppCard>
+  </section>
+
+  <AppCard v-else>
+    <EmptyState :icon="CreditCard" title="Sin deudas registradas" text="Añade una tarjeta de crédito, un préstamo o una deuda con alguien para ver cuánto debes y cuándo vence cada pago.">
+      <AppButton :icon="Plus" @click="openNew">Añadir deuda</AppButton>
+    </EmptyState>
+  </AppCard>
+
+  <AppModal v-model="formOpen" :title="editing ? 'Editar deuda' : 'Nueva deuda'">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+      <AppSelect v-model="kind" label="Tipo" :options="kindOptions" />
+      <AppField v-model="name" label="Nombre" placeholder="Ej. Visa del banco" :error="errors.name" />
+      <AppField v-model="balance" label="Importe pendiente (€)" inputmode="decimal" placeholder="0,00" :error="errors.balance" />
+      <AppField v-if="kind === 'card'" v-model="limit" label="Límite de la tarjeta (€)" inputmode="decimal" placeholder="Opcional" :error="errors.limit" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <AppField v-model="apr" label="TAE (%)" inputmode="decimal" placeholder="Opcional" :error="errors.apr" />
+        <AppField v-model="minPayment" label="Pago mínimo (€)" inputmode="decimal" placeholder="Opcional" :error="errors.minPayment" />
+      </div>
+      <AppField v-model="dueDay" label="Día de vencimiento (1-31)" inputmode="numeric" placeholder="Opcional" :error="errors.dueDay" />
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+        <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
+        <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">Guardar</AppButton>
+      </div>
+    </form>
+  </AppModal>
+
+  <AppModal v-model="paymentOpen" :title="`Registrar pago · ${paying?.name ?? ''}`">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submitPayment">
+      <p class="text-sm text-muted">Pendiente: {{ formatMoney(paying?.balanceCents ?? 0) }}</p>
+      <AppField v-model="payment" label="Importe pagado (€)" inputmode="decimal" placeholder="0,00" :error="paymentError" />
+      <div class="flex justify-end gap-2.5">
+        <AppButton variant="ghost" @click="paymentOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">Registrar</AppButton>
+      </div>
+    </form>
+  </AppModal>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, UserRound } from '@lucide/vue';
+import AppButton from '../components/ui/AppButton.vue';
+import AppCard from '../components/ui/AppCard.vue';
+import AppField from '../components/ui/AppField.vue';
+import AppModal from '../components/ui/AppModal.vue';
+import AppSelect from '../components/ui/AppSelect.vue';
+import Chip from '../components/ui/Chip.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import PageHeader from '../components/ui/PageHeader.vue';
+import ProgressBar from '../components/ui/ProgressBar.vue';
+import { useDebtStore } from '../store/debts';
+import { useToast } from '../composables/useToast';
+import { formatMoney, parseMoney } from '../lib/money';
+import type { Debt, DebtKind } from '../types/Debt';
+
+const debts = useDebtStore();
+const toast = useToast();
+
+const kindLabel: Record<DebtKind, string> = { card: 'Tarjeta de crédito', loan: 'Préstamo', other: 'Otra deuda' };
+const kindIcon = { card: CreditCard, loan: Landmark, other: UserRound };
+const kindOptions = (Object.keys(kindLabel) as DebtKind[]).map(value => ({ value, label: kindLabel[value] }));
+
+const formatRate = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+const usage = (debt: Debt) => Math.min((debt.balanceCents / debt.limitCents) * 100, 100);
+
+const sorted = computed(() => [...debts.debts].sort((a, b) => b.balanceCents - a.balanceCents));
+const totalBalance = computed(() => debts.debts.reduce((sum, d) => sum + d.balanceCents, 0));
+const totalMinimum = computed(() => debts.debts.filter(d => d.balanceCents > 0).reduce((sum, d) => sum + d.minPaymentCents, 0));
+
+const nextDue = computed(() => {
+  const day = new Date().getDate();
+  const days = debts.debts.filter(d => d.dueDay > 0 && d.balanceCents > 0).map(d => d.dueDay);
+  if (!days.length) return '—';
+  const upcoming = days.filter(d => d >= day).sort((a, b) => a - b)[0] ?? Math.min(...days);
+  return upcoming === day ? 'Hoy' : `Día ${upcoming}`;
+});
+
+const formOpen = ref(false);
+const editing = ref<Debt | null>(null);
+const confirmingDelete = ref(false);
+const kind = ref<string>('card');
+const name = ref('');
+const balance = ref('');
+const limit = ref('');
+const apr = ref('');
+const minPayment = ref('');
+const dueDay = ref('');
+const errors = reactive({ name: '', balance: '', limit: '', apr: '', minPayment: '', dueDay: '' });
+
+const toInput = (cents: number) => (cents > 0 ? (cents / 100).toFixed(2).replace('.', ',') : '');
+
+function resetErrors() {
+  Object.assign(errors, { name: '', balance: '', limit: '', apr: '', minPayment: '', dueDay: '' });
+}
+
+function openNew() {
+  editing.value = null;
+  kind.value = 'card';
+  name.value = balance.value = limit.value = apr.value = minPayment.value = dueDay.value = '';
+  resetErrors();
+  confirmingDelete.value = false;
+  formOpen.value = true;
+}
+
+function edit(debt: Debt) {
+  editing.value = debt;
+  kind.value = debt.kind;
+  name.value = debt.name;
+  balance.value = toInput(debt.balanceCents);
+  limit.value = toInput(debt.limitCents);
+  apr.value = debt.aprPercent > 0 ? String(debt.aprPercent).replace('.', ',') : '';
+  minPayment.value = toInput(debt.minPaymentCents);
+  dueDay.value = debt.dueDay > 0 ? String(debt.dueDay) : '';
+  resetErrors();
+  confirmingDelete.value = false;
+  formOpen.value = true;
+}
+
+// Los campos opcionales vacíos valen 0; null solo indica que el texto no es un número válido.
+function optionalMoney(text: string): number | null {
+  return text.trim() ? parseMoney(text) : 0;
+}
+
+async function submit() {
+  resetErrors();
+  const balanceCents = parseMoney(balance.value);
+  const limitCents = kind.value === 'card' ? optionalMoney(limit.value) : 0;
+  const minCents = optionalMoney(minPayment.value);
+  const aprValue = apr.value.trim() ? Number(apr.value.replace(',', '.')) : 0;
+  const day = dueDay.value.trim() ? Number(dueDay.value) : 0;
+
+  if (!name.value.trim()) errors.name = 'Ponle un nombre.';
+  if (balanceCents === null) errors.balance = 'Escribe un importe válido.';
+  if (limitCents === null) errors.limit = 'Escribe un importe válido.';
+  if (minCents === null) errors.minPayment = 'Escribe un importe válido.';
+  if (!Number.isFinite(aprValue) || aprValue < 0 || aprValue > 100) errors.apr = 'Entre 0 y 100.';
+  if (!Number.isInteger(day) || day < 0 || day > 31) errors.dueDay = 'Un día entre 1 y 31.';
+  if (Object.values(errors).some(Boolean) || balanceCents === null || limitCents === null || minCents === null) return;
+
+  const data = { name: name.value.trim(), kind: kind.value as DebtKind, balanceCents, limitCents, aprPercent: aprValue, minPaymentCents: minCents, dueDay: day };
+  const ok = editing.value ? await debts.update({ ...data, id: editing.value.id }) : !!(await debts.add(data));
+  if (ok) {
+    toast.success('Deuda guardada');
+    formOpen.value = false;
+  }
+}
+
+async function remove() {
+  if (!editing.value) return;
+  if (!confirmingDelete.value) {
+    confirmingDelete.value = true;
+    return;
+  }
+  if (await debts.remove(editing.value.id)) {
+    toast.success('Deuda borrada');
+    formOpen.value = false;
+  }
+}
+
+const paymentOpen = ref(false);
+const paying = ref<Debt | null>(null);
+const payment = ref('');
+const paymentError = ref('');
+
+function openPayment(debt: Debt) {
+  paying.value = debt;
+  payment.value = '';
+  paymentError.value = '';
+  paymentOpen.value = true;
+}
+
+async function submitPayment() {
+  const cents = parseMoney(payment.value);
+  if (!paying.value || !cents || cents <= 0) {
+    paymentError.value = 'Escribe un importe mayor que 0.';
+    return;
+  }
+  if (cents > paying.value.balanceCents) {
+    paymentError.value = 'Es más de lo que debes.';
+    return;
+  }
+  if (await debts.update({ ...paying.value, balanceCents: paying.value.balanceCents - cents })) {
+    toast.success('Pago registrado');
+    paymentOpen.value = false;
+  }
+}
+</script>

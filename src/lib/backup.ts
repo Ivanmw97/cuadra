@@ -3,6 +3,7 @@ import type { Category } from '../types/Category';
 import type { Budget } from '../types/Budget';
 import type { RecurringRule } from '../types/Recurring';
 import type { Goal } from '../types/Goal';
+import type { Debt } from '../types/Debt';
 
 export interface Backup {
   version: 1;
@@ -12,6 +13,7 @@ export interface Backup {
   budgets: Budget[];
   recurring: RecurringRule[];
   goals: Goal[];
+  debts: Debt[];
 }
 
 export function buildBackup(data: Omit<Backup, 'version' | 'exportedAt'>): string {
@@ -38,6 +40,7 @@ export function parseBackup(text: string): Backup {
     transactions: raw.transactions as Transaction[],
     budgets: (isArray(raw.budgets) ? raw.budgets : []) as Budget[],
     recurring: (isArray(raw.recurring) ? raw.recurring : []) as RecurringRule[],
-    goals: (isArray(raw.goals) ? raw.goals : []) as Goal[]
+    goals: (isArray(raw.goals) ? raw.goals : []) as Goal[],
+    debts: (isArray(raw.debts) ? raw.debts : []) as Debt[]
   };
 }

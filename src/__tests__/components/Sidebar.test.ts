@@ -21,12 +21,12 @@ function mountSidebar() {
 }
 
 describe('Sidebar', () => {
-  it('muestra la marca y las seis secciones', () => {
+  it('muestra la marca y las ocho secciones', () => {
     const wrapper = mountSidebar();
 
     expect(wrapper.text()).toContain('Cuadra');
     const labels = wrapper.findAllComponents(SidebarItem).map(item => item.text());
-    expect(labels).toEqual(['Resumen', 'Movimientos', 'Presupuestos', 'Estadísticas', 'Espacios', 'Ajustes']);
+    expect(labels).toEqual(['Resumen', 'Movimientos', 'Presupuestos', 'Estadísticas', 'Ahorros', 'Deudas', 'Espacios', 'Ajustes']);
   });
 
   it('marca como activa la sección actual', async () => {

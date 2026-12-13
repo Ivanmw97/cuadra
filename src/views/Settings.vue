@@ -118,6 +118,7 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
+import { useDebtStore } from '../store/debts';
 import { useGoalStore } from '../store/goals';
 import { useRecurringStore } from '../store/recurring';
 import { useTransactionStore } from '../store/transactions';
@@ -141,6 +142,7 @@ const categories = useCategoryStore();
 const transactions = useTransactionStore();
 const budgets = useBudgetStore();
 const goals = useGoalStore();
+const debts = useDebtStore();
 const recurring = useRecurringStore();
 const theme = useTheme();
 const toast = useToast();
@@ -272,7 +274,8 @@ function exportBackup() {
       transactions: transactions.transactions,
       budgets: budgets.budgets,
       recurring: recurring.rules,
-      goals: goals.goals
+      goals: goals.goals,
+      debts: debts.debts
     }),
     'application/json'
   );
@@ -307,6 +310,7 @@ async function importBackup(event: Event) {
       if (categoryId && !budgets.budgets.some(x => x.categoryId === categoryId)) await budgets.add({ categoryId, limitCents: b.limitCents });
     }
     for (const g of backup.goals) await goals.add({ name: g.name, targetCents: g.targetCents, savedCents: g.savedCents, color: g.color });
+    for (const d of backup.debts) await debts.add({ name: d.name, kind: d.kind, balanceCents: d.balanceCents, limitCents: d.limitCents, aprPercent: d.aprPercent, minPaymentCents: d.minPaymentCents, dueDay: d.dueDay });
 
     toast.success(`Importados ${added} movimientos`);
   } catch (error) {

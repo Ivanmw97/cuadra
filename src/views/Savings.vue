@@ -1,0 +1,170 @@
+<template>
+  <PageHeader title="Ahorros" subtitle="Metas con nombre y cuánto llevas de cada una.">
+    <AppButton :icon="Plus" @click="openNew">Nueva meta</AppButton>
+  </PageHeader>
+
+  <AppCard v-if="goals.goals.length" class="grid gap-4 sm:grid-cols-3">
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Ahorrado</span><span class="font-display text-2xl font-bold tabular-nums text-accent">{{ formatMoney(totalSaved) }}</span></div>
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Objetivo total</span><span class="font-display text-2xl font-bold tabular-nums">{{ formatMoney(totalTarget) }}</span></div>
+    <div class="flex flex-col"><span class="text-[13px] text-muted">Progreso</span><span class="font-display text-2xl font-bold tabular-nums">{{ totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0 }} %</span></div>
+  </AppCard>
+
+  <section v-if="goals.goals.length" class="grid gap-4 md:grid-cols-2">
+    <AppCard v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-3">
+      <div class="flex items-center gap-2">
+        <CategoryDot :color="goal.color" />
+        <h2 class="flex-1 truncate font-semibold">{{ goal.name }}</h2>
+        <Chip v-if="goal.savedCents >= goal.targetCents" tone="good">Conseguida</Chip>
+      </div>
+      <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
+      <p class="flex justify-between text-sm">
+        <span class="tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} de {{ formatMoney(goal.targetCents) }}</span>
+        <span class="tabular-nums font-medium">{{ Math.round(percentOf(goal)) }} %</span>
+      </p>
+      <div class="flex flex-wrap justify-end gap-1">
+        <AppButton variant="ghost" :icon="Pencil" @click="edit(goal)">Editar</AppButton>
+        <AppButton variant="ghost" :icon="Minus" :disabled="goal.savedCents === 0" @click="openMove(goal, 'withdraw')">Retirar</AppButton>
+        <AppButton variant="secondary" :icon="Plus" @click="openMove(goal, 'deposit')">Aportar</AppButton>
+      </div>
+    </AppCard>
+  </section>
+
+  <AppCard v-else>
+    <EmptyState :icon="PiggyBank" title="Aún no tienes metas de ahorro" text="Crea una meta, como un viaje, un colchón o un regalo, y ve sumando lo que apartas. Es opcional.">
+      <AppButton :icon="Plus" @click="openNew">Crear la primera</AppButton>
+    </EmptyState>
+  </AppCard>
+
+  <AppModal v-model="formOpen" :title="editing ? 'Editar meta' : 'Nueva meta de ahorro'">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+      <AppField v-model="name" label="Nombre" placeholder="Ej. Viaje a Japón" :error="errors.name" />
+      <AppField v-model="target" label="Objetivo (€)" inputmode="decimal" placeholder="0,00" :error="errors.target" />
+      <AppField v-if="!editing" v-model="initial" label="Ya tengo ahorrado (€)" inputmode="decimal" placeholder="Opcional" :error="errors.initial" />
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+        <AppButton v-if="editing" variant="danger" :icon="Trash2" class="mr-auto" @click="remove">{{ confirmingDelete ? 'Confirmar borrado' : 'Borrar' }}</AppButton>
+        <AppButton variant="ghost" @click="formOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">Guardar</AppButton>
+      </div>
+    </form>
+  </AppModal>
+
+  <AppModal v-model="moveOpen" :title="`${moveKind === 'deposit' ? 'Aportar a' : 'Retirar de'} ${moving?.name ?? ''}`">
+    <form class="flex flex-col gap-4" novalidate @submit.prevent="submitMove">
+      <AppField v-model="amount" label="Importe (€)" inputmode="decimal" placeholder="0,00" :error="amountError" />
+      <div class="flex justify-end gap-2.5">
+        <AppButton variant="ghost" @click="moveOpen = false">Cancelar</AppButton>
+        <AppButton type="submit">{{ moveKind === 'deposit' ? 'Aportar' : 'Retirar' }}</AppButton>
+      </div>
+    </form>
+  </AppModal>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import { Minus, Pencil, PiggyBank, Plus, Trash2 } from '@lucide/vue';
+import AppButton from '../components/ui/AppButton.vue';
+import AppCard from '../components/ui/AppCard.vue';
+import AppField from '../components/ui/AppField.vue';
+import AppModal from '../components/ui/AppModal.vue';
+import CategoryDot from '../components/ui/CategoryDot.vue';
+import Chip from '../components/ui/Chip.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import PageHeader from '../components/ui/PageHeader.vue';
+import ProgressBar from '../components/ui/ProgressBar.vue';
+import { useGoalStore } from '../store/goals';
+import { useToast } from '../composables/useToast';
+import { formatMoney, parseMoney } from '../lib/money';
+import type { Goal } from '../types/Goal';
+
+const goals = useGoalStore();
+const toast = useToast();
+
+const percentOf = (goal: Goal) => (goal.targetCents > 0 ? Math.min((goal.savedCents / goal.targetCents) * 100, 100) : 0);
+const totalSaved = computed(() => goals.goals.reduce((sum, g) => sum + g.savedCents, 0));
+const totalTarget = computed(() => goals.goals.reduce((sum, g) => sum + g.targetCents, 0));
+
+const formOpen = ref(false);
+const editing = ref<Goal | null>(null);
+const confirmingDelete = ref(false);
+const name = ref('');
+const target = ref('');
+const initial = ref('');
+const errors = reactive({ name: '', target: '', initial: '' });
+
+function openNew() {
+  editing.value = null;
+  name.value = target.value = initial.value = '';
+  Object.assign(errors, { name: '', target: '', initial: '' });
+  confirmingDelete.value = false;
+  formOpen.value = true;
+}
+
+function edit(goal: Goal) {
+  editing.value = goal;
+  name.value = goal.name;
+  target.value = (goal.targetCents / 100).toFixed(2).replace('.', ',');
+  Object.assign(errors, { name: '', target: '', initial: '' });
+  confirmingDelete.value = false;
+  formOpen.value = true;
+}
+
+async function submit() {
+  const targetCents = parseMoney(target.value);
+  const initialCents = initial.value.trim() ? parseMoney(initial.value) : 0;
+  errors.name = name.value.trim() ? '' : 'Ponle un nombre.';
+  errors.target = targetCents && targetCents > 0 ? '' : 'Escribe un objetivo mayor que 0.';
+  errors.initial = initialCents === null ? 'Escribe un importe válido.' : '';
+  if (errors.name || errors.target || errors.initial || !targetCents || initialCents === null) return;
+
+  const ok = editing.value
+    ? await goals.update({ ...editing.value, name: name.value.trim(), targetCents })
+    : !!(await goals.add({ name: name.value.trim(), targetCents, savedCents: initialCents, color: goals.goals.length % 8 }));
+  if (ok) {
+    toast.success('Meta guardada');
+    formOpen.value = false;
+  }
+}
+
+async function remove() {
+  if (!editing.value) return;
+  if (!confirmingDelete.value) {
+    confirmingDelete.value = true;
+    return;
+  }
+  if (await goals.remove(editing.value.id)) {
+    toast.success('Meta borrada');
+    formOpen.value = false;
+  }
+}
+
+const moveOpen = ref(false);
+const moving = ref<Goal | null>(null);
+const moveKind = ref<'deposit' | 'withdraw'>('deposit');
+const amount = ref('');
+const amountError = ref('');
+
+function openMove(goal: Goal, kind: 'deposit' | 'withdraw') {
+  moving.value = goal;
+  moveKind.value = kind;
+  amount.value = '';
+  amountError.value = '';
+  moveOpen.value = true;
+}
+
+async function submitMove() {
+  const cents = parseMoney(amount.value);
+  if (!moving.value || !cents || cents <= 0) {
+    amountError.value = 'Escribe un importe mayor que 0.';
+    return;
+  }
+  if (moveKind.value === 'withdraw' && cents > moving.value.savedCents) {
+    amountError.value = 'Es más de lo que tienes ahorrado.';
+    return;
+  }
+  const savedCents = moving.value.savedCents + (moveKind.value === 'deposit' ? cents : -cents);
+  if (await goals.update({ ...moving.value, savedCents })) {
+    toast.success(moveKind.value === 'deposit' ? 'Aportación guardada' : 'Retirada guardada');
+    moveOpen.value = false;
+  }
+}
+</script>
