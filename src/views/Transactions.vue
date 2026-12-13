@@ -35,7 +35,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, ref, watch } from 'vue';
 import { ArrowLeftRight, Download, Plus, Search } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -96,5 +95,4 @@ function exportCsv() {
   download(`movimientos-${month.value}.csv`, transactionsToCsv(filtered.value, categories.categories), 'text/csv');
 }
 
-useOpenFromQuery(openNew);
 </script>

@@ -91,7 +91,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, reactive, ref } from 'vue';
 import { Banknote, CreditCard, Landmark, Pencil, Plus, Trash2, UserRound } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -254,5 +253,4 @@ async function submitPayment() {
   paymentOpen.value = false;
 }
 
-useOpenFromQuery(openNew);
 </script>

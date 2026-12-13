@@ -34,8 +34,8 @@ const minElapsed = ref(false);
 const timers: number[] = [];
 
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const MIN_MS = reduced ? 400 : 2600;
-const LEAVE_MS = reduced ? 0 : 900;
+const MIN_MS = reduced ? 1600 : 2600;
+const LEAVE_MS = reduced ? 400 : 900;
 
 function leave() {
   if (leaving.value || !minElapsed.value || !props.ready) return;
@@ -179,9 +179,12 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
 @keyframes content-out { to { opacity: 0; transform: translateY(-18px) scale(0.97); filter: blur(6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash *, .splash-leaving { animation: none !important; }
-  .splash-stroke { stroke-dashoffset: 0; }
-  .splash-bar-fill { transform: scaleX(1); }
-  .splash-leaving { opacity: 0; transition: opacity 0.2s; }
+  .splash-logo, .splash-kicker, .splash-letter, .splash-tagline { animation-name: fade-in; animation-duration: 0.6s; }
+  .splash-stroke { animation: none; stroke-dashoffset: 0; }
+  .splash-glow { animation-name: fade-in; }
+  .splash-leaving { animation: fade-out 0.4s ease both; }
+  .splash-leaving .splash-content { animation: none; }
 }
+
+@keyframes fade-out { to { opacity: 0; } }
 </style>

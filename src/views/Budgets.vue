@@ -51,7 +51,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, ref } from 'vue';
 import { Pencil, Plus, Trash2, Wallet } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -151,5 +150,4 @@ async function remove() {
   }
 }
 
-useOpenFromQuery(openNew);
 </script>

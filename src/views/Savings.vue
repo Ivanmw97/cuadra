@@ -71,7 +71,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { computed, reactive, ref } from 'vue';
 import { Minus, Pencil, PiggyBank, Plus, Trash2 } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -203,5 +202,4 @@ async function submitMove() {
   moveOpen.value = false;
 }
 
-useOpenFromQuery(openNew);
 </script>

@@ -56,7 +56,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOpenFromQuery } from '../composables/useOpenFromQuery';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowRight, Mail, Plus, Users } from '@lucide/vue';
@@ -106,5 +105,4 @@ async function goToAuth() {
   router.push('/auth');
 }
 
-useOpenFromQuery(() => (createOpen.value = true));
 </script>

@@ -42,7 +42,7 @@ import { useSpaceStore } from './store/spaces';
 import { useAppData } from './composables/useAppData';
 import { useToast } from './composables/useToast';
 import { useProfile } from './composables/useProfile';
-import { markSplashSeen, splashActive } from './composables/useSplash';
+import { splashActive } from './composables/useSplash';
 
 const route = useRoute();
 const router = useRouter();
@@ -62,7 +62,6 @@ const firstName = computed(() => {
 
 function finishSplash() {
   showSplash.value = false;
-  markSplashSeen();
 }
 
 watch(splashActive, active => document.documentElement.classList.toggle('splash-active', active), { immediate: true });
