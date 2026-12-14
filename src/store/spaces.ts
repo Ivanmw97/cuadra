@@ -61,7 +61,7 @@ export const useSpaceStore = defineStore('spaces', {
       if (!user) return;
       const fail = (error: Error) => (this.error = error.message || 'Se perdió la conexión con los espacios');
 
-      stopSpaces = spacesService.watchMine(user.id, list => {
+      stopSpaces = spacesService.watchMine(user.id, (list, pending) => {
         this.spaces = list;
         const ids = new Set(list.map(s => s.id));
         for (const [id, stop] of stopExpenses) {
@@ -71,8 +71,15 @@ export const useSpaceStore = defineStore('spaces', {
           delete this.expenses[id];
         }
         for (const id of ids) {
-          if (stopExpenses.has(id)) continue;
-          stopExpenses.set(id, spacesService.watchExpenses(id, items => (this.expenses[id] = byDateDesc(items)), fail));
+          // Un espacio recién creado todavía no existe para el servidor: leer sus gastos ahora daría "sin permisos".
+          if (stopExpenses.has(id) || pending.has(id)) continue;
+          const onLost = (error: Error) => {
+            // Se olvida el aviso para que el siguiente cambio del espacio vuelva a intentarlo.
+            stopExpenses.get(id)?.();
+            stopExpenses.delete(id);
+            fail(error);
+          };
+          stopExpenses.set(id, spacesService.watchExpenses(id, items => (this.expenses[id] = byDateDesc(items)), onLost));
         }
       }, fail);
 

@@ -17,8 +17,14 @@ export const spacesService = {
   },
 
   // Los avisos de escucha devuelven la función que los detiene.
-  watchMine(userId: string, onData: (spaces: Space[]) => void, onError: (error: Error) => void): () => void {
-    return onSnapshot(query(spacesCol(), where('memberIds', 'array-contains', userId)), snap => onData(snap.docs.map(d => toSpace(d.id, d.data()))), onError);
+  // `pending` son los espacios que aún no ha confirmado el servidor: sus gastos no se pueden leer hasta entonces.
+  watchMine(userId: string, onData: (spaces: Space[], pending: Set<string>) => void, onError: (error: Error) => void): () => void {
+    return onSnapshot(
+      query(spacesCol(), where('memberIds', 'array-contains', userId)),
+      { includeMetadataChanges: true },
+      snap => onData(snap.docs.map(d => toSpace(d.id, d.data())), new Set(snap.docs.filter(d => d.metadata.hasPendingWrites).map(d => d.id))),
+      onError
+    );
   },
 
   watchInvites(email: string, onData: (spaces: Space[]) => void, onError: (error: Error) => void): () => void {
