@@ -1,25 +1,18 @@
 <template>
   <div class="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
-    <section class="flex flex-col justify-center gap-7 bg-brand-deep px-8 py-14 text-white max-lg:hidden xl:px-14">
-      <div class="flex items-center gap-3">
-        <BrandLogo :size="36" inverted />
-        <span class="font-display text-2xl font-bold leading-none">Cuadra</span>
-      </div>
-      <h1 class="max-w-115 font-display text-[44px] font-bold leading-[1.1]">Cuentas claras, solos o en equipo.</h1>
-      <ul class="flex flex-col gap-3.5 text-base text-brand-mist">
-        <li v-for="point in points" :key="point" class="flex items-center gap-3">
-          <Check :size="18" class="shrink-0 text-brand-mint" aria-hidden="true" />
-          {{ point }}
-        </li>
-      </ul>
-    </section>
+    <AuthShowcase :points="points" />
 
-    <main class="flex items-center justify-center px-4 py-6">
-      <div class="flex w-full max-w-100 flex-col gap-4">
-        <div class="flex items-center gap-2.5 lg:hidden">
-          <BrandLogo :size="32" />
+    <main class="flex flex-col pb-4 lg:items-center lg:justify-center lg:px-4 lg:py-4">
+      <header class="relative flex h-24 shrink-0 items-start gap-2.5 overflow-hidden rounded-b-3xl bg-brand-deep px-5 pt-5 text-white lg:hidden">
+        <div class="mobile-hero" aria-hidden="true" />
+        <BrandLogo :size="30" inverted class="relative" />
+        <div class="relative flex flex-col leading-tight">
           <span class="font-display text-xl font-bold">Cuadra</span>
+          <span class="text-xs text-brand-mist/85">Cuentas claras, solos o en equipo.</span>
         </div>
+      </header>
+
+      <div class="relative z-10 mx-4 -mt-6 flex flex-col gap-4 rounded-2xl border border-brand-deep/10 bg-surface p-5 shadow-[0_12px_32px_-8px_rgb(11_61_46/0.14)] lg:mx-0 lg:mt-0 lg:w-full lg:max-w-105 lg:p-6">
 
         <Segmented v-model="mode" block label="Entrar o registrarse" :options="[{ value: 'signin', label: 'Entrar' }, { value: 'signup', label: 'Crear cuenta' }]" />
 
@@ -116,11 +109,12 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { Check, Eye, EyeOff, Lock, Mail } from '@lucide/vue';
+import { Eye, EyeOff, Lock, Mail } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
 import GoogleIcon from '../components/ui/GoogleIcon.vue';
+import AuthShowcase from '../components/AuthShowcase.vue';
 import BrandLogo from '../components/ui/BrandLogo.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import { authService } from '../services/auth';
@@ -277,3 +271,15 @@ async function sendReset() {
   }
 }
 </script>
+
+<style scoped>
+.mobile-hero {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 10% 0%, #0f6b4f 0%, transparent 60%),
+    linear-gradient(to right, rgb(139 224 188 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(139 224 188 / 0.08) 1px, transparent 1px);
+  background-size: auto, 28px 28px, 28px 28px;
+}
+</style>
