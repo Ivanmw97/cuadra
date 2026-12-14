@@ -1,29 +1,34 @@
 <template>
-  <AppCard class="flex flex-col gap-4">
-    <h2 class="font-display text-base font-semibold">Añadir rápido</h2>
-    <Segmented v-model="type" label="Tipo de movimiento" :options="[{ value: 'expense', label: 'Gasto' }, { value: 'income', label: 'Ingreso' }]" />
-
-    <div class="flex flex-col gap-1.5">
-      <label for="quick-amount" class="text-[13px] font-medium text-muted">Importe</label>
-      <input
-        id="quick-amount"
-        v-model="amount"
-        inputmode="decimal"
-        placeholder="0,00"
-        :aria-invalid="amountError ? true : undefined"
-        :class="['min-h-14 w-full rounded-xl border bg-bg px-4 font-display text-[26px] font-bold tabular-nums text-ink placeholder:text-muted/50', amountError ? 'border-neg' : 'border-line']"
-      />
-      <p v-if="amountError" class="text-xs text-neg">{{ amountError }}</p>
+  <AppCard class="flex flex-col gap-4 lg:gap-2 lg:p-3.5!">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-display text-base font-semibold">Añadir rápido</h2>
+      <Segmented v-model="type" label="Tipo de movimiento" :options="[{ value: 'expense', label: 'Gasto' }, { value: 'income', label: 'Ingreso' }]" />
     </div>
 
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Categoría">
+    <div class="flex flex-col gap-4 lg:grid lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="quick-amount" class="text-[13px] font-medium text-muted lg:sr-only">Importe</label>
+        <input
+          id="quick-amount"
+          v-model="amount"
+          inputmode="decimal"
+          placeholder="0,00"
+          :aria-invalid="amountError ? true : undefined"
+          :class="['min-h-14 w-full rounded-xl border bg-bg px-4 font-display text-[26px] font-bold tabular-nums text-ink placeholder:text-muted/50 lg:min-h-11 lg:text-xl', amountError ? 'border-neg' : 'border-line']"
+        />
+        <p v-if="amountError" class="text-xs text-neg">{{ amountError }}</p>
+      </div>
+      <AppField v-model="description" label="Descripción" placeholder="Café con Marta" :hide-label="compact" />
+    </div>
+
+    <div class="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:overflow-x-auto" role="group" aria-label="Categoría">
       <button
         v-for="category in categoryChoices"
         :key="category.id"
         type="button"
         :aria-pressed="categoryId === category.id"
         :class="[
-          'min-h-10 rounded-full border px-3.5 text-[13px] font-medium transition',
+          'min-h-10 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition lg:min-h-9',
           categoryId === category.id ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:border-muted'
         ]"
         @click="categoryId = category.id"
@@ -32,14 +37,15 @@
       </button>
     </div>
 
-    <AppField v-model="description" label="Descripción" placeholder="Café con Marta" />
     <PaymentFromMember v-if="type === 'income' && spaces.spaces.length" v-model:space="paySpace" v-model:person="payPerson" />
-    <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :options="payOptions" />
-    <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :options="accountOptions" />
-    <AppSelect v-if="type === 'expense' && spaces.spaces.length" v-model="shareWith" label="Compartir con un espacio" :options="shareOptions" />
+    <div v-if="hasChoices" class="flex flex-col gap-4 lg:grid lg:shrink-0 lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] lg:gap-2">
+      <AppSelect v-if="type === 'expense' && cards.length" v-model="payWith" label="Pagar con" :hide-label="compact" :options="payOptions" />
+      <AppSelect v-if="showAccount" v-model="accountId" :label="type === 'income' ? 'Ingresar en' : 'Pagar desde'" :hide-label="compact" :options="accountOptions" />
+      <AppSelect v-if="type === 'expense' && spaces.spaces.length" v-model="shareWith" label="Compartir con un espacio" :hide-label="compact" :options="shareOptions" />
+    </div>
     <p v-if="shareWith && type === 'expense'" class="-mt-2 text-xs text-muted">Se apunta entero en lo que elijas y se reparte a partes iguales en el espacio.</p>
 
-    <AppButton block :icon="Check" :loading="saving" @click="save">{{ type === 'expense' ? 'Guardar gasto' : 'Guardar ingreso' }}</AppButton>
+    <AppButton class="lg:shrink-0" block :icon="Check" :loading="saving" @click="save">{{ type === 'expense' ? 'Guardar gasto' : 'Guardar ingreso' }}</AppButton>
   </AppCard>
 </template>
 
@@ -57,6 +63,7 @@ import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
+import { useCompact } from '../composables/useCompact';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
 import { useToast } from '../composables/useToast';
@@ -85,6 +92,9 @@ const description = ref('');
 const categoryId = ref('');
 const amountError = ref('');
 const saving = ref(false);
+
+const compact = useCompact();
+const hasChoices = computed(() => (type.value === 'expense' && (cards.value.length > 0 || spaces.spaces.length > 0)) || showAccount.value);
 
 const categoryChoices = computed(() => categories.ofType(type.value).slice(0, 6));
 

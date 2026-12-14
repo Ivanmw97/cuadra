@@ -1,5 +1,6 @@
 <template>
-  <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${viewAccount ? ` · ${viewAccount.name}` : ''}${scopeHint}`">
+  <div class="flex flex-col gap-6 lg:grid lg:h-[calc(100dvh-4rem)] lg:min-h-160 lg:grid-cols-[repeat(13,minmax(0,1fr))] lg:grid-rows-[auto_minmax(18rem,11fr)_auto_minmax(0,10fr)] lg:gap-4">
+  <PageHeader class="lg:col-span-full lg:row-start-1" :style="{ order: 0 }" :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${viewAccount ? ` · ${viewAccount.name}` : ''}${scopeHint}`">
     <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="accountOptions" />
     <ScopeFilter />
     <MonthPicker v-model="month" />
@@ -7,79 +8,116 @@
     <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <section v-if="isVisible('saldo')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
-    <AppCard class="flex flex-col gap-4.5 sm:p-6">
-      <div class="flex flex-wrap items-end gap-4">
-        <div class="flex min-w-52 flex-1 flex-col gap-2">
-          <span class="text-[13px] font-medium text-muted">{{ viewAccount ? `Saldo de ${viewAccount.name}` : "Saldo disponible" }}</span>
-          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <Chip :tone="realSummary.balance >= 0 ? 'good' : 'bad'">{{ formatSigned(realSummary.balance) }} {{ isCurrentMonth ? 'este mes' : 'ese mes' }}</Chip>
-          <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
-          <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(openingBalance + projection) }}</Chip>
-          <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
-        </div>
+  <AppCard v-if="isVisible('saldo')" class="flex flex-col gap-4.5 sm:p-6 lg:col-span-8 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:gap-3 lg:p-5!" :style="{ order: orderOf('saldo') * 10 }">
+    <div class="flex flex-wrap items-end gap-4 lg:gap-3">
+      <div class="flex min-w-52 flex-1 flex-col gap-2 lg:gap-1">
+        <span class="text-[13px] font-medium text-muted">{{ viewAccount ? `Saldo de ${viewAccount.name}` : "Saldo disponible" }}</span>
+        <span :class="['font-display text-[40px] font-bold leading-none tabular-nums lg:text-4xl', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
       </div>
-      <ChartCanvas v-if="hasData" :key="`${accountView}-${openingBalance}`" :build="balanceChart" label="Evolución del saldo a lo largo del mes" :height="230" />
-      <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo." />
-    </AppCard>
-
-    <QuickAdd />
-  </section>
-
-  <section v-if="isVisible('kpis')" class="grid gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
-    <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5!">
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
-        <span :class="['whitespace-nowrap font-display text-[26px] font-bold leading-[1.1] tabular-nums', kpi.tone]"><AnimatedMoney v-if="kpi.cents !== undefined" :cents="kpi.cents" :prefix="kpi.prefix" /><template v-else>{{ kpi.value }}</template></span>
-        <span class="text-[13px] text-muted">{{ kpi.hint }}</span>
+      <div class="flex flex-wrap gap-2">
+        <Chip :tone="realSummary.balance >= 0 ? 'good' : 'bad'">{{ formatSigned(realSummary.balance) }} {{ isCurrentMonth ? 'este mes' : 'ese mes' }}</Chip>
+        <Chip v-if="balanceDiff !== null" :tone="balanceDiff >= 0 ? 'good' : 'bad'">{{ formatSigned(balanceDiff) }} que en {{ prevMonthName }}</Chip>
+        <Chip v-if="isCurrentMonth && hasData" tone="neutral">Fin de mes estimado: {{ formatMoney(openingBalance + projection) }}</Chip>
+        <Chip v-if="isCurrentMonth && cardOutflow > 0" tone="warn">Cargos de tarjeta por venir: −{{ formatMoney(cardOutflow) }}</Chip>
       </div>
-      <Sparkline :values="kpi.series" :color="kpi.color" />
-    </AppCard>
-  </section>
-
-  <AppCard v-if="isVisible('tarjetas') && cardPlan.length && isCurrentMonth" class="flex flex-col gap-4" :style="{ order: orderOf('tarjetas') }">
-    <div class="flex items-center">
-      <h2 class="flex-1 font-display text-base font-semibold">Tarjetas: lo que saldrá de tu cuenta</h2>
-      <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Gestionar</RouterLink>
     </div>
-    <ul class="grid gap-3 md:grid-cols-2">
-      <li v-for="s in cardPlan" :key="`${s.card.id}-${s.month}`" class="flex flex-col gap-2 rounded-xl bg-hover p-4 text-sm">
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-medium">{{ s.card.name }} · gastos de {{ monthLabel(s.month).split(' ')[0].toLowerCase() }}</span>
-          <span class="font-semibold tabular-nums">{{ formatMoney(s.spent) }}</span>
-        </div>
-        <div class="flex justify-between text-[13px] text-muted"><span>Sale de tu cuenta el {{ shortDate(s.chargeOn) }}</span><span class="tabular-nums text-neg">−{{ formatMoney(s.toPay) }}</span></div>
-        <div v-if="s.financed > 0" class="flex justify-between text-[13px] text-muted"><span>Financiado: se queda en tu cuenta</span><span class="tabular-nums text-accent">+{{ formatMoney(s.financed) }}</span></div>
-        <div class="flex justify-between text-[13px] text-muted"><span>Deuda financiada de la tarjeta</span><span class="tabular-nums">{{ formatMoney(s.card.balanceCents) }} → {{ formatMoney(s.balanceAfter) }}</span></div>
-      </li>
-    </ul>
+    <div v-if="hasData" class="h-57.5 lg:h-auto lg:min-h-0 lg:flex-1">
+      <ChartCanvas :key="`${accountView}-${openingBalance}`" :build="balanceChart" label="Evolución del saldo a lo largo del mes" height="fill" />
+    </div>
+    <EmptyState v-else :icon="ChartColumn" title="Aún no hay movimientos este mes" text="Añade tu primer gasto o ingreso y aquí verás cómo evoluciona tu saldo." />
   </AppCard>
 
-  <section v-if="isVisible('gasto')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
-    <AppCard class="flex flex-col gap-4.5">
-      <h2 class="font-display text-base font-semibold">Gasto por categoría</h2>
-      <div v-if="byCategory.length" class="flex flex-wrap items-center gap-6">
-        <DonutChart :items="byCategory.map(c => ({ key: c.categoryId, value: c.cents, color: c.color }))" label="Gasto por categoría" :center-value="formatMoney(summary.expense)" center-label="gastado" />
-        <ul class="flex min-w-56 flex-1 flex-col gap-3">
-          <li v-for="item in legend" :key="item.key" class="flex items-center gap-2.5 text-sm">
-            <span class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: `var(--cat-${item.color % 8})` }" aria-hidden="true" />
-            <span class="flex-1 truncate">{{ item.name }}</span>
-            <span class="tabular-nums text-muted">{{ item.percent }} %</span>
-            <span class="min-w-21 text-right font-semibold tabular-nums">{{ formatMoney(item.cents) }}</span>
-          </li>
-        </ul>
-      </div>
-      <p v-else class="text-sm text-muted">Sin gastos este mes.</p>
-    </AppCard>
+  <QuickAdd v-if="isVisible('saldo')" class="lg:col-span-5 lg:col-start-9 lg:row-start-2 lg:min-h-0" :style="{ order: orderOf('saldo') * 10 + 1 }" />
 
-    <AppCard class="flex flex-col gap-4.5">
+  <section v-if="isVisible('kpis')" class="grid gap-4 md:grid-cols-3 lg:col-span-full lg:row-start-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') * 10 }">
+    <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5! lg:p-3.5!">
+      <div class="flex min-w-0 flex-1 flex-col gap-2 lg:gap-0.5">
+        <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
+        <span :class="['whitespace-nowrap font-display text-[26px] font-bold leading-[1.1] tabular-nums lg:text-[22px]', kpi.tone]"><AnimatedMoney v-if="kpi.cents !== undefined" :cents="kpi.cents" :prefix="kpi.prefix" /><template v-else>{{ kpi.value }}</template></span>
+        <span class="text-[13px] text-muted lg:truncate lg:text-xs [@media(max-height:760px)]:lg:hidden">{{ kpi.hint }}</span>
+      </div>
+      <Sparkline :values="kpi.series" :color="kpi.color" class="lg:hidden xl:block" />
+    </AppCard>
+  </section>
+
+  <AppCard v-if="isVisible('gasto')" class="flex flex-col gap-4.5 lg:col-span-5 lg:col-start-1 lg:row-start-4 lg:min-h-0 lg:gap-3 lg:overflow-y-auto lg:p-5!" :style="{ order: orderOf('gasto') * 10 }">
+    <h2 class="font-display text-base font-semibold">Gasto por categoría</h2>
+    <div v-if="byCategory.length" class="flex flex-wrap items-center gap-6 lg:flex-nowrap lg:gap-4">
+      <DonutChart class="lg:size-32" :items="byCategory.map(c => ({ key: c.categoryId, value: c.cents, color: c.color }))" label="Gasto por categoría" :center-value="formatMoney(summary.expense)" center-label="gastado" />
+      <ul class="flex min-w-56 flex-1 flex-col gap-3 lg:min-w-0 lg:gap-1.5">
+        <li v-for="item in legend" :key="item.key" class="flex items-center gap-2.5 text-sm lg:gap-2 lg:text-[13px]">
+          <span class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: `var(--cat-${item.color % 8})` }" aria-hidden="true" />
+          <span class="flex-1 truncate">{{ item.name }}</span>
+          <span class="tabular-nums text-muted lg:hidden xl:inline">{{ item.percent }} %</span>
+          <span class="min-w-21 text-right font-semibold tabular-nums lg:min-w-16">{{ formatMoney(item.cents) }}</span>
+        </li>
+      </ul>
+    </div>
+    <p v-else class="text-sm text-muted">Sin gastos este mes.</p>
+  </AppCard>
+
+  <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3 lg:col-span-4 lg:col-start-6 lg:row-start-4 lg:min-h-0 lg:p-5!" :style="{ order: orderOf('movimientos') * 10 }">
+    <div class="flex items-center">
+      <h2 class="flex-1 truncate font-display text-base font-semibold">Últimos movimientos</h2>
+      <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline"><span class="lg:hidden 2xl:inline">Ver movimientos</span><span class="hidden lg:inline 2xl:hidden">Ver todos</span></RouterLink>
+    </div>
+    <div v-if="recent.length" class="overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <table class="w-full min-w-120 border-collapse text-sm lg:min-w-0">
+        <thead>
+          <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted">
+            <th scope="col" class="pb-3 pr-3 lg:pb-2 lg:pr-2">Fecha</th>
+            <th scope="col" class="pb-3 px-3 lg:px-2 lg:pb-2">Descripción</th>
+            <th scope="col" class="pb-3 px-3 lg:hidden">Categoría</th>
+            <th scope="col" class="pb-3 pl-3 text-right lg:pl-2 lg:pb-2">Importe</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in recent" :key="item.id" class="cursor-pointer border-t border-line hover:bg-hover" @click="edit(item)">
+            <td class="whitespace-nowrap py-3.5 pr-3 text-[13px] text-muted lg:py-1.5 lg:pr-2">{{ shortDate(item.date) }}</td>
+            <td class="px-3 py-3.5 font-medium lg:px-2 lg:py-1.5">
+              <span class="flex items-center gap-2"><span class="hidden shrink-0 min-[1400px]:inline-flex"><IconBadge size="sm" :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" /></span><span class="truncate" :title="categories.byId(item.categoryId)?.name">{{ item.description }}</span></span>
+            </td>
+            <td class="px-3 py-3.5 lg:hidden">
+              <span class="inline-flex items-center gap-2 text-muted"><IconBadge size="sm" :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" />{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }}</span>
+            </td>
+            <td :class="['whitespace-nowrap py-3.5 pl-3 text-right font-semibold tabular-nums lg:py-1.5 lg:pl-2', item.type === 'income' ? 'text-accent' : '']">
+              {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p v-else class="py-6 text-sm text-muted">Todavía no hay movimientos.</p>
+  </AppCard>
+
+  <!-- En escritorio estos bloques comparten un panel con pestañas; en móvil son tarjetas sueltas. -->
+  <div class="contents lg:col-span-4 lg:col-start-10 lg:row-start-4 lg:flex lg:min-h-0 lg:flex-col lg:gap-2.5">
+    <div v-if="panelTabs.length" role="tablist" aria-label="Más información del mes" class="hidden shrink-0 gap-1 rounded-xl border border-line bg-surface p-1 lg:flex">
+      <button
+        v-for="tab in panelTabs"
+        :key="tab.id"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === tab.id"
+        :aria-label="tab.label"
+        :title="tab.label"
+        :class="[
+          'flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold transition',
+          activeTab === tab.id ? 'flex-1 bg-accent-soft text-accent' : 'text-muted hover:bg-hover hover:text-ink'
+        ]"
+        @click="panelTab = tab.id"
+      >
+        <component :is="tab.icon" :size="16" aria-hidden="true" />
+        <span v-if="activeTab === tab.id" class="hidden truncate 2xl:inline">{{ tab.short }}</span>
+      </button>
+    </div>
+
+    <AppCard v-if="isVisible('gasto')" :class="['flex flex-col gap-4.5 lg:p-5!', tabClass('presupuestos')]" :style="{ order: orderOf('gasto') * 10 + 1 }">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Presupuestos</h2>
         <RouterLink to="/budgets" class="text-[13px] font-semibold text-accent hover:underline">Ver todos</RouterLink>
       </div>
-      <ul v-if="budgetRows.length" class="flex flex-col gap-4.5">
+      <ul v-if="budgetRows.length" class="flex flex-col gap-4.5 lg:gap-3.5">
         <li v-for="row in budgetRows.slice(0, 4)" :key="row.id" class="flex flex-col gap-2">
           <div class="flex items-center gap-2 text-sm font-medium">
             <span class="flex-1 truncate">{{ row.name }}</span>
@@ -91,121 +129,104 @@
       </ul>
       <p v-else class="text-sm text-muted">Crea un presupuesto para controlar lo que gastas en cada categoría.</p>
     </AppCard>
-  </section>
 
-  <AppCard v-if="isVisible('proximos')" class="flex flex-col gap-3.5" :style="{ order: orderOf('proximos') }">
-    <div class="flex items-center">
-      <h2 class="flex-1 font-display text-base font-semibold">Próximos 14 días</h2>
-      <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline">Gastos fijos</RouterLink>
-    </div>
-    <ul v-if="upcoming.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <li v-for="rule in upcoming" :key="rule.id" class="flex flex-col gap-2.5 rounded-xl bg-hover p-3.5">
-        <span class="flex items-center gap-2 text-xs font-semibold text-muted">
-          <Repeat :size="14" aria-hidden="true" /> {{ rule.nextDate === today() ? 'Hoy' : shortDate(rule.nextDate) }}
-        </span>
-        <span class="truncate text-sm font-semibold">{{ rule.description }}</span>
-        <span :class="['font-display text-base font-bold tabular-nums', rule.type === 'income' ? 'text-accent' : '']">
-          {{ rule.type === 'income' ? '+' : '−' }}{{ formatMoney(rule.amountCents) }}
-        </span>
-      </li>
-    </ul>
-    <p v-else class="text-sm text-muted">No tienes pagos recurrentes en los próximos días.</p>
-  </AppCard>
-
-  <section :class="['grid items-start gap-4', isVisible('movimientos') ? 'lg:grid-cols-[3fr_2fr]' : '']" :style="{ order: orderOf('movimientos') }">
-    <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3">
+    <AppCard v-if="isVisible('proximos')" :class="['flex flex-col gap-3.5 lg:p-5!', tabClass('proximos')]" :style="{ order: orderOf('proximos') * 10 }">
       <div class="flex items-center">
-        <h2 class="flex-1 font-display text-base font-semibold">Últimos movimientos</h2>
-        <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline">Ver movimientos</RouterLink>
+        <h2 class="flex-1 font-display text-base font-semibold">Próximos 14 días</h2>
+        <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline">Gastos fijos</RouterLink>
       </div>
-      <div v-if="recent.length" class="overflow-x-auto">
-        <table class="w-full min-w-120 border-collapse text-sm">
-          <thead>
-            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-              <th scope="col" class="pb-3 pr-3">Fecha</th>
-              <th scope="col" class="pb-3 px-3">Descripción</th>
-              <th scope="col" class="pb-3 px-3">Categoría</th>
-              <th scope="col" class="pb-3 pl-3 text-right">Importe</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in recent" :key="item.id" class="cursor-pointer border-t border-line hover:bg-hover" @click="edit(item)">
-              <td class="whitespace-nowrap py-3.5 pr-3 text-[13px] text-muted">{{ shortDate(item.date) }}</td>
-              <td class="px-3 py-3.5 font-medium">{{ item.description }}</td>
-              <td class="px-3 py-3.5">
-                <span class="inline-flex items-center gap-2 text-muted"><IconBadge size="sm" :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" />{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }}</span>
-              </td>
-              <td :class="['whitespace-nowrap py-3.5 pl-3 text-right font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : '']">
-                {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-else class="py-6 text-sm text-muted">Todavía no hay movimientos.</p>
+      <ul v-if="upcoming.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-2 xl:grid-cols-2">
+        <li v-for="rule in upcoming" :key="rule.id" class="flex flex-col gap-2.5 rounded-xl bg-hover p-3.5 lg:gap-1.5 lg:p-3">
+          <span class="flex items-center gap-2 text-xs font-semibold text-muted">
+            <Repeat :size="14" aria-hidden="true" /> {{ rule.nextDate === today() ? 'Hoy' : shortDate(rule.nextDate) }}
+          </span>
+          <span class="truncate text-sm font-semibold">{{ rule.description }}</span>
+          <span :class="['font-display text-base font-bold tabular-nums', rule.type === 'income' ? 'text-accent' : '']">
+            {{ rule.type === 'income' ? '+' : '−' }}{{ formatMoney(rule.amountCents) }}
+          </span>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted">No tienes pagos recurrentes en los próximos días.</p>
     </AppCard>
 
-    <div class="flex flex-col gap-4">
-      <AppCard v-if="isVisible('cuentas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('cuentas') }">
-        <div class="flex items-center">
-          <h2 class="flex-1 font-display text-base font-semibold">Mis cuentas</h2>
-          <RouterLink to="/accounts" class="text-[13px] font-semibold text-accent hover:underline">Ver cuentas</RouterLink>
-        </div>
-        <ul class="flex flex-col gap-2.5">
-          <li v-for="account in accounts.active" :key="account.id" class="flex items-center gap-3">
-            <IconBadge :icon="account.icon ?? 'banco'" :color="account.color" size="sm" />
-            <span class="flex-1 truncate text-sm">{{ account.name }}</span>
-            <span class="text-sm font-semibold tabular-nums">{{ formatMoney(balanceOf(account, accounts.accounts, transactions.transactions, today())) }}</span>
-          </li>
-        </ul>
-      </AppCard>
+    <AppCard v-if="isVisible('tarjetas') && cardPlan.length && isCurrentMonth" :class="['flex flex-col gap-4 lg:p-5!', tabClass('tarjetas')]" :style="{ order: orderOf('tarjetas') * 10 }">
+      <div class="flex items-center">
+        <h2 class="flex-1 font-display text-base font-semibold">Tarjetas: lo que saldrá de tu cuenta</h2>
+        <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Gestionar</RouterLink>
+      </div>
+      <ul class="grid gap-3 md:grid-cols-2 lg:grid-cols-1 lg:gap-2">
+        <li v-for="s in cardPlan" :key="`${s.card.id}-${s.month}`" class="flex flex-col gap-2 rounded-xl bg-hover p-4 text-sm lg:p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-medium">{{ s.card.name }} · gastos de {{ monthLabel(s.month).split(' ')[0].toLowerCase() }}</span>
+            <span class="font-semibold tabular-nums">{{ formatMoney(s.spent) }}</span>
+          </div>
+          <div class="flex justify-between text-[13px] text-muted"><span>Sale de tu cuenta el {{ shortDate(s.chargeOn) }}</span><span class="tabular-nums text-neg">−{{ formatMoney(s.toPay) }}</span></div>
+          <div v-if="s.financed > 0" class="flex justify-between text-[13px] text-muted"><span>Financiado: se queda en tu cuenta</span><span class="tabular-nums text-accent">+{{ formatMoney(s.financed) }}</span></div>
+          <div class="flex justify-between text-[13px] text-muted"><span>Deuda financiada de la tarjeta</span><span class="tabular-nums">{{ formatMoney(s.card.balanceCents) }} → {{ formatMoney(s.balanceAfter) }}</span></div>
+        </li>
+      </ul>
+    </AppCard>
 
-      <AppCard v-if="isVisible('metas')" class="flex flex-col gap-4" :style="{ order: orderOf('metas') }">
-        <div class="flex items-center">
-          <h2 class="flex-1 font-display text-base font-semibold">Metas de ahorro</h2>
-          <RouterLink to="/savings" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
-        </div>
-        <ul v-if="goals.goals.length" class="flex flex-col gap-4">
-          <li v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-2">
-            <div class="flex items-baseline gap-2 text-sm font-medium">
-              <span class="flex-1 truncate">{{ goal.name }}</span>
-              <span class="font-normal tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} / {{ formatMoney(goal.targetCents) }}</span>
-            </div>
-            <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
-          </li>
-        </ul>
-        <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
-      </AppCard>
+    <AppCard v-if="isVisible('cuentas')" :class="['flex flex-col gap-3.5 lg:p-5!', tabClass('cuentas')]" :style="{ order: orderOf('cuentas') * 10 }">
+      <div class="flex items-center">
+        <h2 class="flex-1 font-display text-base font-semibold">Mis cuentas</h2>
+        <RouterLink to="/accounts" class="text-[13px] font-semibold text-accent hover:underline">Ver cuentas</RouterLink>
+      </div>
+      <ul class="flex flex-col gap-2.5">
+        <li v-for="account in accounts.active" :key="account.id" class="flex items-center gap-3">
+          <IconBadge :icon="account.icon ?? 'banco'" :color="account.color" size="sm" />
+          <span class="flex-1 truncate text-sm">{{ account.name }}</span>
+          <span class="text-sm font-semibold tabular-nums">{{ formatMoney(balanceOf(account, accounts.accounts, transactions.transactions, today())) }}</span>
+        </li>
+      </ul>
+    </AppCard>
 
-      <AppCard v-if="isVisible('deudas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('deudas') }">
-        <div class="flex items-center">
-          <h2 class="flex-1 font-display text-base font-semibold">Deudas</h2>
-          <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
-        </div>
-        <template v-if="debts.debts.length">
-          <p class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(debtTotal) }}</p>
-          <p class="text-[13px] text-muted">{{ debts.debts.length }} {{ debts.debts.length === 1 ? 'deuda' : 'deudas' }} · pagos fijos {{ formatMoney(debtMinimum) }} al mes</p>
-        </template>
-        <p v-else class="text-sm text-muted">Registra tarjetas o préstamos si quieres seguir lo que debes.</p>
-      </AppCard>
+    <AppCard v-if="isVisible('metas')" :class="['flex flex-col gap-4 lg:p-5!', tabClass('metas')]" :style="{ order: orderOf('metas') * 10 }">
+      <div class="flex items-center">
+        <h2 class="flex-1 font-display text-base font-semibold">Metas de ahorro</h2>
+        <RouterLink to="/savings" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
+      </div>
+      <ul v-if="goals.goals.length" class="flex flex-col gap-4">
+        <li v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-2">
+          <div class="flex items-baseline gap-2 text-sm font-medium">
+            <span class="flex-1 truncate">{{ goal.name }}</span>
+            <span class="font-normal tabular-nums text-muted">{{ formatMoney(goal.savedCents) }} / {{ formatMoney(goal.targetCents) }}</span>
+          </div>
+          <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted">Define una meta, como un viaje o un colchón, y ve cuánto llevas.</p>
+    </AppCard>
 
-      <AppCard v-if="isVisible('espacios')" class="flex flex-col gap-3.5" :style="{ order: orderOf('espacios') }">
-        <h2 class="font-display text-base font-semibold">Espacios compartidos</h2>
-        <template v-if="userStore.isGuestMode"><p class="text-sm text-muted">Crea una cuenta para repartir gastos con otras personas.</p></template>
-        <template v-else>
-          <RouterLink v-for="(space, index) in spaceRows" :key="space.id" :to="`/spaces/${space.id}`" :class="['flex flex-col gap-2.5 rounded-xl p-4', index === 0 ? 'bg-accent-soft' : 'bg-hover']">
-            <span class="flex items-center gap-2.5">
-              <span class="flex-1 truncate font-display text-[15px] font-semibold">{{ space.name }}</span>
-              <span class="flex -space-x-2"><UserAvatar v-for="(id, i) in space.memberIds.slice(0, 4)" :key="id" :name="space.members[id]?.name ?? '?'" :size="28" :color-index="i" /></span>
-            </span>
-            <span class="text-[13px] text-muted" v-html="space.summary" />
-          </RouterLink>
-          <p v-if="!spaceRows.length" class="text-sm text-muted">Aún no tienes espacios. Crea uno para repartir gastos con tu pareja, piso o grupo.</p>
-          <RouterLink to="/spaces" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline"><Plus :size="14" aria-hidden="true" /> {{ spaceRows.length ? 'Ver espacios' : 'Crear espacio' }}</RouterLink>
-        </template>
-      </AppCard>
-    </div>
-  </section>
+    <AppCard v-if="isVisible('deudas')" :class="['flex flex-col gap-3.5 lg:p-5!', tabClass('deudas')]" :style="{ order: orderOf('deudas') * 10 }">
+      <div class="flex items-center">
+        <h2 class="flex-1 font-display text-base font-semibold">Deudas</h2>
+        <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
+      </div>
+      <template v-if="debts.debts.length">
+        <p class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(debtTotal) }}</p>
+        <p class="text-[13px] text-muted">{{ debts.debts.length }} {{ debts.debts.length === 1 ? 'deuda' : 'deudas' }} · pagos fijos {{ formatMoney(debtMinimum) }} al mes</p>
+      </template>
+      <p v-else class="text-sm text-muted">Registra tarjetas o préstamos si quieres seguir lo que debes.</p>
+    </AppCard>
+
+    <AppCard v-if="isVisible('espacios')" :class="['flex flex-col gap-3.5 lg:p-5!', tabClass('espacios')]" :style="{ order: orderOf('espacios') * 10 }">
+      <h2 class="font-display text-base font-semibold">Espacios compartidos</h2>
+      <template v-if="userStore.isGuestMode"><p class="text-sm text-muted">Crea una cuenta para repartir gastos con otras personas.</p></template>
+      <template v-else>
+        <RouterLink v-for="(space, index) in spaceRows" :key="space.id" :to="`/spaces/${space.id}`" :class="['flex flex-col gap-2.5 rounded-xl p-4', index === 0 ? 'bg-accent-soft' : 'bg-hover']">
+          <span class="flex items-center gap-2.5">
+            <span class="flex-1 truncate font-display text-[15px] font-semibold">{{ space.name }}</span>
+            <span class="flex -space-x-2"><UserAvatar v-for="(id, i) in space.memberIds.slice(0, 4)" :key="id" :name="space.members[id]?.name ?? '?'" :size="28" :color-index="i" /></span>
+          </span>
+          <span class="text-[13px] text-muted" v-html="space.summary" />
+        </RouterLink>
+        <p v-if="!spaceRows.length" class="text-sm text-muted">Aún no tienes espacios. Crea uno para repartir gastos con tu pareja, piso o grupo.</p>
+        <RouterLink to="/spaces" class="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:underline"><Plus :size="14" aria-hidden="true" /> {{ spaceRows.length ? 'Ver espacios' : 'Crear espacio' }}</RouterLink>
+      </template>
+    </AppCard>
+  </div>
+  </div>
 
   <Onboarding />
   <AccountSetup />
@@ -239,7 +260,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { ChartColumn, ChevronDown, ChevronUp, Plus, Repeat, SlidersHorizontal } from '@lucide/vue';
+import { CalendarClock, ChartColumn, ChevronDown, ChevronUp, CreditCard, Gauge, HandCoins, Landmark, Plus, Repeat, SlidersHorizontal, Target, Users } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AnimatedMoney from '../components/ui/AnimatedMoney.vue';
 import AppCard from '../components/ui/AppCard.vue';
@@ -298,6 +319,24 @@ const { displayName } = useProfile();
 
 const { orderOf, isVisible, toggle, move, reset } = useDashboardLayout();
 const customizeOpen = ref(false);
+
+// Pestañas del panel de escritorio: mismas visibilidad y orden que eligió la persona en Personalizar.
+const panelTab = ref('');
+const panelTabs = computed(() =>
+  [
+    { id: 'presupuestos', block: 'gasto', label: 'Presupuestos', short: 'Presupuestos', icon: Gauge, show: true },
+    { id: 'proximos', block: 'proximos', label: 'Próximos 14 días', short: 'Próximos', icon: CalendarClock, show: true },
+    { id: 'tarjetas', block: 'tarjetas', label: 'Cargos de tarjeta', short: 'Tarjetas', icon: CreditCard, show: cardPlan.value.length > 0 && isCurrentMonth.value },
+    { id: 'cuentas', block: 'cuentas', label: 'Mis cuentas', short: 'Cuentas', icon: Landmark, show: true },
+    { id: 'metas', block: 'metas', label: 'Metas de ahorro', short: 'Metas', icon: Target, show: true },
+    { id: 'deudas', block: 'deudas', label: 'Deudas', short: 'Deudas', icon: HandCoins, show: true },
+    { id: 'espacios', block: 'espacios', label: 'Espacios compartidos', short: 'Espacios', icon: Users, show: true }
+  ]
+    .filter(tab => tab.show && isVisible(tab.block))
+    .sort((a, b) => orderOf(a.block) - orderOf(b.block) || a.id.localeCompare(b.id))
+);
+const activeTab = computed(() => (panelTabs.value.some(t => t.id === panelTab.value) ? panelTab.value : (panelTabs.value[0]?.id ?? '')));
+const tabClass = (id: string) => (activeTab.value === id ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : 'lg:hidden');
 const ordered = <T extends { id: string }>(blocks: readonly T[]) => [...blocks].sort((a, b) => orderOf(a.id) - orderOf(b.id));
 const blockGroups: { title: string; hint: string; blocks: readonly { id: string; label: string }[] }[] = [
   { title: 'Bloques', hint: 'La columna de metas, deudas y espacios va junto a Últimos movimientos.', blocks: MAIN_BLOCKS },

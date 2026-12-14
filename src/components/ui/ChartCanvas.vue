@@ -1,5 +1,5 @@
 <template>
-  <div class="relative" :style="{ height: `${height}px` }">
+  <div class="relative" :style="{ height: height === 'fill' ? '100%' : `${height}px` }">
     <canvas ref="canvas" role="img" :aria-label="label" />
   </div>
 </template>
@@ -19,7 +19,7 @@ Chart.register(
 const props = withDefaults(defineProps<{
   build: () => ChartConfiguration;
   label: string;
-  height?: number;
+  height?: number | 'fill';
 }>(), { height: 220 });
 
 const canvas = ref<HTMLCanvasElement>();

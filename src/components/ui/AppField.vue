@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1.5">
-    <label :for="id" class="text-[13px] font-medium text-ink">{{ label }}</label>
+    <label :for="id" :class="['text-[13px] font-medium text-ink', hideLabel ? 'sr-only' : '']">{{ label }}</label>
     <div class="relative">
       <component
         :is="icon"
@@ -43,6 +43,7 @@ const model = defineModel<string>({ default: '' });
 
 withDefaults(defineProps<{
   label: string;
+  hideLabel?: boolean;
   type?: string;
   placeholder?: string;
   icon?: Component;

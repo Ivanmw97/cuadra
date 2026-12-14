@@ -3,9 +3,9 @@ import { ref } from 'vue';
 export const MAIN_BLOCKS = [
   { id: 'saldo', label: 'Saldo y gráfica' },
   { id: 'kpis', label: 'Ingresos, gastos y ahorro' },
-  { id: 'tarjetas', label: 'Cargos de tarjeta' },
   { id: 'gasto', label: 'Gasto por categoría y presupuestos' },
   { id: 'proximos', label: 'Próximos 14 días' },
+  { id: 'tarjetas', label: 'Cargos de tarjeta' },
   { id: 'movimientos', label: 'Últimos movimientos' }
 ] as const;
 
