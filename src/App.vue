@@ -1,7 +1,7 @@
 <template>
   <ToastHost />
 
-  <Splash v-if="showSplash" :ready="ready && !dataLoading" :name="firstName" @leave="splashActive = false" @done="finishSplash" />
+  <Splash v-if="showSplash" :ready="ready && !dataLoading" :name="firstName" :audience="audience" @leave="splashActive = false" @done="finishSplash" />
 
   <div v-if="userStore.isLoading && !ready" class="flex min-h-screen items-center justify-center bg-bg" />
 
@@ -64,6 +64,9 @@ const firstName = computed(() => {
   const name = displayName.value.split(' ')[0];
   return name && name !== 'Invitado' ? name : '';
 });
+
+// Qué mensaje lleva la bienvenida: quien vuelve con su cuenta, quien sigue como invitado o quien llega por primera vez.
+const audience = computed(() => (!ready.value ? 'pending' : userStore.user ? 'user' : userStore.isGuestMode ? 'guest' : 'new'));
 
 function finishSplash() {
   showSplash.value = false;

@@ -1,5 +1,5 @@
 <template>
-  <div :class="['splash', leaving && 'splash-leaving']" role="status" aria-live="polite" aria-label="Cargando Cuadra">
+  <div :class="['splash', leaving && 'splash-leaving']" role="status" aria-live="polite" :aria-label="`${message.kicker} Cuadra. ${message.tagline}`">
     <div class="splash-glow" aria-hidden="true" />
 
     <div class="splash-content">
@@ -9,13 +9,13 @@
         <path class="splash-stroke splash-stroke-slash" pathLength="1" d="M8 20 20 8" fill="none" stroke-linecap="round" />
       </svg>
 
-      <p class="splash-kicker">{{ name ? `Hola, ${name} · bienvenido a` : 'Bienvenido a' }}</p>
+      <p class="splash-kicker">{{ message.kicker }}</p>
 
       <h1 class="splash-title" aria-label="Cuadra">
         <span v-for="(letter, i) in letters" :key="i" class="splash-letter" :style="{ '--i': i }" aria-hidden="true">{{ letter }}</span>
       </h1>
 
-      <p class="splash-tagline">Cuentas claras, solos o en equipo.</p>
+      <p class="splash-tagline">{{ message.tagline }}</p>
     </div>
 
     <div class="splash-bar" aria-hidden="true"><span :class="['splash-bar-fill', ready && 'is-ready']" /></div>
@@ -23,12 +23,20 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-const props = defineProps<{ ready: boolean; name?: string }>();
+const props = defineProps<{ ready: boolean; name?: string; audience?: 'pending' | 'user' | 'guest' | 'new' }>();
 const emit = defineEmits<{ (e: 'leave'): void; (e: 'done'): void }>();
 
 const letters = 'Cuadra'.split('');
+
+const message = computed(() => {
+  if (props.audience === 'user') {
+    return { kicker: props.name ? `Hola de nuevo, ${props.name}` : 'Hola de nuevo', tagline: 'Preparando tus cuentas y movimientos.' };
+  }
+  if (props.audience === 'guest') return { kicker: 'Modo invitado', tagline: 'Tus datos se guardan solo en este navegador.' };
+  return { kicker: 'Bienvenido a', tagline: 'Cuentas claras, solos o en equipo.' };
+});
 const leaving = ref(false);
 const minElapsed = ref(false);
 const timers: number[] = [];

@@ -1,5 +1,5 @@
 <template>
-  <div class="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
+  <div class="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
     <section class="flex flex-col justify-center gap-7 bg-brand-deep px-8 py-14 text-white max-lg:hidden xl:px-14">
       <div class="flex items-center gap-3">
         <BrandLogo :size="36" inverted />
@@ -14,8 +14,8 @@
       </ul>
     </section>
 
-    <main class="flex items-center justify-center px-4 py-10">
-      <div class="flex w-full max-w-100 flex-col gap-5">
+    <main class="flex items-center justify-center px-4 py-6">
+      <div class="flex w-full max-w-100 flex-col gap-4">
         <div class="flex items-center gap-2.5 lg:hidden">
           <BrandLogo :size="32" />
           <span class="font-display text-xl font-bold">Cuadra</span>
@@ -23,13 +23,13 @@
 
         <Segmented v-model="mode" block label="Entrar o registrarse" :options="[{ value: 'signin', label: 'Entrar' }, { value: 'signup', label: 'Crear cuenta' }]" />
 
-        <div class="flex flex-col gap-1.5">
+        <div class="flex flex-col gap-1">
           <h2 class="font-display text-2xl font-bold">{{ mode === 'signin' ? 'Bienvenido de nuevo' : 'Crea tu cuenta' }}</h2>
           <p class="text-sm text-muted">{{ mode === 'signin' ? 'Entra para ver tus cuentas.' : 'Te lleva menos de un minuto.' }}</p>
         </div>
 
-        <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-          <div v-if="mode === 'signup'" class="grid gap-4 sm:grid-cols-2">
+        <form class="flex flex-col gap-3.5" novalidate @submit.prevent="submit">
+          <div v-if="mode === 'signup'" class="grid grid-cols-2 gap-3">
             <AppField v-model="firstName" label="Nombre" autocomplete="given-name" :error="errors.firstName" />
             <AppField v-model="lastName" label="Apellidos" autocomplete="family-name" />
           </div>
@@ -77,10 +77,12 @@
         </div>
 
         <div class="flex flex-col gap-2.5">
-          <AppButton variant="secondary" block :disabled="loading" @click="google"><GoogleIcon />Continuar con Google</AppButton>
-          <AppButton variant="secondary" block :disabled="loading" :icon="Mail" @click="openLink">Entrar con enlace por correo</AppButton>
+          <div class="grid grid-cols-2 gap-2.5">
+            <AppButton variant="secondary" block :disabled="loading" @click="google"><GoogleIcon />Google</AppButton>
+            <AppButton variant="secondary" block :disabled="loading" :icon="Mail" @click="openLink">Por correo</AppButton>
+          </div>
           <AppButton variant="ghost" block :disabled="loading" @click="guest">Probar como invitado</AppButton>
-          <p class="text-center text-xs text-muted">Como invitado tus datos se quedan solo en este navegador y no se sincronizan.</p>
+          <p class="text-center text-xs text-muted">Como invitado tus datos se quedan solo en este navegador.</p>
         </div>
       </div>
     </main>
