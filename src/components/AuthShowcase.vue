@@ -3,17 +3,17 @@
     <div class="showcase-glow" aria-hidden="true" />
     <div class="showcase-grid" aria-hidden="true" />
 
-    <div class="relative flex items-center gap-3">
+    <div class="relative flex shrink-0 items-center gap-3">
       <BrandLogo :size="36" inverted />
       <span class="font-display text-2xl font-bold leading-none">Cuadra</span>
     </div>
 
-    <div class="relative flex flex-col gap-3">
+    <div class="relative flex shrink-0 flex-col gap-3">
       <h1 class="max-w-115 font-display text-[40px] font-bold leading-[1.08] tracking-tight xl:text-[44px]">Cuentas claras, solos o en equipo.</h1>
       <p class="max-w-100 text-base text-brand-mist/85">Tu dinero, tus tarjetas y los gastos compartidos en un solo sitio.</p>
     </div>
 
-    <div class="relative h-60 max-w-120" aria-hidden="true">
+    <div class="showcase-preview relative h-60 max-w-120 shrink-0" aria-hidden="true">
       <div class="glass absolute left-0 top-0 w-72 p-5">
         <p class="text-xs font-medium text-brand-mist/80">Saldo disponible</p>
         <p class="mt-1 font-display text-[28px] font-semibold leading-none tabular-nums">1.845,21 €</p>
@@ -47,7 +47,7 @@
       </div>
     </div>
 
-    <ul class="relative flex flex-col gap-2.5 text-[15px] text-brand-mist">
+    <ul class="relative flex shrink-0 flex-col gap-2.5 text-[15px] text-brand-mist">
       <li v-for="point in points" :key="point" class="flex items-center gap-3">
         <Check :size="16" class="shrink-0 text-brand-mint" aria-hidden="true" />
         {{ point }}
@@ -100,6 +100,10 @@ defineProps<{ points: string[] }>();
 @keyframes fade { to { opacity: 1; } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes float { 50% { transform: translateY(-5px); } }
+
+@media (max-height: 800px) {
+  .showcase-preview { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .showcase-line { animation: none; stroke-dashoffset: 0; }
