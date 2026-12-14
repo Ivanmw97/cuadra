@@ -5,11 +5,14 @@ import {
   browserSessionPersistence,
   confirmPasswordReset,
   createUserWithEmailAndPassword,
+  isSignInWithEmailLink,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendPasswordResetEmail,
+  sendSignInLinkToEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithEmailLink,
   signInWithPopup,
   signOut as firebaseSignOut,
   updatePassword,
@@ -18,6 +21,8 @@ import {
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import type { AppUser } from '../types/AppUser';
+
+const EMAIL_LINK_KEY = 'emailForSignIn';
 
 function toAppUser(user: User): AppUser {
   return {
@@ -52,6 +57,27 @@ export const authService = {
   async signInWithGoogle(): Promise<{ user: AppUser; displayName: string | null }> {
     const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
     return { user: toAppUser(user), displayName: user.displayName };
+  },
+
+  // El enlace vuelve a la pantalla de acceso; el correo se guarda para completarlo en este mismo navegador.
+  async sendEmailLink(email: string): Promise<void> {
+    await sendSignInLinkToEmail(auth, email, { url: `${window.location.origin}${import.meta.env.BASE_URL}auth`, handleCodeInApp: true });
+    window.localStorage.setItem(EMAIL_LINK_KEY, email);
+  },
+
+  isEmailLink(url: string): boolean {
+    return isSignInWithEmailLink(auth, url);
+  },
+
+  savedEmailLinkAddress(): string {
+    return window.localStorage.getItem(EMAIL_LINK_KEY) ?? '';
+  },
+
+  async signInWithEmailLink(email: string, url: string): Promise<AppUser> {
+    await setPersistence(auth, browserLocalPersistence);
+    const { user } = await signInWithEmailLink(auth, email, url);
+    window.localStorage.removeItem(EMAIL_LINK_KEY);
+    return toAppUser(user);
   },
 
   sendPasswordReset(email: string): Promise<void> {

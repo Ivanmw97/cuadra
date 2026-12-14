@@ -77,12 +77,26 @@
         </div>
 
         <div class="flex flex-col gap-2.5">
-          <AppButton variant="secondary" block :disabled="loading" @click="google">Continuar con Google</AppButton>
+          <AppButton variant="secondary" block :disabled="loading" @click="google"><GoogleIcon />Continuar con Google</AppButton>
+          <AppButton variant="secondary" block :disabled="loading" :icon="Mail" @click="openLink">Entrar con enlace por correo</AppButton>
           <AppButton variant="ghost" block :disabled="loading" @click="guest">Probar como invitado</AppButton>
           <p class="text-center text-xs text-muted">Como invitado tus datos se quedan solo en este navegador y no se sincronizan.</p>
         </div>
       </div>
     </main>
+
+    <AppModal v-model="linkOpen" :title="linkConfirm ? 'Confirma tu correo' : 'Entrar con enlace'">
+      <p v-if="linkSent" class="rounded-xl bg-accent-soft px-3.5 py-3 text-sm text-accent">
+        Te hemos enviado un enlace a {{ linkEmail }}. Ábrelo en este mismo navegador para entrar.
+      </p>
+      <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="submitLink">
+        <p class="text-sm text-muted">
+          {{ linkConfirm ? 'Escribe el correo al que llegó el enlace para terminar de entrar.' : 'Sin contraseña: te enviamos un enlace de un solo uso. Si no tienes cuenta, se crea al entrar.' }}
+        </p>
+        <AppField v-model="linkEmail" label="Correo electrónico" type="email" :icon="Mail" autocomplete="email" inputmode="email" :error="linkError" />
+        <AppButton type="submit" block :loading="linkLoading">{{ linkConfirm ? 'Entrar' : 'Enviar enlace' }}</AppButton>
+      </form>
+    </AppModal>
 
     <AppModal v-model="forgotOpen" title="Recuperar contraseña">
       <p v-if="forgotSent" class="rounded-xl bg-accent-soft px-3.5 py-3 text-sm text-accent">
@@ -98,12 +112,13 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Check, Eye, EyeOff, Lock, Mail } from '@lucide/vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppField from '../components/ui/AppField.vue';
 import AppModal from '../components/ui/AppModal.vue';
+import GoogleIcon from '../components/ui/GoogleIcon.vue';
 import BrandLogo from '../components/ui/BrandLogo.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import { authService } from '../services/auth';
@@ -136,6 +151,14 @@ const forgotEmail = ref('');
 const forgotError = ref('');
 const forgotSent = ref(false);
 const forgotLoading = ref(false);
+
+const linkOpen = ref(false);
+const linkEmail = ref('');
+const linkError = ref('');
+const linkSent = ref(false);
+const linkLoading = ref(false);
+// Verdadero al volver desde el enlace sin el correo guardado (otro navegador u otro dispositivo).
+const linkConfirm = ref(false);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -174,6 +197,54 @@ async function google() {
   if (result.success) router.push('/dashboard');
   else formError.value = result.error;
 }
+
+function openLink() {
+  linkEmail.value = email.value;
+  linkError.value = '';
+  linkSent.value = false;
+  linkConfirm.value = false;
+  linkOpen.value = true;
+}
+
+async function submitLink() {
+  const address = linkEmail.value.trim();
+  if (!EMAIL_PATTERN.test(address)) {
+    linkError.value = 'Escribe un correo válido.';
+    return;
+  }
+  linkError.value = '';
+  linkLoading.value = true;
+  try {
+    if (linkConfirm.value) {
+      const result = await userStore.signInWithEmailLink(address, window.location.href);
+      if (result.success) router.push('/dashboard');
+      else linkError.value = result.error;
+    } else {
+      await authService.sendEmailLink(address);
+      linkSent.value = true;
+    }
+  } catch (error) {
+    linkError.value = errorMessage(error) || 'No se pudo enviar el enlace.';
+  } finally {
+    linkLoading.value = false;
+  }
+}
+
+onMounted(async () => {
+  if (!authService.isEmailLink(window.location.href)) return;
+  const saved = authService.savedEmailLinkAddress();
+  if (!saved) {
+    linkEmail.value = '';
+    linkConfirm.value = true;
+    linkOpen.value = true;
+    return;
+  }
+  loading.value = true;
+  const result = await userStore.signInWithEmailLink(saved, window.location.href);
+  loading.value = false;
+  if (result.success) router.push('/dashboard');
+  else formError.value = result.error;
+});
 
 async function guest() {
   await userStore.setGuestMode(true);

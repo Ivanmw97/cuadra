@@ -112,6 +112,23 @@ export const useUserStore = defineStore('user', {
       }
     },
 
+    async signInWithEmailLink(email: string, url: string): Promise<Result> {
+      this.isLoading = true;
+      try {
+        const user = await authService.signInWithEmailLink(email, url);
+        discardGuestData();
+        // Si es su primera vez no hay ficha: se crea sin tocar la que ya exista.
+        await profileService.ensure(user.id, { email: user.email, first_name: null, last_name: null, currency: '€', theme: 'light' });
+        this.user = user;
+        this.isGuestMode = false;
+        return { success: true };
+      } catch (error) {
+        return { success: false, error: errorMessage(error) || 'No se pudo entrar con el enlace' };
+      } finally {
+        this.isLoading = false;
+      }
+    },
+
     async signInWithGoogle(): Promise<Result> {
       this.isLoading = true;
       try {
