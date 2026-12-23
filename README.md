@@ -45,13 +45,30 @@ GitHub Pages: https://ivanmw97.github.io/financial-manager
 2. **Install dependencies**:
    
    ```bash
-   npm install
+   make install
    ```
 3. **Run the app**:
    
    ```bash
-   npm run dev
+   make dev
    ```
+
+   Comandos disponibles (`make help`):
+
+   - `make help`: Muestra esta ayuda
+   - `make install`: Instala las dependencias
+   - `make dev`: Arranca el servidor de desarrollo
+   - `make build`: Comprueba tipos y genera dist/
+   - `make preview`: Sirve dist/ en local
+   - `make test`: Ejecuta los tests una vez
+   - `make test-watch`: Tests en modo vigilancia
+   - `make cov`: Tests con informe de cobertura
+   - `make lint`: Revisa el código con ESLint
+   - `make fix`: Corrige lo que ESLint pueda arreglar solo
+   - `make types`: Comprueba los tipos con vue-tsc
+   - `make check`: Tipos + lint + tests (antes de commitear)
+   - `make deploy`: Publica dist/ en gh-pages
+   - `make clean`: Borra dist/ y coverage/
 
 ---
 
