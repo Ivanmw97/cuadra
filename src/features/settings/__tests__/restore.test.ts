@@ -170,4 +170,46 @@ describe('copia de seguridad', () => {
     expect(transactions.map(t => t.transferId)).toEqual(['x', 'x']);
     expect(new Set(transactions.map(t => t.accountId))).toEqual(new Set([a.id, b.id]));
   });
+
+  describe('movimientos enlazados a espacios', () => {
+    const backup = () => parseBackup(JSON.stringify({
+      version: 2,
+      categories: [{ id: 'c', name: 'Casa', type: 'expense', color: 0 }, { id: 'ci', name: 'Pagos', type: 'income', color: 1 }],
+      transactions: [
+        { id: 'gasto', type: 'expense', description: 'Súper', categoryId: 'c', amountCents: 3000, date: '2026-12-01', spaceId: 'perdido', spaceExpenseId: 'e1' },
+        { id: 'reembolso', type: 'income', description: 'Pago de Bea', categoryId: 'ci', amountCents: 1500, date: '2026-12-02', spaceId: 'perdido', spaceExpenseId: 'e2' },
+        { id: 'propio', type: 'expense', description: 'Luz', categoryId: 'c', amountCents: 2000, date: '2026-12-03', spaceId: 'mio', spaceExpenseId: 'e3' }
+      ]
+    }));
+
+    it('si la cuenta no tiene el espacio, el gasto pasa a ser personal y el reembolso conserva el enlace', async () => {
+      const repos = createInMemoryRepositories();
+
+      const summary = await restoreBackup(backup(), repos, { spaceIds: new Set(['mio']) });
+
+      const byId = Object.fromEntries((await repos.transactions.list()).map(t => [t.id, t]));
+      expect(byId.gasto.spaceId).toBeUndefined();
+      expect(byId.gasto.spaceExpenseId).toBeUndefined();
+      expect(byId.reembolso).toMatchObject({ spaceId: 'perdido', spaceExpenseId: 'e2' });
+      expect(byId.propio).toMatchObject({ spaceId: 'mio', spaceExpenseId: 'e3' });
+      expect(summary).toMatchObject({ detachedExpenses: 1, orphanReimbursements: 1 });
+    });
+
+    it('si la cuenta ya tiene el espacio no se toca ningún enlace', async () => {
+      const repos = createInMemoryRepositories();
+
+      const summary = await restoreBackup(backup(), repos, { spaceIds: new Set(['mio', 'perdido']) });
+
+      expect((await repos.transactions.list()).every(t => t.spaceId)).toBe(true);
+      expect(summary).toMatchObject({ detachedExpenses: 0, orphanReimbursements: 0 });
+    });
+
+    it('sin saber qué espacios hay, tampoco se toca nada', async () => {
+      const repos = createInMemoryRepositories();
+
+      await restoreBackup(backup(), repos);
+
+      expect((await repos.transactions.list()).every(t => t.spaceId)).toBe(true);
+    });
+  });
 });

@@ -46,6 +46,7 @@ import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
+import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { reloadData } from '@/shared/composables/useDataReload';
@@ -64,6 +65,7 @@ const goals = useGoalStore();
 const debts = useDebtStore();
 const recurring = useRecurringStore();
 const accounts = useAccountStore();
+const spaces = useSpaceStore();
 const rules = useCategoryRuleStore();
 const toast = useToast();
 
@@ -123,10 +125,14 @@ async function importBackup(event: Event) {
 
     const repos = getRepositories();
     if (!repos) throw new Error('No hay sesión activa');
-    const result = await restoreBackup(backup, repos);
+    const result = await restoreBackup(backup, repos, { spaceIds: new Set(spaces.spaces.map(s => s.id)) });
     await reloadData();
 
     toast.success(`Importados ${result.transactions} movimientos`);
+    const orphans = result.detachedExpenses + result.orphanReimbursements;
+    if (orphans > 0) {
+      toast.success(`${orphans === 1 ? '1 movimiento venía de un espacio que esta cuenta no tiene' : `${orphans} movimientos venían de espacios que esta cuenta no tiene`}. Los gastos ahora son personales; los reembolsos solo se pueden borrar.`);
+    }
   } catch (error) {
     toast.error(errorMessage(error) || 'No se pudo importar el archivo');
   } finally {

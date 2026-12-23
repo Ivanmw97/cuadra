@@ -8,6 +8,15 @@ export interface RestoreSummary {
   transactions: number;
   existing: number;
   skipped: number;
+  // Gastos de un espacio que la cuenta no tiene: pasan a ser personales.
+  detachedExpenses: number;
+  // Reembolsos de un espacio que la cuenta no tiene: conservan el enlace para no contar como ingreso.
+  orphanReimbursements: number;
+}
+
+export interface RestoreOptions {
+  // Espacios que la cuenta ve. Si no se indica, los enlaces a espacios no se tocan.
+  spaceIds?: Set<string>;
 }
 
 const CHUNK = 20;
@@ -24,8 +33,8 @@ function strip<T extends { id?: string }>(item: T): Omit<T, 'id'> {
 }
 
 // Fusiona la copia con lo que ya hay, por id: lo que ya existe no se toca y repetir la restauración no duplica nada.
-export async function restoreBackup(backup: Backup, repos: Repositories): Promise<RestoreSummary> {
-  const summary: RestoreSummary = { added: 0, transactions: 0, existing: 0, skipped: 0 };
+export async function restoreBackup(backup: Backup, repos: Repositories, options: RestoreOptions = {}): Promise<RestoreSummary> {
+  const summary: RestoreSummary = { added: 0, transactions: 0, existing: 0, skipped: 0, detachedExpenses: 0, orphanReimbursements: 0 };
 
   async function write<T extends { id?: string }>(repo: Repository<T>, items: T[], known: Set<string>) {
     const fresh = items.filter(item => {
@@ -114,11 +123,26 @@ export async function restoreBackup(backup: Backup, repos: Repositories): Promis
   }
   await write(repos.recurring, mappedRecurring, ids(recurring));
 
+  // Un enlace a un espacio que la cuenta no ve no se puede editar desde ningún sitio: el gasto se vuelve personal;
+  // el reembolso conserva el enlace para seguir sin contar como ingreso.
+  const withKnownSpace = <T extends { type: string; spaceId?: string; spaceExpenseId?: string }>(t: T): T => {
+    if (!t.spaceId || !options.spaceIds || options.spaceIds.has(t.spaceId)) return t;
+    if (t.type === 'income') {
+      summary.orphanReimbursements++;
+      return t;
+    }
+    summary.detachedExpenses++;
+    const { spaceId: _space, spaceExpenseId: _expense, ...rest } = t;
+    void _space;
+    void _expense;
+    return rest as T;
+  };
+
   const mappedTransactions = [];
   for (const t of backup.transactions) {
     const categoryId = mapCategory(t.categoryId);
     const valid = categoryId && typeof t.description === 'string' && Number.isFinite(t.amountCents) && DATE.test(t.date) && (t.type === 'expense' || t.type === 'income');
-    if (valid) mappedTransactions.push(mapAccount({ ...t, categoryId }));
+    if (valid) mappedTransactions.push(mapAccount(withKnownSpace({ ...t, categoryId })));
     else summary.skipped++;
   }
   const before = summary.added;

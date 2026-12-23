@@ -6,6 +6,7 @@ import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositorie
 import { useUserStore } from '@/shared/session/user';
 import { registerDataReload } from '@/shared/composables/useDataReload';
 import { useAccountStore } from '@/features/accounts';
+import { useToast } from '@/shared/composables/useToast';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
@@ -110,5 +111,20 @@ describe('restaurar la copia de seguridad', () => {
     expect(await repos.transactions.list()).toHaveLength(3);
     // Solo queda la cuenta principal que se crea al cargar los datos.
     expect(await repos.accounts.list()).toHaveLength(1);
+  });
+
+  it('avisa cuando los movimientos venían de espacios que la cuenta no tiene', async () => {
+    useToast().toasts.splice(0);
+    const withSpace = {
+      ...backup,
+      transactions: [{ id: 'g', type: 'expense', description: 'Súper', categoryId: 'c-food', amountCents: 3000, date: '2026-12-01', spaceId: 'perdido', spaceExpenseId: 'e1' }]
+    };
+
+    await restore(wrapper, withSpace);
+
+    const messages = useToast().toasts.map(t => t.message);
+    expect(messages).toContain('Importados 1 movimientos');
+    expect(messages).toContain('1 movimiento venía de un espacio que esta cuenta no tiene. Los gastos ahora son personales; los reembolsos solo se pueden borrar.');
+    expect((await repos.transactions.list())[0].spaceId).toBeUndefined();
   });
 });
