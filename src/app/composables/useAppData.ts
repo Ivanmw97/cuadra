@@ -1,6 +1,6 @@
 import { useAccountStore } from '../../store/accounts';
 import { useCategoryRuleStore } from '../../store/categoryRules';
-import { useBudgetStore } from '../../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';

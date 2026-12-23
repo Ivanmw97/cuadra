@@ -1,12 +1,12 @@
 import { computed, ref } from 'vue';
-import { useBudgetStore } from '../../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { usePreferences } from '@/shared/composables/usePreferences';
-import { budgetStatus } from '../../lib/budgets';
+import { budgetStatus } from '@/features/budgets';
 import { addDays, currentMonth, daysBetween, shortDate, today } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { statementsFor } from '@/features/debts';

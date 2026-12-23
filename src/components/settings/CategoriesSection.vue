@@ -81,7 +81,7 @@ import IconBadge from '@/shared/ui/IconBadge.vue';
 import IconPicker from '@/shared/ui/IconPicker.vue';
 import { useCategoryRuleStore } from '../../store/categoryRules';
 import { normalizeText } from '../../lib/statementImport';
-import { useBudgetStore } from '../../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useRecurringStore } from '@/features/recurring';
 import { useTransactionStore } from '../../store/transactions';

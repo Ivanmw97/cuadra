@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { balanceSeries, expensesByCategory, projectedBalance, projectedBalanceFromHistory, totals } from '../summary';
-import { budgetStatus } from '../../../lib/budgets';
+import { budgetStatus } from '@/features/budgets';
 import type { Transaction } from '../../types/Transaction';
 
 const tx = (type: Transaction['type'], amountCents: number, date: string, categoryId = 'c1'): Transaction => ({

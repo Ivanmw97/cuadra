@@ -4,7 +4,7 @@ import { profileService } from '@/shared/data/profile';
 import { errorMessage } from '@/shared/lib/errors';
 import { useUserStore } from '@/shared/session/user';
 import { useTransactionStore } from '../store/transactions';
-import { useBudgetStore } from '../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '@/features/goals';
 import { useDebtStore } from '@/features/debts';

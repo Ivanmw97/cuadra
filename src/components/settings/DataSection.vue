@@ -40,7 +40,7 @@ import AppCard from '@/shared/ui/AppCard.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import ImportStatement from '../ImportStatement.vue';
 import { useAccountStore } from '../../store/accounts';
-import { useBudgetStore } from '../../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryRuleStore } from '../../store/categoryRules';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';

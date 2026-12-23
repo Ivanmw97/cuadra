@@ -37,7 +37,7 @@ import ToastHost from '@/shared/ui/ToastHost.vue';
 import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '../composables/useAuth';
 import { useTransactionStore } from '../store/transactions';
-import { useBudgetStore } from '../store/budgets';
+import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
