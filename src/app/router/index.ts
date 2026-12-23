@@ -6,6 +6,7 @@ import { DebtsView } from '@/features/debts';
 import { SavingsView } from '@/features/goals';
 import { FixedView } from '@/features/recurring';
 import { BudgetsView } from '@/features/budgets';
+import { StatsView } from '@/features/stats';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -37,7 +38,7 @@ const router = createRouter({
     { path: '/transactions', name: 'transactions', component: () => import('../../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
     { path: '/accounts', name: 'accounts', component: () => import('../../views/Accounts.vue'), meta: { requiresAuth: true, title: 'Cuentas' } },
     { path: '/budgets', name: 'budgets', component: BudgetsView, meta: { requiresAuth: true, title: 'Presupuestos' } },
-    { path: '/stats', name: 'stats', component: () => import('../../views/Stats.vue'), meta: { requiresAuth: true, title: 'Estadísticas' } },
+    { path: '/stats', name: 'stats', component: StatsView, meta: { requiresAuth: true, title: 'Estadísticas' } },
     { path: '/fixed', name: 'fixed', component: FixedView, meta: { requiresAuth: true, title: 'Gastos fijos' } },
     { path: '/savings', name: 'savings', component: SavingsView, meta: { requiresAuth: true, title: 'Ahorros' } },
     { path: '/debts', name: 'debts', component: DebtsView, meta: { requiresAuth: true, title: 'Deudas' } },
