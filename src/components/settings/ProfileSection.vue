@@ -100,7 +100,7 @@ import { useGoalStore } from '@/features/goals';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '../../composables/useAuth';
+import { useAuth } from '@/features/auth';
 import { photoToDataUrl } from '../../lib/avatar';
 import { AVATARS } from '@/shared/lib/avatars';
 import { errorMessage } from '@/shared/lib/errors';

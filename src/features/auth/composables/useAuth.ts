@@ -3,13 +3,13 @@ import { authService } from '../services/auth';
 import { profileService } from '@/shared/data/profile';
 import { errorMessage } from '@/shared/lib/errors';
 import { useUserStore } from '@/shared/session/user';
-import { useTransactionStore } from '../store/transactions';
+import { useTransactionStore } from '../../../store/transactions';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
-import { useSpaceStore } from '../store/spaces';
+import { useSpaceStore } from '../../../store/spaces';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useAccountStore } from '@/features/accounts';
 

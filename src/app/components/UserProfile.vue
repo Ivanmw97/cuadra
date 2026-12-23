@@ -24,7 +24,7 @@ import { useRouter } from 'vue-router';
 import { LogOut } from '@lucide/vue';
 import Avatar from '@/shared/ui/Avatar.vue';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '../../composables/useAuth';
+import { useAuth } from '@/features/auth';
 import { useProfile } from '@/shared/composables/useProfile';
 
 const router = useRouter();

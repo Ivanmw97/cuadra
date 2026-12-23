@@ -113,7 +113,7 @@ import { Eye, EyeOff, Lock, Mail } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
-import GoogleIcon from '../components/ui/GoogleIcon.vue';
+import GoogleIcon from '../components/GoogleIcon.vue';
 import AuthShowcase from '../components/AuthShowcase.vue';
 import BrandLogo from '@/shared/ui/BrandLogo.vue';
 import Segmented from '@/shared/ui/Segmented.vue';

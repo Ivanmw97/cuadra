@@ -32,8 +32,8 @@ import AppCard from '@/shared/ui/AppCard.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import { useToast } from '@/shared/composables/useToast';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '../../composables/useAuth';
-import { authService } from '../../services/auth';
+import { useAuth } from '@/features/auth';
+import { authService } from '@/features/auth';
 import { errorMessage } from '@/shared/lib/errors';
 
 const router = useRouter();

@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createRouter, createMemoryHistory } from 'vue-router';
-import ResetPassword from '../../views/ResetPassword.vue';
+import ResetPassword from '../views/ResetPassword.vue';
 
 const auth = vi.hoisted(() => ({
   verifyResetCode: vi.fn(),
   confirmPasswordReset: vi.fn()
 }));
 
-vi.mock('../../services/auth', () => ({ authService: auth }));
+vi.mock('../services/auth', () => ({ authService: auth }));
 
 async function mountAt(url: string) {
   const router = createRouter({

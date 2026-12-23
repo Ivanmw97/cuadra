@@ -75,7 +75,7 @@ import Segmented from '@/shared/ui/Segmented.vue';
 import SkinPicker from '@/shared/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '../composables/useAuth';
+import { useAuth } from '@/features/auth';
 import { useToast } from '@/shared/composables/useToast';
 import { ART_SETS, artByKey } from '@/shared/lib/artSets';
 import { iconComponent } from '@/shared/lib/icons';

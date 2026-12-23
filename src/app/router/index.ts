@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '../../composables/useAuth';
+import { useAuth } from '@/features/auth';
 
 import { DebtsView } from '@/features/debts';
 import { SavingsView } from '@/features/goals';
@@ -9,6 +9,7 @@ import { BudgetsView } from '@/features/budgets';
 import { StatsView } from '@/features/stats';
 import { DashboardView } from '@/features/dashboard';
 import { AccountsView } from '@/features/accounts';
+import { AuthView, ResetPasswordView } from '@/features/auth';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -34,8 +35,8 @@ const router = createRouter({
       // Los enlaces de Firebase llegan a la raíz con mode y oobCode en la query.
       redirect: to => (to.query.oobCode ? { path: '/reset-password', query: to.query } : '/auth')
     },
-    { path: '/reset-password', name: 'reset-password', component: () => import('../../views/ResetPassword.vue'), meta: { bare: true, title: 'Nueva contraseña' } },
-    { path: '/auth', name: 'auth', component: () => import('../../views/Auth.vue'), meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
+    { path: '/reset-password', name: 'reset-password', component: ResetPasswordView, meta: { bare: true, title: 'Nueva contraseña' } },
+    { path: '/auth', name: 'auth', component: AuthView, meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true, title: 'Resumen' } },
     { path: '/transactions', name: 'transactions', component: () => import('../../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
     { path: '/accounts', name: 'accounts', component: AccountsView, meta: { requiresAuth: true, title: 'Cuentas' } },
