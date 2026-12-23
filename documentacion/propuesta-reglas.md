@@ -14,7 +14,7 @@ Estado: **propuesta, no aplicada**. `firestore.rules` no se ha tocado. Las regla
 
 **Orden de despliegue (para no dejar a nadie fuera).**
 1. Publicar el cliente con el envío de verificación (ya hecho en la rama).
-2. Cambiar la plantilla «Verificación de correo» en Firebase Authentication para que su URL de acción apunte a `https://ivanmw97.github.io/financial-manager/` (o la que corresponda) y probarla.
+2. Cambiar la plantilla «Verificación de correo» en Firebase Authentication para que su URL de acción apunte a `https://ivanmw97.github.io/cuadra/` (o la que corresponda) y probarla.
 3. Cuentas con contraseña ya existentes que no estén verificadas: enviarles la verificación al próximo inicio de sesión (decisión tuya).
 4. Publicar las reglas.
 

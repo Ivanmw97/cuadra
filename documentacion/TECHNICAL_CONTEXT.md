@@ -1,4 +1,4 @@
-# Financial Manager — Technical Context
+# Cuadra — Technical Context
 
 > Intended audience: developers onboarding to this codebase.  
 > Last updated: April 2026 | Version: 1.3.0
@@ -7,7 +7,7 @@
 
 ## 1. Project Overview
 
-**Financial Manager** is a personal finance SPA (Single Page Application) that allows users to:
+**Cuadra** is a personal finance SPA (Single Page Application) that allows users to:
 
 - Record and categorise income/expense transactions
 - Define monthly spending budgets per category
@@ -15,7 +15,7 @@
 - Operate in **Guest Mode** (localStorage only, no account required)
 - Operate as an **Authenticated User** (data persisted in Firestore)
 
-Deployed to **GitHub Pages**: `https://ivanmw97.github.io/financial-manager`
+Deployed to **GitHub Pages**: `https://ivanmw97.github.io/cuadra`
 
 ---
 
@@ -215,7 +215,7 @@ Simple boolean store (`isOpen`) used for add-transaction modal visibility. Curre
 | `/stats` | `features/stats/views/Stats.vue` | `requiresAuth` |
 | `/:pathMatch(.*)` | — | Redirects to `/dashboard` |
 
-Router uses `createWebHistory` with base `/financial-manager/` (GitHub Pages subdirectory). A `404.html` in `/public` handles SPA deep-link redirects on GitHub Pages.
+Router uses `createWebHistory` with base `/cuadra/` (GitHub Pages subdirectory). A `404.html` in `/public` handles SPA deep-link redirects on GitHub Pages.
 
 ---
 

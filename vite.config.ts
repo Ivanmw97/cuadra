@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
-  base: '/financial-manager/',
+  base: '/cuadra/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
