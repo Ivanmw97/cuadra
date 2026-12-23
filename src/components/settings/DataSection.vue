@@ -39,7 +39,9 @@ import AppButton from '../ui/AppButton.vue';
 import AppCard from '../ui/AppCard.vue';
 import AppModal from '../ui/AppModal.vue';
 import ImportStatement from '../ImportStatement.vue';
+import { useAccountStore } from '../../store/accounts';
 import { useBudgetStore } from '../../store/budgets';
+import { useCategoryRuleStore } from '../../store/categoryRules';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '../../store/debts';
 import { useGoalStore } from '../../store/goals';
@@ -48,7 +50,9 @@ import { useTransactionStore } from '../../store/transactions';
 import { useToast } from '../../composables/useToast';
 import { useAppData } from '../../composables/useAppData';
 import { buildBackup, parseBackup } from '../../lib/backup';
+import { restoreBackup } from '../../lib/restore';
 import { wipePersonalData } from '../../lib/wipe';
+import { getRepositories } from '../../repositories';
 import { today } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { download, transactionsToCsv } from '../../lib/export';
@@ -59,6 +63,8 @@ const budgets = useBudgetStore();
 const goals = useGoalStore();
 const debts = useDebtStore();
 const recurring = useRecurringStore();
+const accounts = useAccountStore();
+const rules = useCategoryRuleStore();
 const toast = useToast();
 
 const fileInput = ref<HTMLInputElement>();
@@ -74,7 +80,9 @@ function exportBackup() {
       budgets: budgets.budgets,
       recurring: recurring.rules,
       goals: goals.goals,
-      debts: debts.debts
+      debts: debts.debts,
+      accounts: accounts.accounts,
+      categoryRules: rules.rules
     }),
     'application/json'
   );
@@ -114,28 +122,12 @@ async function importBackup(event: Event) {
   try {
     const backup = parseBackup(await file.text());
 
-    // Las categorías se enlazan por nombre y tipo para no duplicar las que ya existen.
-    const idMap = new Map<string, string>();
-    for (const imported of backup.categories) {
-      const existing = categories.categories.find(c => c.type === imported.type && c.name.toLowerCase() === imported.name.toLowerCase());
-      const target = existing ?? (await categories.add({ name: imported.name, type: imported.type, color: imported.color }));
-      if (target) idMap.set(imported.id, target.id);
-    }
+    const repos = getRepositories();
+    if (!repos) throw new Error('No hay sesión activa');
+    const result = await restoreBackup(backup, repos);
+    await loadAll();
 
-    let added = 0;
-    for (const t of backup.transactions) {
-      const categoryId = idMap.get(t.categoryId);
-      if (!categoryId) continue;
-      if (await transactions.add({ type: t.type, description: t.description, categoryId, amountCents: t.amountCents, date: t.date })) added++;
-    }
-    for (const b of backup.budgets) {
-      const categoryId = idMap.get(b.categoryId);
-      if (categoryId && !budgets.budgets.some(x => x.categoryId === categoryId)) await budgets.add({ categoryId, limitCents: b.limitCents });
-    }
-    for (const g of backup.goals) await goals.add({ name: g.name, targetCents: g.targetCents, savedCents: g.savedCents, color: g.color });
-    for (const d of backup.debts) await debts.add({ name: d.name, kind: d.kind, balanceCents: d.balanceCents, limitCents: d.limitCents, aprPercent: d.aprPercent, minPaymentCents: d.minPaymentCents, dueDay: d.dueDay });
-
-    toast.success(`Importados ${added} movimientos`);
+    toast.success(`Importados ${result.transactions} movimientos`);
   } catch (error) {
     toast.error(errorMessage(error) || 'No se pudo importar el archivo');
   } finally {
