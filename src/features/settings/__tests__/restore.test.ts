@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildBackup, parseBackup } from '../../lib/backup';
-import { restoreBackup } from '../../lib/restore';
+import { buildBackup, parseBackup } from '../lib/backup';
+import { restoreBackup } from '../lib/restore';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 
 describe('copia de seguridad', () => {

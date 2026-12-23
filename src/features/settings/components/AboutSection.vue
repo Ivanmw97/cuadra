@@ -21,7 +21,7 @@ import { Landmark } from '@lucide/vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import Chip from '@/shared/ui/Chip.vue';
 import { useUserStore } from '@/shared/session/user';
-import pkg from '../../../package.json';
+import pkg from '../../../../package.json';
 
 const userStore = useUserStore();
 const version = pkg.version;

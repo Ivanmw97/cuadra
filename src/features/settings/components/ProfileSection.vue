@@ -97,11 +97,11 @@ import { useProfile } from '@/shared/composables/useProfile';
 import { useToast } from '@/shared/composables/useToast';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
-import { useSpaceStore } from '../../store/spaces';
-import { useTransactionStore } from '../../store/transactions';
+import { useSpaceStore } from '../../../store/spaces';
+import { useTransactionStore } from '../../../store/transactions';
 import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '@/features/auth';
-import { photoToDataUrl } from '../../lib/avatar';
+import { photoToDataUrl } from '../lib/avatar';
 import { AVATARS } from '@/shared/lib/avatars';
 import { errorMessage } from '@/shared/lib/errors';
 

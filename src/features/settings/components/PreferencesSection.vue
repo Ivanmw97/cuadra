@@ -30,7 +30,7 @@ import AppButton from '@/shared/ui/AppButton.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import Segmented from '@/shared/ui/Segmented.vue';
 import { usePreferences } from '@/shared/composables/usePreferences';
-import { SCOPE_OPTIONS, useScope, type Scope } from '../../composables/useScope';
+import { SCOPE_OPTIONS, useScope, type Scope } from '../../../composables/useScope';
 
 const router = useRouter();
 const { defaultScope, setDefault } = useScope();
