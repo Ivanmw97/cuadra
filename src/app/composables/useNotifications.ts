@@ -3,7 +3,7 @@ import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
-import { useSpaceStore } from '../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { usePreferences } from '@/shared/composables/usePreferences';
 import { budgetStatus } from '@/features/budgets';

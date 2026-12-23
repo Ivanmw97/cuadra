@@ -54,7 +54,7 @@ import AppButton from '@/shared/ui/AppButton.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import PaymentNotices from './PaymentNotices.vue';
 import { useNotifications } from '../composables/useNotifications';
-import { useSpaceStore } from '../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useUserStore } from '@/shared/session/user';
 
 const router = useRouter();

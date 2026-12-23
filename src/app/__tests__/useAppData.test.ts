@@ -8,7 +8,7 @@ import { useUserStore } from '@/shared/session/user';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
-vi.mock('../../services/spaces', () => ({ spacesService: {} }));
+vi.mock('@/features/spaces/services/spaces', () => ({ spacesService: {} }));
 
 describe('carga de datos al entrar', () => {
   beforeEach(() => {

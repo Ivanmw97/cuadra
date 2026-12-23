@@ -18,7 +18,7 @@ vi.mock('../services/auth', () => ({
   }
 }));
 vi.mock('@/shared/data/profile', () => ({ profileService: { save: mocks.save, ensure: vi.fn() } }));
-vi.mock('../../../services/spaces', () => ({ spacesService: {} }));
+vi.mock('@/features/spaces/services/spaces', () => ({ spacesService: {} }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => null }));
 
 const newUser = { id: 'u1', email: 'ana@test.local', createdAt: null, providers: ['password'], emailVerified: false };

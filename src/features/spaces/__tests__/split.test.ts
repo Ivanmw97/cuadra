@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { balances, equalSplit, settlements, splitTotal } from '../../lib/split';
-import { expensesOfYear, monthSummaries, personRows, summarizeMonth } from '../../lib/spaceMonths';
-import type { SharedExpense } from '../../types/Space';
+import { balances, equalSplit, settlements, splitTotal } from '../lib/split';
+import { expensesOfYear, monthSummaries, personRows, summarizeMonth } from '../lib/spaceMonths';
+import type { SharedExpense } from '../types/Space';
 
 const expense = (paidBy: string, amountCents: number, split: Record<string, number>, status: SharedExpense['status'] = 'pending'): SharedExpense => ({
   id: `${paidBy}-${amountCents}`, description: 'x', amountCents, paidBy, date: '2026-12-01', split, status

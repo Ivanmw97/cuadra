@@ -2,12 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createRouter, createMemoryHistory } from 'vue-router';
-import SpaceDetail from '../../views/SpaceDetail.vue';
-import { useSpaceStore } from '../../store/spaces';
+import SpaceDetail from '../views/SpaceDetail.vue';
+import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';
-import type { Space } from '../../types/Space';
+import type { Space } from '../types/Space';
 
-vi.mock('../../services/spaces', () => ({ spacesService: {} }));
+vi.mock('../services/spaces', () => ({ spacesService: {} }));
 // jsdom no implementa <dialog>.
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };

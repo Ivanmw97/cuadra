@@ -5,7 +5,7 @@ import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
-import { useSpaceStore } from '../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { useUserStore } from '@/shared/session/user';
 import { registerDataReload } from '@/shared/composables/useDataReload';

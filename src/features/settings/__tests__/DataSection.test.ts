@@ -9,7 +9,7 @@ import { useAccountStore } from '@/features/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
-vi.mock('../../../services/spaces', () => ({ spacesService: {} }));
+vi.mock('@/features/spaces/services/spaces', () => ({ spacesService: {} }));
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
 

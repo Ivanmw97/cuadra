@@ -9,7 +9,7 @@ import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
-import { useSpaceStore } from '../../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useAccountStore } from '@/features/accounts';
 

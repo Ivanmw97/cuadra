@@ -26,7 +26,7 @@ import { useAccountStore } from '@/features/accounts';
 import { accountIdOf } from '@/shared/lib/accounts';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
-import { useSpaceStore } from '../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { iconIdFor } from '@/shared/lib/icons';
 import { shortDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';

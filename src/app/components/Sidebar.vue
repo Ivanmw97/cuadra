@@ -39,7 +39,7 @@ import SidebarItem from './SidebarItem.vue';
 import UserProfile from './UserProfile.vue';
 import BrandLogo from '@/shared/ui/BrandLogo.vue';
 
-import { useSpaceStore } from '../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { usePreferences } from '@/shared/composables/usePreferences';
 
 defineProps<{ isOpen: boolean }>();

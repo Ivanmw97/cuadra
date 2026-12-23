@@ -41,7 +41,7 @@ import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
-import { useSpaceStore } from '../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useAppData } from './composables/useAppData';
 import { useToast } from '@/shared/composables/useToast';
 import { useProfile } from '@/shared/composables/useProfile';

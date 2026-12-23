@@ -97,7 +97,7 @@ import { useProfile } from '@/shared/composables/useProfile';
 import { useToast } from '@/shared/composables/useToast';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
-import { useSpaceStore } from '../../../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '../../../store/transactions';
 import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '@/features/auth';

@@ -22,7 +22,7 @@ import { ref } from 'vue';
 import { HandCoins } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
 import { useNotifications } from '../composables/useNotifications';
-import { useSharedRecord } from '../../composables/useSharedRecord';
+import { useSharedRecord } from '@/features/spaces';
 import { useToast } from '@/shared/composables/useToast';
 import { shortDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';

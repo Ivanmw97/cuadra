@@ -16,7 +16,7 @@ import { computed } from 'vue';
 import Segmented from '@/shared/ui/Segmented.vue';
 import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useScope, SCOPE_OPTIONS } from '../composables/useScope';
-import { useSpaceStore } from '../store/spaces';
+import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '../store/transactions';
 
 const { scope, scopeSpace } = useScope();

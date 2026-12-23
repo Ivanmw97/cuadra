@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { useSpaceStore } from '../../store/spaces';
+import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';
-import type { SharedExpense, Space } from '../../types/Space';
+import type { SharedExpense, Space } from '../types/Space';
 
 const fake = vi.hoisted(() => ({
   expenseListener: null as null | ((items: SharedExpense[]) => void),
   server: [] as SharedExpense[]
 }));
 
-vi.mock('../../services/spaces', () => ({
+vi.mock('../services/spaces', () => ({
   spacesService: {
     watchMine: (_id: string, onData: (spaces: Space[], pending: Set<string>) => void) => {
       onData([{ id: 's1', name: 'Piso', ownerId: 'u1', memberIds: ['u1'], members: {}, invitedEmails: [] }], new Set());

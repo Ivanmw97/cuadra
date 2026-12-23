@@ -11,6 +11,7 @@ import { DashboardView } from '@/features/dashboard';
 import { AccountsView } from '@/features/accounts';
 import { AuthView, ResetPasswordView } from '@/features/auth';
 import { SettingsView } from '@/features/settings';
+import { SpaceDetailView, SpacesView } from '@/features/spaces';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -46,8 +47,8 @@ const router = createRouter({
     { path: '/fixed', name: 'fixed', component: FixedView, meta: { requiresAuth: true, title: 'Gastos fijos' } },
     { path: '/savings', name: 'savings', component: SavingsView, meta: { requiresAuth: true, title: 'Ahorros' } },
     { path: '/debts', name: 'debts', component: DebtsView, meta: { requiresAuth: true, title: 'Deudas' } },
-    { path: '/spaces', name: 'spaces', component: () => import('../../views/Spaces.vue'), meta: { requiresAuth: true, title: 'Espacios' } },
-    { path: '/spaces/:id', name: 'space', component: () => import('../../views/SpaceDetail.vue'), meta: { requiresAuth: true, title: 'Espacio' } },
+    { path: '/spaces', name: 'spaces', component: SpacesView, meta: { requiresAuth: true, title: 'Espacios' } },
+    { path: '/spaces/:id', name: 'space', component: SpaceDetailView, meta: { requiresAuth: true, title: 'Espacio' } },
     { path: '/settings', name: 'settings', component: SettingsView, meta: { requiresAuth: true, title: 'Ajustes' } },
     { path: '/profile', redirect: '/settings' },
     { path: '/:pathMatch(.*)*', redirect: '/dashboard' }

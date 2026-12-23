@@ -1,6 +1,6 @@
 import { useCategoryStore } from '@/features/categories';
 import { useSpaceStore } from '../store/spaces';
-import { useTransactionStore } from '../store/transactions';
+import { useTransactionStore } from '../../../store/transactions';
 import { equalSplit, type Transfer } from '../lib/split';
 import type { SharedExpense, Space } from '../types/Space';
 import type { Transaction } from '@/shared/types/Transaction';
