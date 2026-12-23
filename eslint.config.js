@@ -3,6 +3,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import vue from 'eslint-plugin-vue';
 import globals from 'globals';
+import boundaries from './eslint.boundaries.js';
 
 export default defineConfig([
   globalIgnores(['dist/**', 'coverage/**', 'node_modules/**']),
@@ -24,5 +25,6 @@ export default defineConfig([
     languageOptions: {
       globals: { ...globals.browser }
     }
-  }
+  },
+  ...boundaries
 ]);
