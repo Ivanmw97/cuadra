@@ -38,7 +38,7 @@ import { Download, FileSpreadsheet, Landmark, Trash2, Upload } from '@lucide/vue
 import AppButton from '@/shared/ui/AppButton.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
-import ImportStatement from '../ImportStatement.vue';
+import { ImportStatement } from '@/features/import';
 import { useAccountStore } from '../../store/accounts';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryRuleStore } from '@/features/categories';

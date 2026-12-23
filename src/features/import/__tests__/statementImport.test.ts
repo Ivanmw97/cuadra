@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvToRows, guessMapping, isDuplicate, looksLikeN43, parseAmount, parseCsv, parseDate, parseN43, suggestPattern } from '../../lib/statementImport';
+import { csvToRows, guessMapping, isDuplicate, looksLikeN43, parseAmount, parseCsv, parseDate, parseN43, suggestPattern } from '../lib/statementImport';
 
 describe('importación de extractos', () => {
   it('interpreta importes en formato español y anglosajón', () => {

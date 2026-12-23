@@ -80,7 +80,7 @@ import Chip from '@/shared/ui/Chip.vue';
 import IconBadge from '@/shared/ui/IconBadge.vue';
 import IconPicker from '@/shared/ui/IconPicker.vue';
 import { useCategoryRuleStore } from '../store/categoryRules';
-import { normalizeText } from '../../../lib/statementImport';
+import { normalizeText } from '@/features/import';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useRecurringStore } from '@/features/recurring';

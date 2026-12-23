@@ -45,7 +45,7 @@
 import { computed, ref, watch } from 'vue';
 import { ArrowLeftRight, Download, Plus, Search, Upload } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
-import ImportStatement from '../components/ImportStatement.vue';
+import { ImportStatement } from '@/features/import';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { accountIdOf } from '@/shared/lib/accounts';
 import { useAccountStore } from '../store/accounts';
