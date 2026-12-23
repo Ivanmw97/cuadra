@@ -31,6 +31,24 @@ describe('carga de datos al entrar', () => {
   });
 });
 
+describe('alta de una cuenta nueva', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    mocks.repos = createInMemoryRepositories();
+    useUserStore().isGuestMode = true;
+  });
+
+  it('cargas simultáneas no duplican categorías ni cuenta principal', async () => {
+    const repos = mocks.repos as ReturnType<typeof createInMemoryRepositories>;
+    const { loadAll } = useAppData();
+
+    await Promise.all([loadAll(), loadAll()]);
+
+    expect(await repos.categories.list()).toHaveLength(9);
+    expect(await repos.accounts.list()).toHaveLength(1);
+  });
+});
+
 describe('gastos fijos concurrentes', () => {
   beforeEach(() => {
     setActivePinia(createPinia());

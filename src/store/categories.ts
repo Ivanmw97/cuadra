@@ -28,7 +28,8 @@ export const useCategoryStore = defineStore('categories', {
         const existing = await repos.categories.list();
         if (existing.length > 0) return existing;
         // La primera vez se siembran las categorías por defecto para que la app sea usable al momento.
-        return Promise.all(DEFAULT_CATEGORIES.map(category => repos.categories.add(category)));
+        // Con id fijo, dos cargas o dos dispositivos que siembran a la vez escriben los mismos documentos.
+        return Promise.all(DEFAULT_CATEGORIES.map((category, index) => repos.categories.set(`default-${index}`, category)));
       });
       if (list) this.categories = list;
       this.isLoading = false;

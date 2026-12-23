@@ -28,7 +28,8 @@ export const useAccountStore = defineStore('accounts', {
         const existing = await repos.accounts.list();
         if (existing.length > 0) return existing;
         // La primera vez se crea la cuenta principal, donde caen los movimientos que ya existían.
-        return [await repos.accounts.add({ name: 'Cuenta principal', kind: 'checking', initialCents: 0, color: 0, main: true, initialSet: false })];
+        // El id fijo evita dos cuentas principales si dos cargas llegan a la vez.
+        return [await repos.accounts.set('main-account', { name: 'Cuenta principal', kind: 'checking', initialCents: 0, color: 0, main: true, initialSet: false })];
       });
       if (list) this.accounts = list;
       this.isLoading = false;
