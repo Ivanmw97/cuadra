@@ -42,46 +42,32 @@ Deployed to **GitHub Pages**: `https://ivanmw97.github.io/financial-manager`
 
 ## 3. Project Structure
 
+Organised by feature. Each feature owns its views, components, store, services, composables and tests, and exposes what other features need through its `index.ts`. Dependency rules and the file-by-file split are in `documentacion/estructura.md`; the rules are enforced by `eslint.boundaries.js`.
+
 ```
 src/
-├── main.ts                   # App bootstrap (Pinia + Router mount)
-├── App.vue                   # Root component: layout, auth guard watcher, global loading overlay
-├── router/
-│   └── index.ts              # Vue Router config + navigation guards
-├── store/
-│   ├── user.ts               # Auth state: sign in, sign up, sign out, guest mode
-│   ├── transactions.ts       # CRUD for transactions (Firestore or localStorage, via `src/repositories`)
-│   ├── budgets.ts            # CRUD for budgets (Firestore or localStorage, via `src/repositories`)
-│   └── modal.ts              # Lightweight modal open/close flag store
-├── views/
-│   ├── Auth.vue              # Sign in / Sign up split-panel page
-│   ├── Dashboard.vue         # Overview: today's spend, monthly spend, budget bars, recent transactions
-│   ├── Transactions.vue      # Full transaction list with filters, add/edit/delete modals
-│   ├── Budgets.vue           # Budget cards with progress bars, add/edit/delete
-│   └── Stats.vue             # Aggregate stats: income, expenses, net savings, category breakdown
-├── components/
-│   ├── Sidebar.vue           # Responsive sidebar (collapsible on mobile via `provide/inject`)
-│   ├── SidebarItem.vue       # Single nav item with active state
-│   ├── UserProfile.vue       # Avatar + dropdown (display name, sign out)
-│   └── auth/
-│       ├── SignInForm.vue     # Email/password form + forgot password + guest access trigger
-│       ├── SignUpForm.vue     # Registration form (first name, last name, email, password)
-│       ├── ForgotPasswordModal.vue
-│       ├── TermsModal.vue
-│       └── PrivacyModal.vue
-├── lib/
-├── types/
-│   ├── Transaction.ts        # `Transaction` interface + `TransactionType` union
-│   └── Budget.ts             # `Budget` + `BudgetWithSpent` interfaces
-├── styles/
-│   └── main.css              # Tailwind directives + global resets
-└── __tests__/
-    ├── __mocks__/            # In-memory repositories live in `__tests__/helpers`
-    ├── stores/
-    │   ├── transactions.test.ts
-    │   ├── budgets.test.ts
-    │   └── modal.test.ts
-    └── components/           # Component-level tests
+├── app/                      # App shell (may import from anything)
+│   ├── main.ts               # Bootstrap (Pinia + Router mount)
+│   ├── App.vue               # Root component: layout, splash, data loading
+│   ├── router/index.ts       # Vue Router config + navigation guards
+│   ├── components/           # Sidebar, SidebarItem, UserProfile, NotificationBell, PaymentNotices, Splash
+│   └── composables/          # useAppData (wires every store), useNotifications
+├── shared/                   # Used by several features; never imports from features or app
+│   ├── ui/                   # Generic components (AppButton, AppModal, charts…)
+│   ├── composables/          # Toast, preferences, theme, profile, useDataReload…
+│   ├── lib/                  # Money (cents), dates, errors, summaries…
+│   ├── data/                 # Repositories (localStorage / Firestore), Firebase client, profile service
+│   ├── session/user.ts       # Session state: user, guest mode
+│   ├── types/                # Domain types
+│   ├── styles/main.css       # Tailwind + design tokens
+│   └── testing/              # In-memory repositories for tests
+└── features/
+    ├── auth/                 # Sign in / up, reset password, `useAuth` (session actions), `authService`
+    ├── dashboard/            # Home (Resumen), onboarding and first-balance prompt
+    ├── transactions/         # Store, list, forms, quick add, scope filter, CSV export
+    ├── accounts/             # Accounts, transfers, account selector and per-account view
+    ├── budgets/  goals/  debts/  recurring/  categories/  import/  spaces/  stats/  settings/
+    │                         # each: views/ components/ store/ services/ composables/ lib/ __tests__/ index.ts
 ```
 
 ---
@@ -122,7 +108,7 @@ interface Budget {
 | `users/{uid}/budgets/{id}` | `category`, `budget_limit`, `month` |
 | `users/{uid}/categories/{id}` | reserved, not used in the UI yet |
 
-Security rules allow read/write only when `request.auth.uid == uid`. Data access goes through `Repository<T>` (`src/repositories`): a localStorage implementation for guest mode and a Firestore one for signed-in users.
+Security rules allow read/write only when `request.auth.uid == uid`. Data access goes through `Repository<T>` (`src/shared/data`): a localStorage implementation for guest mode and a Firestore one for signed-in users.
 
 ---|---|
 | `transactions` | `id`, `user_id`, `type`, `amount`, `date`, `category`, `description` |
@@ -146,7 +132,7 @@ App mount (App.vue onMounted)
            └─ if user OR isGuestMode → load transactions + budgets in parallel
 ```
 
-Navigation guards in `router/index.ts` wait for `isLoading` to resolve before evaluating auth state. Routes are tagged with `meta.requiresAuth` or `meta.requiresGuest`.
+Navigation guards in `src/app/router/index.ts` wait for `isLoading` to resolve before evaluating auth state. Routes are tagged with `meta.requiresAuth` or `meta.requiresGuest`.
 
 ### Guest Mode
 
@@ -188,16 +174,16 @@ Budgets are **not deleted** at month end. The `currentMonth` state in `budgetSto
 
 ## 6. State Management (Pinia Stores)
 
-### `useUserStore` (`store/user.ts`)
+### `useUserStore` (`src/shared/session/user.ts`)
 | State | Type | Description |
 |---|---|---|
 | `user` | `User \| null` | Firebase auth user mapped to `AppUser` |
 | `isLoading` | `boolean` | True during async auth operations |
 | `isGuestMode` | `boolean` | Whether running in offline guest mode |
 
-Key actions: `initialize()`, `signIn()`, `signUp()`, `signOut()`, `setGuestMode()`.
+Session actions (`initialize()`, `signIn()`, `signUp()`, `signOut()`, `setGuestMode()`) live in `useAuth` (`src/features/auth/composables/useAuth.ts`).
 
-### `useTransactionStore` (`store/transactions.ts`)
+### `useTransactionStore` (`src/features/transactions/store/transactions.ts`)
 | State | Type | Description |
 |---|---|---|
 | `transactions` | `Transaction[]` | Full list (current user or guest) |
@@ -205,7 +191,7 @@ Key actions: `initialize()`, `signIn()`, `signUp()`, `signOut()`, `setGuestMode(
 
 Getters: `getTransactionsByMonth(month)`, `availableMonths`, `currentMonthTransactions`.
 
-### `useBudgetStore` (`store/budgets.ts`)
+### `useBudgetStore` (`src/features/budgets/store/budgets.ts`)
 | State | Type | Description |
 |---|---|---|
 | `budgets` | `Budget[]` | All budgets for current user |
@@ -222,11 +208,11 @@ Simple boolean store (`isOpen`) used for add-transaction modal visibility. Curre
 | Path | Component | Guard |
 |---|---|---|
 | `/` | — | Redirects to `/auth` |
-| `/auth` | `Auth.vue` | `requiresGuest` (redirects to `/dashboard` if already auth'd) |
-| `/dashboard` | `Dashboard.vue` | `requiresAuth` |
-| `/transactions` | `Transactions.vue` | `requiresAuth` |
-| `/budgets` | `Budgets.vue` | `requiresAuth` |
-| `/stats` | `Stats.vue` | `requiresAuth` |
+| `/auth` | `features/auth/views/Auth.vue` | `requiresGuest` (redirects to `/dashboard` if already auth'd) |
+| `/dashboard` | `features/dashboard/views/Dashboard.vue` | `requiresAuth` |
+| `/transactions` | `features/transactions/views/Transactions.vue` | `requiresAuth` |
+| `/budgets` | `features/budgets/views/Budgets.vue` | `requiresAuth` |
+| `/stats` | `features/stats/views/Stats.vue` | `requiresAuth` |
 | `/:pathMatch(.*)` | — | Redirects to `/dashboard` |
 
 Router uses `createWebHistory` with base `/financial-manager/` (GitHub Pages subdirectory). A `404.html` in `/public` handles SPA deep-link redirects on GitHub Pages.
@@ -272,11 +258,11 @@ npm run test:ui           # Vitest UI
 ```
 
 - Environment: `jsdom`
-- Stores are tested against in-memory repositories (`vi.mock('../../repositories', ...)`); tests never hit real services
+- Stores are tested against in-memory repositories (`vi.mock('@/shared/data', ...)`, helpers in `src/shared/testing`); tests never hit real services
 - `useUserStore` is mocked to return `isGuestMode: true` by default in store tests
 - `localStorage` is mocked manually per test file
 
-Test files are under `src/__tests__/stores/` and `src/__tests__/components/`.
+Test files live in the `__tests__/` folder of the feature (or of `shared` / `app`) they cover.
 
 ---
 
