@@ -2,42 +2,21 @@ name: CI
 
 on:
   push:
-    branches: [ develop ]
+    branches: [develop]
   pull_request:
-    branches: [ release ]
+    branches: [release]
 
 jobs:
-  type-check-and-lint:
-    name: Type Check & Lint
+  check:
+    name: Comprobar
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '24'
-        cache: 'npm'
-    - name: Install dependencies
-      run: npm ci
-    - name: Type check
-      run: npx vue-tsc -b
-    - name: Lint
-      run: npm run lint
-
-  test:
-    name: Unit Tests
-    needs: type-check-and-lint
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '24'
-        cache: 'npm'
-    - name: Install dependencies
-      run: npm ci
-    - name: Run tests with coverage
-      run: npm run test:coverage
-    - name: Upload coverage report
-      uses: codecov/codecov-action@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vue-tsc -b
+      - run: npm run lint
+      - run: npx vitest run
