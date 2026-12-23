@@ -8,6 +8,7 @@ import {
   isSignInWithEmailLink,
   onAuthStateChanged,
   reauthenticateWithCredential,
+  sendEmailVerification,
   sendPasswordResetEmail,
   sendSignInLinkToEmail,
   setPersistence,
@@ -29,7 +30,8 @@ function toAppUser(user: User): AppUser {
     id: user.uid,
     email: user.email ?? '',
     createdAt: user.metadata.creationTime ? new Date(user.metadata.creationTime).toISOString() : null,
-    providers: user.providerData.map(p => p.providerId)
+    providers: user.providerData.map(p => p.providerId),
+    emailVerified: user.emailVerified
   };
 }
 
@@ -78,6 +80,10 @@ export const authService = {
     const { user } = await signInWithEmailLink(auth, email, url);
     window.localStorage.removeItem(EMAIL_LINK_KEY);
     return toAppUser(user);
+  },
+
+  async sendVerification(): Promise<void> {
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser);
   },
 
   sendPasswordReset(email: string): Promise<void> {

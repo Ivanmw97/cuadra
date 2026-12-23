@@ -157,6 +157,8 @@ export const useUserStore = defineStore('user', {
       try {
         const user = await authService.signUpWithEmail(userData.email, userData.password);
         discardGuestData();
+        // Sin esto el correo queda sin verificar para siempre; si falla no debe impedir el alta.
+        await authService.sendVerification().catch(() => undefined);
         await profileService.save(user.id, {
           email: user.email,
           first_name: userData.first_name,
