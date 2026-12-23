@@ -71,7 +71,7 @@ export const useGoalStore = defineStore('goals', {
             amountCents: contribution.cents,
             date: contribution.date,
             goalId: goal.id
-          });
+          }, `goal-${goal.id}-${contribution.date}`);
           if (saved) created++;
         }
       }

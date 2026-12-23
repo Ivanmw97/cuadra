@@ -93,7 +93,8 @@ onMounted(async () => {
 });
 
 // Se recarga al entrar con cuenta o como invitado desde la pantalla de acceso.
-watch(() => [userStore.user?.id, userStore.isGuestMode] as const, async ([id, guest]) => {
+// Se observan las dos fuentes por separado: un getter que devuelve un array nuevo se dispara aunque no cambie ni el id ni el modo.
+watch([() => userStore.user?.id, () => userStore.isGuestMode], async ([id, guest]) => {
   if (id || guest) await loadAll();
 });
 

@@ -7,7 +7,11 @@ import { useGoalStore } from '../store/goals';
 import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
+import { useUserStore } from '../store/user';
 import { useToast } from './useToast';
+
+// Mientras una carga sigue en marcha, quien la pida de nuevo recibe la misma: dos cargas a la vez generaban los movimientos vencidos dos veces.
+let inFlight: { key: string; run: Promise<void> } | null = null;
 
 export function useAppData() {
   const categories = useCategoryStore();
@@ -20,14 +24,25 @@ export function useAppData() {
   const accounts = useAccountStore();
   const rules = useCategoryRuleStore();
   const toast = useToast();
+  const userStore = useUserStore();
 
-  async function loadAll() {
+  async function loadAllOnce() {
     await Promise.all([categories.load(), transactions.load(), budgets.load(), goals.load(), debts.load(), recurring.load(), spaces.load(), accounts.load(), rules.load()]);
     spaces.startSync();
     const created = await recurring.applyDue();
     const settled = (await debts.settleDue()) + (await goals.applyDue());
     if (settled > 0) toast.success(settled === 1 ? 'Se ha aplicado 1 cargo o aportación' : `Se han aplicado ${settled} cargos y aportaciones`);
     if (created > 0) toast.success(created === 1 ? 'Se ha añadido 1 movimiento recurrente' : `Se han añadido ${created} movimientos recurrentes`);
+  }
+
+  function loadAll() {
+    const key = userStore.user?.id ?? (userStore.isGuestMode ? 'guest' : '');
+    if (inFlight?.key === key) return inFlight.run;
+    const run = loadAllOnce().finally(() => {
+      if (inFlight?.run === run) inFlight = null;
+    });
+    inFlight = { key, run };
+    return run;
   }
 
   return { loadAll };

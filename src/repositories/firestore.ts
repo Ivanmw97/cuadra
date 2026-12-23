@@ -17,6 +17,10 @@ export function createFirestoreRepository<T extends { id?: string }>(
       const ref = await addDoc(col, item);
       return { ...item, id: ref.id } as T;
     },
+    async set(id, item) {
+      await setDoc(doc(col, id), item);
+      return { ...item, id } as T;
+    },
     async update(item) {
       const { id, ...data } = item;
       if (!id) throw new Error('Cannot update a document without id');

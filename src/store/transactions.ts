@@ -29,12 +29,13 @@ export const useTransactionStore = defineStore('transactions', {
       this.isLoading = false;
     },
 
-    async add(transaction: Omit<Transaction, 'id'>) {
+    // Con `id` la escritura es idempotente: los movimientos generados solos no se duplican si dos cargas coinciden.
+    async add(transaction: Omit<Transaction, 'id'>, id?: string) {
       const repos = getRepositories();
       if (!repos) return;
 
-      const created = await attempt(m => (this.error = m), 'No se pudo guardar el movimiento', () => repos.transactions.add(transaction));
-      if (created) this.transactions = [...this.transactions, created].sort(byDateDesc);
+      const created = await attempt(m => (this.error = m), 'No se pudo guardar el movimiento', () => (id ? repos.transactions.set(id, transaction) : repos.transactions.add(transaction)));
+      if (created) this.transactions = [...this.transactions.filter(t => t.id !== created.id), created].sort(byDateDesc);
       return created;
     },
 

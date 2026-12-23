@@ -10,6 +10,8 @@ import type { CategoryRule } from '../types/CategoryRule';
 export interface Repository<T extends { id?: string }> {
   list(): Promise<T[]>;
   add(item: Omit<T, 'id'>): Promise<T>;
+  // Crea o reemplaza con un id elegido: repetir la misma escritura no duplica el documento.
+  set(id: string, item: Omit<T, 'id'>): Promise<T>;
   update(item: T): Promise<void>;
   remove(id: string): Promise<void>;
 }

@@ -16,6 +16,12 @@ export function createLocalRepository<T extends { id?: string }>(storageKey: str
       write([...read(), created]);
       return created;
     },
+    async set(id, item) {
+      const created = { ...item, id } as T;
+      const items = read();
+      write(items.some(existing => existing.id === id) ? items.map(existing => (existing.id === id ? created : existing)) : [...items, created]);
+      return created;
+    },
     async update(item) {
       write(read().map(existing => (existing.id === item.id ? item : existing)));
     },

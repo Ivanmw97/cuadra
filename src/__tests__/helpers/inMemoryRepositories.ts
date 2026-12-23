@@ -4,6 +4,9 @@ import type { Budget } from '../../types/Budget';
 import type { Category } from '../../types/Category';
 import type { RecurringRule } from '../../types/Recurring';
 import type { Goal } from '../../types/Goal';
+import type { Debt } from '../../types/Debt';
+import type { Account } from '../../types/Account';
+import type { CategoryRule } from '../../types/CategoryRule';
 
 export function createInMemoryRepository<T extends { id?: string }>(): Repository<T> & { failWith(error: Error | null): void } {
   let items: T[] = [];
@@ -27,6 +30,12 @@ export function createInMemoryRepository<T extends { id?: string }>(): Repositor
       items.push(created);
       return created;
     },
+    async set(id, item) {
+      guard();
+      const created = { ...item, id } as T;
+      items = items.some(existing => existing.id === id) ? items.map(existing => (existing.id === id ? created : existing)) : [...items, created];
+      return created;
+    },
     async update(item) {
       guard();
       items = items.map(existing => (existing.id === item.id ? item : existing));
@@ -44,6 +53,9 @@ export function createInMemoryRepositories() {
     budgets: createInMemoryRepository<Budget>(),
     categories: createInMemoryRepository<Category>(),
     recurring: createInMemoryRepository<RecurringRule>(),
-    goals: createInMemoryRepository<Goal>()
+    goals: createInMemoryRepository<Goal>(),
+    debts: createInMemoryRepository<Debt>(),
+    accounts: createInMemoryRepository<Account>(),
+    categoryRules: createInMemoryRepository<CategoryRule>()
   } satisfies Repositories;
 }

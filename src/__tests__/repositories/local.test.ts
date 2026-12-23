@@ -36,4 +36,13 @@ describe('local repository', () => {
 
     expect(await createLocalRepository<Item>('two').list()).toEqual([]);
   });
+
+  it('set con el mismo id reemplaza en vez de duplicar', async () => {
+    const repo = createLocalRepository<Item>('items');
+
+    await repo.set('fixed', { name: 'first' });
+    await repo.set('fixed', { name: 'second' });
+
+    expect(await repo.list()).toEqual([{ id: 'fixed', name: 'second' }]);
+  });
 });
