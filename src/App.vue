@@ -35,6 +35,7 @@ import Sidebar from './components/Sidebar.vue';
 import Splash from './components/Splash.vue';
 import ToastHost from './components/ui/ToastHost.vue';
 import { useUserStore } from './store/user';
+import { useAuth } from './composables/useAuth';
 import { useTransactionStore } from './store/transactions';
 import { useBudgetStore } from './store/budgets';
 import { useCategoryStore } from './store/categories';
@@ -50,6 +51,7 @@ import { usePreferences } from './composables/usePreferences';
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
+const auth = useAuth();
 const toast = useToast();
 const { loadAll } = useAppData();
 
@@ -82,7 +84,7 @@ for (const store of stores) {
 }
 
 onMounted(async () => {
-  await userStore.initialize();
+  await auth.initialize();
   ready.value = true;
 
   if (userStore.user || userStore.isGuestMode) await loadAll();

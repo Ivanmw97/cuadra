@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useUserStore } from '../store/user';
+import { useAuth } from '../composables/useAuth';
 
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
@@ -47,7 +48,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   const userStore = useUserStore();
 
-  await userStore.initialize();
+  await useAuth().initialize();
 
   const isAuthenticated = userStore.user !== null || userStore.isGuestMode;
 

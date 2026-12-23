@@ -118,11 +118,11 @@ import AuthShowcase from '../components/AuthShowcase.vue';
 import BrandLogo from '../components/ui/BrandLogo.vue';
 import Segmented from '../components/ui/Segmented.vue';
 import { authService } from '../services/auth';
-import { useUserStore } from '../store/user';
+import { useAuth } from '../composables/useAuth';
 import { errorMessage } from '../lib/errors';
 
 const router = useRouter();
-const userStore = useUserStore();
+const auth = useAuth();
 
 const points = [
   'Apunta gastos en segundos, sin cuenta si quieres',
@@ -176,8 +176,8 @@ async function submit() {
 
   loading.value = true;
   const result = mode.value === 'signin'
-    ? await userStore.signIn(email.value.trim(), password.value, remember.value)
-    : await userStore.signUp({ email: email.value.trim(), password: password.value, first_name: firstName.value.trim(), last_name: lastName.value.trim() });
+    ? await auth.signIn(email.value.trim(), password.value, remember.value)
+    : await auth.signUp({ email: email.value.trim(), password: password.value, first_name: firstName.value.trim(), last_name: lastName.value.trim() });
   loading.value = false;
 
   if (result.success) router.push('/dashboard');
@@ -187,7 +187,7 @@ async function submit() {
 async function google() {
   formError.value = '';
   loading.value = true;
-  const result = await userStore.signInWithGoogle();
+  const result = await auth.signInWithGoogle();
   loading.value = false;
 
   if (result.success) router.push('/dashboard');
@@ -212,7 +212,7 @@ async function submitLink() {
   linkLoading.value = true;
   try {
     if (linkConfirm.value) {
-      const result = await userStore.signInWithEmailLink(address, window.location.href);
+      const result = await auth.signInWithEmailLink(address, window.location.href);
       if (result.success) router.push('/dashboard');
       else linkError.value = result.error;
     } else {
@@ -236,14 +236,14 @@ onMounted(async () => {
     return;
   }
   loading.value = true;
-  const result = await userStore.signInWithEmailLink(saved, window.location.href);
+  const result = await auth.signInWithEmailLink(saved, window.location.href);
   loading.value = false;
   if (result.success) router.push('/dashboard');
   else formError.value = result.error;
 });
 
 async function guest() {
-  await userStore.setGuestMode(true);
+  await auth.setGuestMode(true);
   router.push('/dashboard');
 }
 

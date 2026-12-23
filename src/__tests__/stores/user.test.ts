@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useUserStore } from '../../store/user';
+import { useAuth } from '../../composables/useAuth';
 
 const mocks = vi.hoisted(() => ({
   signUpWithEmail: vi.fn(),
@@ -32,7 +33,7 @@ describe('alta con contraseña', () => {
   });
 
   it('pide la verificación del correo al crear la cuenta', async () => {
-    const result = await useUserStore().signUp(data);
+    const result = await useAuth().signUp(data);
 
     expect(result.success).toBe(true);
     expect(mocks.sendVerification).toHaveBeenCalledTimes(1);
@@ -41,7 +42,7 @@ describe('alta con contraseña', () => {
   it('si la verificación falla, la cuenta se crea igualmente', async () => {
     mocks.sendVerification.mockRejectedValue(new Error('sin red'));
 
-    const result = await useUserStore().signUp(data);
+    const result = await useAuth().signUp(data);
 
     expect(result.success).toBe(true);
     expect(useUserStore().user?.id).toBe('u1');

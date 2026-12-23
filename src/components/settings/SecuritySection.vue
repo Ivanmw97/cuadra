@@ -32,11 +32,13 @@ import AppCard from '../ui/AppCard.vue';
 import AppField from '../ui/AppField.vue';
 import { useToast } from '../../composables/useToast';
 import { useUserStore } from '../../store/user';
+import { useAuth } from '../../composables/useAuth';
 import { authService } from '../../services/auth';
 import { errorMessage } from '../../lib/errors';
 
 const router = useRouter();
 const userStore = useUserStore();
+const auth = useAuth();
 const toast = useToast();
 
 const canChangePassword = computed(() => !!userStore.user?.providers.includes('password'));
@@ -65,7 +67,7 @@ async function changePassword() {
 }
 
 async function signOut() {
-  await userStore.signOut();
+  await auth.signOut();
   router.push('/auth');
 }
 </script>

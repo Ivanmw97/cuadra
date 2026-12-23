@@ -100,12 +100,14 @@ import { useGoalStore } from '../../store/goals';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { useUserStore } from '../../store/user';
+import { useAuth } from '../../composables/useAuth';
 import { photoToDataUrl } from '../../lib/avatar';
 import { AVATARS } from '../../lib/avatars';
 import { errorMessage } from '../../lib/errors';
 
 const router = useRouter();
 const userStore = useUserStore();
+const auth = useAuth();
 const toast = useToast();
 const { profile, displayName, avatarColor, avatarPhoto, avatarId, load, save } = useProfile();
 const transactions = useTransactionStore();
@@ -171,7 +173,7 @@ async function onPhoto(event: Event) {
 }
 
 async function createAccount() {
-  await userStore.setGuestMode(false);
+  await auth.setGuestMode(false);
   router.push('/auth');
 }
 

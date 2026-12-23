@@ -24,10 +24,12 @@ import { useRouter } from 'vue-router';
 import { LogOut } from '@lucide/vue';
 import Avatar from './ui/Avatar.vue';
 import { useUserStore } from '../store/user';
+import { useAuth } from '../composables/useAuth';
 import { useProfile } from '../composables/useProfile';
 
 const router = useRouter();
 const userStore = useUserStore();
+const auth = useAuth();
 const { displayName, avatarColor, avatarPhoto, avatarId, load } = useProfile();
 
 const subtitle = computed(() => (userStore.isGuestMode ? 'Datos solo en este navegador' : (userStore.user?.email ?? '')));
@@ -36,8 +38,8 @@ onMounted(load);
 watch(() => [userStore.user?.id, userStore.isGuestMode], load);
 
 async function signOut() {
-  if (userStore.isGuestMode) await userStore.setGuestMode(false);
-  else await userStore.signOut();
+  if (userStore.isGuestMode) await auth.setGuestMode(false);
+  else await auth.signOut();
   router.push('/auth');
 }
 </script>
