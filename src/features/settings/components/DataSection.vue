@@ -50,7 +50,7 @@ import { useSpaceStore } from '@/features/spaces';
 import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { reloadData } from '@/shared/composables/useDataReload';
-import { buildBackup, parseBackup } from '../lib/backup';
+import { buildBackup, parseBackup } from '@/shared/lib/backup';
 import { restoreBackup } from '../lib/restore';
 import { wipePersonalData } from '../lib/wipe';
 import { getRepositories } from '@/shared/data';

@@ -93,6 +93,19 @@
       </form>
     </AppModal>
 
+    <AppModal v-model="guestPromptOpen" title="Antes de entrar con tu cuenta">
+      <p class="text-sm text-muted">Los datos de invitado no pasan solos a la cuenta: al entrar se borran de este navegador. Puedes llevártelos ahora.</p>
+      <ul class="flex flex-col gap-1.5 text-sm">
+        <li>· Descargar una copia (JSON) y, ya dentro de tu cuenta, restaurarla en Ajustes › Datos.</li>
+        <li>· O continuar sin copia: empezarás la cuenta desde cero.</li>
+      </ul>
+      <div class="modal-actions">
+        <AppButton variant="ghost" @click="answerGuestPrompt(false)">Cancelar</AppButton>
+        <AppButton variant="secondary" @click="answerGuestPrompt(true)">Continuar sin copia</AppButton>
+        <AppButton @click="downloadGuestCopy">Descargar copia y continuar</AppButton>
+      </div>
+    </AppModal>
+
     <AppModal v-model="forgotOpen" title="Recuperar contraseña">
       <p v-if="forgotSent" class="rounded-xl bg-accent-soft px-3.5 py-3 text-sm text-accent">
         Si existe una cuenta con ese correo, recibirás un enlace para crear una contraseña nueva.
@@ -107,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Eye, EyeOff, Lock, Mail } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
@@ -120,6 +133,9 @@ import Segmented from '@/shared/ui/Segmented.vue';
 import { authService } from '../services/auth';
 import { useAuth } from '../composables/useAuth';
 import { errorMessage } from '@/shared/lib/errors';
+import { today } from '@/shared/lib/dates';
+import { download } from '@/features/transactions';
+import { guestBackupText, hasGuestData } from '../lib/guestData';
 
 const router = useRouter();
 const auth = useAuth();
@@ -141,6 +157,35 @@ const acceptTerms = ref(false);
 const loading = ref(false);
 const formError = ref('');
 const errors = reactive({ firstName: '', email: '', password: '', terms: '' });
+
+// Entrar con una cuenta borra los datos de invitado: antes se avisa y se ofrece una copia.
+const guestPromptOpen = ref(false);
+let resolveGuestPrompt: ((proceed: boolean) => void) | null = null;
+
+function confirmGuestData(): Promise<boolean> {
+  if (!hasGuestData()) return Promise.resolve(true);
+  guestPromptOpen.value = true;
+  return new Promise(resolve => {
+    resolveGuestPrompt = resolve;
+  });
+}
+
+function answerGuestPrompt(proceed: boolean) {
+  const resolve = resolveGuestPrompt;
+  resolveGuestPrompt = null;
+  guestPromptOpen.value = false;
+  resolve?.(proceed);
+}
+
+async function downloadGuestCopy() {
+  download(`cuadra-invitado-${today()}.json`, await guestBackupText(), 'application/json');
+  answerGuestPrompt(true);
+}
+
+// Cerrar el aviso con la X o Escape es cancelar.
+watch(guestPromptOpen, open => {
+  if (!open && resolveGuestPrompt) answerGuestPrompt(false);
+});
 
 const forgotOpen = ref(false);
 const forgotEmail = ref('');
@@ -173,6 +218,7 @@ function validate(): boolean {
 async function submit() {
   formError.value = '';
   if (!validate()) return;
+  if (!(await confirmGuestData())) return;
 
   loading.value = true;
   const result = mode.value === 'signin'
@@ -186,6 +232,7 @@ async function submit() {
 
 async function google() {
   formError.value = '';
+  if (!(await confirmGuestData())) return;
   loading.value = true;
   const result = await auth.signInWithGoogle();
   loading.value = false;
@@ -212,6 +259,7 @@ async function submitLink() {
   linkLoading.value = true;
   try {
     if (linkConfirm.value) {
+      if (!(await confirmGuestData())) return;
       const result = await auth.signInWithEmailLink(address, window.location.href);
       if (result.success) router.push('/dashboard');
       else linkError.value = result.error;
@@ -235,6 +283,7 @@ onMounted(async () => {
     linkOpen.value = true;
     return;
   }
+  if (!(await confirmGuestData())) return;
   loading.value = true;
   const result = await auth.signInWithEmailLink(saved, window.location.href);
   loading.value = false;

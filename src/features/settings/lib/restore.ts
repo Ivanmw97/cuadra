@@ -1,5 +1,5 @@
 import type { Repositories, Repository } from '@/shared/data/types';
-import type { Backup } from './backup';
+import type { Backup } from '@/shared/lib/backup';
 import type { Account } from '@/shared/types/Account';
 
 export interface RestoreSummary {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBackup, parseBackup } from '../lib/backup';
+import { buildBackup, parseBackup } from '@/shared/lib/backup';
 import { restoreBackup } from '../lib/restore';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 
