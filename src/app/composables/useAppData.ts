@@ -3,7 +3,7 @@ import { useCategoryRuleStore } from '../../store/categoryRules';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
-import { useGoalStore } from '../../store/goals';
+import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '../../store/recurring';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';

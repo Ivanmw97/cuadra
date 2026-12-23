@@ -6,7 +6,7 @@ import { useUserStore } from '@/shared/session/user';
 import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
-import { useGoalStore } from '../store/goals';
+import { useGoalStore } from '@/features/goals';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';

@@ -3,6 +3,7 @@ import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '../../composables/useAuth';
 
 import { DebtsView } from '@/features/debts';
+import { SavingsView } from '@/features/goals';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -36,7 +37,7 @@ const router = createRouter({
     { path: '/budgets', name: 'budgets', component: () => import('../../views/Budgets.vue'), meta: { requiresAuth: true, title: 'Presupuestos' } },
     { path: '/stats', name: 'stats', component: () => import('../../views/Stats.vue'), meta: { requiresAuth: true, title: 'Estadísticas' } },
     { path: '/fixed', name: 'fixed', component: () => import('../../views/Fixed.vue'), meta: { requiresAuth: true, title: 'Gastos fijos' } },
-    { path: '/savings', name: 'savings', component: () => import('../../views/Savings.vue'), meta: { requiresAuth: true, title: 'Ahorros' } },
+    { path: '/savings', name: 'savings', component: SavingsView, meta: { requiresAuth: true, title: 'Ahorros' } },
     { path: '/debts', name: 'debts', component: DebtsView, meta: { requiresAuth: true, title: 'Deudas' } },
     { path: '/spaces', name: 'spaces', component: () => import('../../views/Spaces.vue'), meta: { requiresAuth: true, title: 'Espacios' } },
     { path: '/spaces/:id', name: 'space', component: () => import('../../views/SpaceDetail.vue'), meta: { requiresAuth: true, title: 'Espacio' } },
