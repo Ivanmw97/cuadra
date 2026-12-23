@@ -7,7 +7,7 @@ import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '../store/goals';
-import { useDebtStore } from '../store/debts';
+import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useCategoryRuleStore } from '../store/categoryRules';

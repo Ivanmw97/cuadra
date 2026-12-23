@@ -25,7 +25,7 @@ import IconBadge from '@/shared/ui/IconBadge.vue';
 import { useAccountStore } from '../store/accounts';
 import { accountIdOf } from '@/shared/lib/accounts';
 import { useCategoryStore } from '../store/categories';
-import { useDebtStore } from '../store/debts';
+import { useDebtStore } from '@/features/debts';
 import { useSpaceStore } from '../store/spaces';
 import { iconIdFor } from '@/shared/lib/icons';
 import { shortDate } from '@/shared/lib/dates';

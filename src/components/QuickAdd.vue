@@ -52,7 +52,7 @@ import AppField from '@/shared/ui/AppField.vue';
 import AppSelect from '@/shared/ui/AppSelect.vue';
 import PaymentFromMember from './PaymentFromMember.vue';
 import Segmented from '@/shared/ui/Segmented.vue';
-import { ACCOUNT, usePayWith } from '../composables/usePayWith';
+import { ACCOUNT, usePayWith } from '@/features/debts';
 import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';

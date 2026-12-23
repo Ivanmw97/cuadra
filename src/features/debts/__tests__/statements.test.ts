@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cardSpent, chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../../lib/statements';
-import { dueContributions, goalReachedMonth } from '../../lib/goals';
+import { cardSpent, chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../lib/statements';
+import { dueContributions, goalReachedMonth } from '../../../lib/goals';
 import { balanceSeries, expensesByCategory, totals } from '@/shared/lib/summary';
 import type { Debt } from '@/shared/types/Debt';
 import type { Goal } from '@/shared/types/Goal';
