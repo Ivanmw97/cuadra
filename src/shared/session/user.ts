@@ -12,6 +12,12 @@ export const useUserStore = defineStore('user', {
   actions: {
     setUser(user: AppUser | null) {
       this.user = user;
+    },
+
+    // Salir del modo invitado no toca datos: lo puede pedir cualquier función sin depender de `auth`.
+    leaveGuestMode() {
+      this.isGuestMode = false;
+      localStorage.setItem('guestMode', 'false');
     }
   }
 });

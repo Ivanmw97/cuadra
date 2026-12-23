@@ -81,12 +81,14 @@ export function useAuth() {
   }
 
   async function setGuestMode(value: boolean) {
-    if (value) {
-      resetDataStores();
-      store.user = null;
+    if (!value) {
+      store.leaveGuestMode();
+      return;
     }
-    store.isGuestMode = value;
-    localStorage.setItem('guestMode', value.toString());
+    resetDataStores();
+    store.user = null;
+    store.isGuestMode = true;
+    localStorage.setItem('guestMode', 'true');
   }
 
   async function signIn(email: string, password: string, rememberMe = true): Promise<Result> {

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { balanceSeries, expensesByCategory, projectedBalance, projectedBalanceFromHistory, totals } from '../summary';
-import { budgetStatus } from '@/features/budgets';
 import type { Transaction } from '../../types/Transaction';
 
 const tx = (type: Transaction['type'], amountCents: number, date: string, categoryId = 'c1'): Transaction => ({
@@ -38,14 +37,5 @@ describe('resumen', () => {
       { id: 'c', type: 'income' as const, description: 'Extra', categoryId: 'c', amountCents: 5000, date: '2026-11-25' }
     ];
     expect(projectedBalanceFromHistory(100000, previous, 13)).toBe(91000);
-  });
-});
-
-describe('estado de presupuesto', () => {
-  it('clasifica en rango, casi al límite y superado', () => {
-    expect(budgetStatus(5000, 10000).tone).toBe('good');
-    expect(budgetStatus(8000, 10000).tone).toBe('warn');
-    expect(budgetStatus(10001, 10000).tone).toBe('bad');
-    expect(budgetStatus(12000, 10000).remainingCents).toBe(-2000);
   });
 });

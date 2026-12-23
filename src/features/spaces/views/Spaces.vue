@@ -75,7 +75,6 @@ import Segmented from '@/shared/ui/Segmented.vue';
 import SkinPicker from '@/shared/ui/SkinPicker.vue';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';
-import { useAuth } from '@/features/auth';
 import { useToast } from '@/shared/composables/useToast';
 import { ART_SETS, artByKey } from '@/shared/lib/artSets';
 import { iconComponent } from '@/shared/lib/icons';
@@ -84,7 +83,6 @@ import type { Space, SpaceKind } from '../types/Space';
 const router = useRouter();
 const spaces = useSpaceStore();
 const userStore = useUserStore();
-const auth = useAuth();
 const toast = useToast();
 
 onMounted(() => {
@@ -119,7 +117,7 @@ async function accept(space: Space) {
 }
 
 async function goToAuth() {
-  await auth.setGuestMode(false);
+  userStore.leaveGuestMode();
   router.push('/auth');
 }
 
