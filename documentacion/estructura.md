@@ -1,16 +1,16 @@
 # Estructura por funciones: reparto archivo por archivo
 
-Estado: **propuesta de la fase 2, paso 1. No se ha movido nada.** Espero tu visto bueno (y tus decisiones de la sección 3) antes de mover un solo archivo.
+Estado: **aprobado con ajustes. Migración en curso** (ver §6). Las decisiones de la sección 3 son definitivas.
 
-Base del análisis: grafo de imports real de `src/` (140 archivos de código, 26 de tests) sobre `feat/redesign`, calculado sin ejecutar nada de la app.
+Base del análisis: grafo de imports real de `src/` sobre `feat/redesign`.
 
 ## 1. Estructura y reglas
 
 ```
 src/
-  app/        App.vue, main.ts, router, Splash, Onboarding, menú, avisos, Resumen
-  shared/     ui/  composables/  lib/  data/  types/  styles/  testing/
-  features/   auth  transactions  accounts  budgets  goals  debts  recurring
+  app/        App.vue, main.ts, router, Splash, menú lateral, avisos, useAppData
+  shared/     ui/  composables/  lib/  data/  session/  types/  styles/  testing/
+  features/   auth  dashboard  transactions  accounts  budgets  goals  debts  recurring
               categories  import  spaces  stats  settings
                 └─ cada una: views/ components/ store/ services/ composables/ lib/ __tests__/ index.ts
 ```
@@ -18,102 +18,81 @@ src/
 - Una función solo importa de otra por su `index.ts`. Dentro de la función, rutas relativas.
 - `shared` no importa de `features` ni de `app`. Las funciones no importan de `app`. `app` puede importar de todo.
 - Lo que usa una sola función va dentro; lo que usan varias va a `shared` (salvo que dependa de un store: ver casos dudosos).
-- Los nombres de archivo no cambian; solo cambian las rutas. Se importan entre capas con el alias `@/` (ya existe en `vite.config.ts` y `tsconfig`), y con rutas relativas dentro de cada función.
-- Las vistas se exportan desde el `index.ts` como carga diferida (`() => import(...)`), para que el router siga dividiendo el código y el bundle no empeore.
+- Los nombres de archivo no cambian; solo cambian las rutas. Entre capas se importa con el alias `@/` (existe en `vite.config.ts` y `tsconfig`; se añade también a `vitest.config.ts`) y dentro de cada función con rutas relativas.
+- Las vistas se exportan desde el `index.ts` como carga diferida (`() => import(...)`), para que el router siga dividiendo el código.
 
 ## 2. Lo que dice el grafo
 
-Con este reparto salen **2 violaciones y 10 pares de funciones que se importan entre sí**:
+Con este reparto el análisis inicial encontró 2 dependencias prohibidas de `shared` hacia `auth` y 12 pares de funciones que se importan entre sí. Las dos primeras y dos de los pares (`auth ↔ spaces`, `auth ↔ transactions`) se resolvieron al separar el estado de sesión de sus acciones. Quedan los 10 pares de la sección 4.
 
-- **Violaciones directas** (dependencias de `shared` hacia `auth`): `shared/data/index.ts` (elige repositorio de invitado o de cuenta) y `shared/composables/useProfile.ts` leen `store/user.ts`.
-- **Pares circulares** (A importa de B y B de A, siempre a través de stores o composables, por lo que he visto en el código, solo dentro de funciones y plantillas, no al evaluar el módulo):
-  `transactions ↔ spaces`, `transactions ↔ accounts`, `transactions ↔ debts`, `transactions ↔ categories`, `transactions ↔ import`, `accounts ↔ debts`, `accounts ↔ recurring`, `budgets ↔ categories`, `categories ↔ recurring`, `categories ↔ import`.
-  Además `auth ↔ spaces` y `auth ↔ transactions`, que desaparecen con la división del store de usuario (§3.1).
-- Causa: el dominio está muy acoplado (casi todo se apoya en movimientos y categorías) y varias pantallas componen stores de otras funciones (p. ej. `Accounts.vue` usa los de deudas, fijos y movimientos para traspasos y borrados). Mover rutas no lo deshace.
+## 3. Decisiones tomadas
 
-## 3. Decisiones que necesito de ti
+1. **Store de usuario dividido** (commit previo, sin cambio de comportamiento). El estado (`user`, `isGuestMode`, `isLoading`) está en `shared/session/user.ts` y las acciones (entrar, salir, invitado, reiniciar stores) en `features/auth/composables/useAuth.ts`. Los componentes llaman a `useAuth()` en lugar de `userStore.signIn(...)`.
+2. **Pares circulares aceptados como lista cerrada** (sección 4), declarada en la configuración del lint. **Es deuda a reducir, no una norma**: cualquier par nuevo hace fallar el lint.
+3. **Resumen es una función propia**: `features/dashboard`. Como una función no puede importar de `app`, `Onboarding`, `AccountSetup` y `useOnboarding` (que solo monta Resumen) van dentro de `dashboard`, en vez de en `app`.
+4. **`useAppData` va en `app/`**, porque cablea los stores de todas las funciones. Para que Ajustes (restaurar copia, borrar datos) pueda pedir la recarga sin importar de `app`, se añadió `shared/composables/useDataReload.ts`: la app registra cómo recargar y las funciones lo piden.
+5. **`useCurrency.ts` borrado** (commit aparte): no lo referenciaba nada (ni `src`, ni tests, ni imports dinámicos).
+6. Lint sin dependencias nuevas: `no-restricted-imports` por carpeta en `eslint.config.js`.
 
-### 3.1 Store de usuario (la violación `shared → auth`)
-`store/user.ts` junta dos cosas: el **estado de sesión** (`user`, `isGuestMode`), que leen casi todos, y las **acciones** (entrar, salir…), que reinician todos los stores.
-- **Propuesta (recomendada):** un commit previo, sin cambio de comportamiento y con el test `user.test.ts` que ya existe: el estado pasa a `shared/session/user.ts` (store `user`, mismo nombre) y las acciones que reinician stores se quedan en `features/auth`. Así `shared` y las funciones leen la sesión sin depender de `auth`, y desaparecen `auth ↔ spaces` y `auth ↔ transactions`.
-- Alternativa: dejar `store/user.ts` entero en `shared` y que `auth` no pueda reiniciar stores (exige cambiar cómo se reinician: más lógica).
-- Es el único cambio de código previo que pido. El resto son rutas.
-
-### 3.2 Pares circulares
-- **Propuesta (recomendada):** aceptarlos y dejarlos **declarados** en la configuración del lint (lista cerrada de pares permitidos). Solo se permite importar por `index.ts`, y esos módulos solo se usan dentro de funciones y plantillas, nunca al evaluar el módulo, así que no hay riesgo de orden de carga. Si aparece un par nuevo, el lint falla.
-- Alternativa: romper los pares, lo que obliga a extraer componentes y mover lógica (p. ej. separar de `TransactionForm` y `QuickAdd` las secciones de espacios, o inyectar el guardado en `ImportStatement`). Es refactor de lógica, fuera de «solo rutas y nombres».
-
-### 3.3 Resumen (`views/Dashboard.vue`)
-Compone casi todo (saldo, presupuestos, metas, tarjetas, espacios, gráficos) y no encaja en ninguna función.
-- **Propuesta:** `app/views/Dashboard.vue` junto con `useDashboardLayout`. Es lo que menos dependencias cruza.
-- Alternativa: una función nueva `dashboard` (la añadirías a tu lista de 12).
-
-### 3.4 `useAppData` (cargar todos los stores)
-La usan `App.vue` y `DataSection` (restaurar/borrar). Si va a `app`, `settings` dependería de `app`.
-- **Propuesta:** `features/settings/composables/useAppData.ts`, y `app` la importa de `settings`.
-- Alternativa: `DataSection` y sus `lib` (backup, restore, wipe) a `app/`.
-
-### 3.5 Otros casos dudosos (marcados con ⚠ en las tablas)
-- `lib/summary.ts` y `lib/accounts.ts` van a `shared/lib` por la regla (los usan 4 funciones y `app`); la alternativa es dejarlos en `transactions` y `accounts`.
-- `ScopeFilter` y `useScope` van a `transactions` (los usan stats, settings y app).
+### Otros casos dudosos (marcados con ⚠ en las tablas)
+- `lib/summary.ts` y `lib/accounts.ts` van a `shared/lib` por la regla (los usan varias funciones); la alternativa era dejarlos en `transactions` y `accounts`.
+- `ScopeFilter` y `useScope` van a `transactions` (los usan stats, settings y dashboard).
 - `PaymentFromMember` y `useSharedRecord` van a `spaces` (puente con transactions).
-- `AccountSetup`, `Onboarding`, `useOnboarding`, `Sidebar`, `UserProfile`, campana y `useNotifications` van a `app` por depender de muchas funciones.
+- `Sidebar`, `UserProfile`, campana de avisos y `useNotifications` van a `app` por depender de muchas funciones.
 - `CategoriesSection` (pantalla de Ajustes) va a `categories`, no a `settings`.
-- `useCurrency.ts` **no lo importa nadie**: propongo borrarlo (tu decisión; no lo borro en la migración).
-- `main.ts` se mueve a `app/`, y hay que cambiar la ruta en `index.html` (`/src/main.ts` → `/src/app/main.ts`).
+- `main.ts` se mueve a `app/`, y se cambia la ruta en `index.html`.
 - Todos los tipos de dominio van a `shared/types` (los necesita `shared/data` para los repositorios), salvo `Space`, que solo usa `spaces`.
-- Lint: propongo **no añadir dependencias**. `no-restricted-imports` por carpeta en `eslint.config.js` basta: prohibir `@/features/*/*` (todo lo que no sea el `index`), `@/app/**` desde `shared` y desde las funciones, y `@/features/**` desde `shared`. Si prefieres `eslint-plugin-boundaries` (más legible, pero dependencia nueva), te aviso antes de instalarlo.
 
-## 4. Qué exporta cada `index.ts` (lo que otras funciones necesitan)
+## 4. Pares circulares aceptados (deuda a reducir)
 
-Sale de los imports actuales entre capas:
+Importaciones cruzadas en ambos sentidos, siempre a través de `index.ts`, usadas dentro de funciones y plantillas, no al evaluar el módulo. Son estos y ningún otro:
 
-| Función | Exporta |
+| Par | Por qué existe |
 |---|---|
-| `accounts` | `useAccountStore`, `useAccountChoice`, `useAccountView`, vista Cuentas (lazy) |
-| `auth` | acciones de sesión, `authService`, vistas Entrar y Nueva contraseña (lazy) |
-| `budgets` | `useBudgetStore`, `lib/budgets`, vista Presupuestos (lazy) |
-| `categories` | `useCategoryStore`, `useCategoryRuleStore`, `CategoriesSection` |
-| `debts` | `useDebtStore`, `usePayWith`, `lib/statements`, vista Deudas (lazy) |
-| `goals` | `useGoalStore`, vista Ahorros (lazy) |
-| `import` | `ImportStatement`, `lib/statementImport` |
-| `recurring` | `useRecurringStore`, vista Gastos fijos (lazy) |
-| `settings` | `useAppData`, vista Ajustes (lazy) |
-| `spaces` | `useSpaceStore`, `useSharedRecord`, `PaymentFromMember`, `lib/split`, vistas Espacios y Espacio (lazy) |
-| `stats` | vista Estadísticas (lazy) |
-| `transactions` | `useTransactionStore`, `TransactionForm`, `QuickAdd`, `ScopeFilter`, `useScope`, `lib/export`, vista Movimientos (lazy) |
+| `transactions ↔ spaces` | Los formularios de movimiento reparten con espacios; `useSharedRecord` crea movimientos personales |
+| `transactions ↔ accounts` | Selector de cuenta en formularios; la vista de cuentas hace traspasos |
+| `transactions ↔ debts` | «Pagar con» tarjeta en formularios; deudas escribe cargos |
+| `transactions ↔ categories` | Todo movimiento lleva categoría; borrar una categoría reasigna movimientos |
+| `transactions ↔ import` | Movimientos abre la importación; importar escribe movimientos |
+| `accounts ↔ debts` | Cuentas muestra deudas; deudas elige cuenta de cargo |
+| `accounts ↔ recurring` | Cuentas usa fijos al borrar; fijos elige cuenta |
+| `budgets ↔ categories` | Presupuestos por categoría; borrar categoría limpia presupuestos |
+| `categories ↔ recurring` | Igual con gastos fijos |
+| `categories ↔ import` | `normalizeText` de la importación; la importación aprende categorías |
 
-## 5. Reparto archivo por archivo
+Cómo reducirlos (no está hecho): extraer a `shared` las utilidades sueltas (`normalizeText`), sacar de `TransactionForm`/`QuickAdd` las secciones de espacios y de tarjeta a componentes de su función, e inyectar el guardado en `ImportStatement`.
+
+## 5. Qué exporta cada `index.ts` (lo que otras funciones necesitan)
+
+Se genera al migrar cada función a partir de los imports reales; las vistas salen como carga diferida.
+
+## 6. Reparto archivo por archivo
 
 ⚠ = caso dudoso (ver §3). Sin marca = evidente.
 
-### app/  (16 archivos)
+### app/  (12 archivos)
 
 | Hoy (`src/…`) | Destino (`src/…`) | Nota |
 |---|---|---|
 | `App.vue` | `app/App.vue` |  |
-| `components/AccountSetup.vue` | `app/components/AccountSetup.vue` | ⚠ Pregunta de primer uso («¿Cuánto tienes ahora?»): va con Onboarding en app, no con accounts, porque comparte useOnboarding. |
 | `components/NotificationBell.vue` | `app/components/NotificationBell.vue` | ⚠ Centro de avisos: junta espacios, presupuestos, fijos y tarjetas ⇒ app. |
-| `components/Onboarding.vue` | `app/components/Onboarding.vue` |  |
 | `components/PaymentNotices.vue` | `app/components/PaymentNotices.vue` | ⚠ Solo lo usa la campana y depende de useNotifications ⇒ app (no spaces). |
 | `components/Sidebar.vue` | `app/components/Sidebar.vue` |  |
 | `components/SidebarItem.vue` | `app/components/SidebarItem.vue` |  |
 | `components/Splash.vue` | `app/components/Splash.vue` |  |
 | `components/UserProfile.vue` | `app/components/UserProfile.vue` | ⚠ Tarjeta de usuario del menú lateral ⇒ app, con Sidebar. |
-| `composables/useDashboardLayout.ts` | `app/composables/useDashboardLayout.ts` | ⚠ Solo la usa Resumen: acompaña a Dashboard. |
+| `composables/useAppData.ts` | `app/composables/useAppData.ts` | ⚠ Cablea los stores de todas las funciones ⇒ app (decisión tuya). Ajustes la pide por `shared/composables/useDataReload`. |
 | `composables/useNotifications.ts` | `app/composables/useNotifications.ts` | ⚠ Depende de 6 funciones ⇒ app. |
-| `composables/useOnboarding.ts` | `app/composables/useOnboarding.ts` | ⚠ Depende de perfil, cuentas, categorías y movimientos; primer uso ⇒ app. |
 | `main.ts` | `app/main.ts` | ⚠ Cambia la ruta de entrada en index.html (`/src/main.ts` → `/src/app/main.ts`). |
 | `router/index.ts` | `app/router/index.ts` |  |
-| `views/Dashboard.vue` | `app/views/Dashboard.vue` | ⚠ Pantalla que compone casi todas las funciones; no encaja en ninguna (ver §3.3). |
 | `vite-env.d.ts` | `app/vite-env.d.ts` |  |
 
-### shared/  (61 archivos)
+### shared/  (62 archivos)
 
 | Hoy (`src/…`) | Destino (`src/…`) | Nota |
 |---|---|---|
 | `composables/useCountUp.ts` | `shared/composables/useCountUp.ts` |  |
-| `composables/useCurrency.ts` | `shared/composables/useCurrency.ts` | ⚠ Código muerto: nadie lo importa. Propuesta: borrarlo (decisión tuya). |
+| `composables/useDataReload.ts` | `shared/composables/useDataReload.ts` | Gancho para que las funciones pidan recargar datos sin importar `app`. |
 | `composables/usePreferences.ts` | `shared/composables/usePreferences.ts` | Preferencias: shared (lo piden App, Sidebar, Ajustes, notificaciones). |
 | `composables/useProfile.ts` | `shared/composables/useProfile.ts` | ⚠ Igual: usa el store de usuario (ver §3.1). |
 | `composables/useSplash.ts` | `shared/composables/useSplash.ts` | Estado de la bienvenida; lo usa useCountUp (shared) ⇒ shared. |
@@ -139,6 +118,7 @@ Sale de los imports actuales entre capas:
 | `lib/money.ts` | `shared/lib/money.ts` |  |
 | `lib/objects.ts` | `shared/lib/objects.ts` | `withoutId`: utilidad ⇒ shared/lib. |
 | `lib/summary.ts` | `shared/lib/summary.ts` | ⚠ Lógica de movimientos (isSpending, inMonth…) usada por 4 funciones y app ⇒ shared por la regla; la alternativa es transactions. |
+| `store/user.ts` | `shared/session/user.ts` | Solo el estado de sesión (ya dividido en el commit previo). |
 | `styles/main.css` | `shared/styles/main.css` |  |
 | `types/Account.ts` | `shared/types/Account.ts` |  |
 | `types/AppUser.ts` | `shared/types/AppUser.ts` |  |
@@ -180,10 +160,20 @@ Sale de los imports actuales entre capas:
 |---|---|---|
 | `components/AuthShowcase.vue` | `features/auth/components/AuthShowcase.vue` |  |
 | `components/ui/GoogleIcon.vue` | `features/auth/components/GoogleIcon.vue` | Solo lo usa Auth ⇒ auth. |
+| `composables/useAuth.ts` | `features/auth/composables/useAuth.ts` | Acciones de sesión salidas de `store/user.ts` (commit previo). |
 | `services/auth.ts` | `features/auth/services/auth.ts` |  |
-| `store/user.ts` | `features/auth/store/user.ts` | ⚠ Mezcla estado de sesión (lo leen repositories, useProfile, spaces, formularios) con acciones que reinician todos los stores. Propuesta: dividir (ver §3.1). |
 | `views/Auth.vue` | `features/auth/views/Auth.vue` |  |
 | `views/ResetPassword.vue` | `features/auth/views/ResetPassword.vue` |  |
+
+### features/dashboard/  (5 archivos)
+
+| Hoy (`src/…`) | Destino (`src/…`) | Nota |
+|---|---|---|
+| `components/AccountSetup.vue` | `features/dashboard/components/AccountSetup.vue` | ⚠ Igual que Onboarding. |
+| `components/Onboarding.vue` | `features/dashboard/components/Onboarding.vue` | ⚠ Solo lo monta Resumen: al existir `dashboard`, va dentro (una función no puede importar de `app`). |
+| `composables/useDashboardLayout.ts` | `features/dashboard/composables/useDashboardLayout.ts` | Solo la usa Resumen. |
+| `composables/useOnboarding.ts` | `features/dashboard/composables/useOnboarding.ts` | ⚠ Igual que Onboarding. |
+| `views/Dashboard.vue` | `features/dashboard/views/Dashboard.vue` | Resumen: función propia (decisión tuya). |
 
 ### features/transactions/  (8 archivos)
 
@@ -280,7 +270,7 @@ Sale de los imports actuales entre capas:
 |---|---|---|
 | `views/Stats.vue` | `features/stats/views/Stats.vue` |  |
 
-### features/settings/  (12 archivos)
+### features/settings/  (11 archivos)
 
 | Hoy (`src/…`) | Destino (`src/…`) | Nota |
 |---|---|---|
@@ -290,7 +280,6 @@ Sale de los imports actuales entre capas:
 | `components/settings/PreferencesSection.vue` | `features/settings/components/PreferencesSection.vue` |  |
 | `components/settings/ProfileSection.vue` | `features/settings/components/ProfileSection.vue` |  |
 | `components/settings/SecuritySection.vue` | `features/settings/components/SecuritySection.vue` |  |
-| `composables/useAppData.ts` | `features/settings/composables/useAppData.ts` | ⚠ Orquesta la carga de todos los stores; la usan App y DataSection. En settings para que settings no dependa de app (ver §3.4). |
 | `lib/avatar.ts` | `features/settings/lib/avatar.ts` | Solo lo usa ProfileSection ⇒ settings. |
 | `lib/backup.ts` | `features/settings/lib/backup.ts` | Solo la usa DataSection ⇒ settings. |
 | `lib/restore.ts` | `features/settings/lib/restore.ts` | Solo la usa DataSection ⇒ settings. |
@@ -307,7 +296,8 @@ Cada test se va con el código que prueba; los de varias funciones o de utilidad
 | `components/ResetPassword.test.ts` | `features/auth/__tests__/ResetPassword.test.ts` |  |
 | `components/Sidebar.test.ts` | `app/__tests__/Sidebar.test.ts` |  |
 | `components/SpaceDetail.test.ts` | `features/spaces/__tests__/SpaceDetail.test.ts` |  |
-| `composables/useAppData.test.ts` | `features/settings/__tests__/useAppData.test.ts` | ⚠ Prueba recurring y sembrado a través de useAppData; se queda con useAppData. |
+| `composables/useAppData.test.ts` | `app/__tests__/useAppData.test.ts` | Va con `useAppData`. |
+| `composables/useDataReload.test.ts` | `shared/composables/__tests__/useDataReload.test.ts` | Nuevo. |
 | `helpers/inMemoryRepositories.ts` | `shared/testing/inMemoryRepositories.ts` | ⚠ Lo usan tests de varias funciones; shared/testing. |
 | `helpers/mockRepositories.ts` | `shared/testing/mockRepositories.ts` |  |
 | `lib/accounts.test.ts` | `shared/lib/__tests__/accounts.test.ts` |  |
@@ -328,16 +318,16 @@ Cada test se va con el código que prueba; los de varias funciones o de utilidad
 | `stores/sharedRecord.test.ts` | `features/spaces/__tests__/sharedRecord.test.ts` |  |
 | `stores/spaces.test.ts` | `features/spaces/__tests__/spaces.test.ts` |  |
 | `stores/transactions.test.ts` | `features/transactions/__tests__/transactions.test.ts` |  |
-| `stores/user.test.ts` | `features/auth/__tests__/user.test.ts` | ⚠ Sigue a la división del store de usuario (§3.1). |
+| `stores/user.test.ts` | `features/auth/__tests__/useAuth.test.ts` | Prueba las acciones de `useAuth`; se renombra. |
 
 Archivos sin cambios de sitio: `index.html` (solo la ruta de `main.ts`), `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `public/`, `firestore.rules`.
 
-## 6. Orden de la migración (cuando des el visto bueno)
+## 7. Orden de la migración
 
-1. (Si apruebas §3.1) Commit previo: dividir el store de usuario, sin cambiar comportamiento, con sus tests.
-2. Crear `app/` y `shared/` y mover lo evidente (ui, lib, tipos, datos, estilos, composables compartidos). Un commit.
-3. Funciones de pequeñas a grandes: `debts`, `goals`, `recurring`, `budgets`, `categories`, `import`, `stats`, `accounts`, `auth`, `settings`, `spaces`, `transactions`. Un commit por función, solo rutas y nombres, con sus tests; cada commit pasa tipos, lint y tests.
-4. Configurar el lint de límites cuando estén todas dentro (antes fallaría).
+1. Hecho: dividir el store de usuario; registrar la recarga de datos; borrar `useCurrency`.
+2. Crear `app/` y `shared/` y mover lo evidente (ui, lib, tipos, datos, sesión, estilos, composables compartidos). Un commit.
+3. Funciones de pequeñas a grandes: `debts`, `goals`, `recurring`, `budgets`, `categories`, `import`, `stats`, `dashboard`, `accounts`, `auth`, `settings`, `spaces`, `transactions`. Un commit por función, solo rutas y nombres, con sus tests; cada commit pasa tipos, lint y tests.
+4. Configurar el lint de límites cuando estén todas dentro (antes fallaría), con la lista cerrada de pares de la sección 4.
 5. Comprobar: sin carpetas vacías ni imports rotos, `vite build` correcto y bundle no peor que el actual (`index.js` 844 kB, 261 kB gzip; `useAccountView.js` 202 kB).
 6. Actualizar `CLAUDE.md` y `README.md` con la estructura y las reglas.
 
