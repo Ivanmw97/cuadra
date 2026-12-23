@@ -93,7 +93,7 @@ import AppSelect from '@/shared/ui/AppSelect.vue';
 import Avatar from '@/shared/ui/Avatar.vue';
 import { useOnboarding } from '../composables/useOnboarding';
 import { useProfile } from '@/shared/composables/useProfile';
-import { useAccountStore } from '../../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useCategoryStore } from '@/features/categories';
 import { AVATARS } from '@/shared/lib/avatars';
 import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '@/shared/lib/banks';

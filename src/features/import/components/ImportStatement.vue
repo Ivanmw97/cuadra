@@ -75,7 +75,7 @@ import { Upload } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import AppSelect from '@/shared/ui/AppSelect.vue';
-import { useAccountStore } from '../../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '../../../store/transactions';

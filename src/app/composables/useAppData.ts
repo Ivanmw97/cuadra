@@ -1,4 +1,4 @@
-import { useAccountStore } from '../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';

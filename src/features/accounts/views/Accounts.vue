@@ -89,7 +89,7 @@ import IconPicker from '@/shared/ui/IconPicker.vue';
 import PageHeader from '@/shared/ui/PageHeader.vue';
 import { useAccountStore } from '../store/accounts';
 import { useCategoryStore } from '@/features/categories';
-import { useTransactionStore } from '../store/transactions';
+import { useTransactionStore } from '../../../store/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, totalBalance } from '@/shared/lib/accounts';
 import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '@/shared/lib/banks';

@@ -5,7 +5,7 @@ import DataSection from '../../components/settings/DataSection.vue';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useUserStore } from '@/shared/session/user';
 import { registerDataReload } from '@/shared/composables/useDataReload';
-import { useAccountStore } from '../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));

@@ -48,7 +48,7 @@ import AppButton from '@/shared/ui/AppButton.vue';
 import { ImportStatement } from '@/features/import';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { accountIdOf } from '@/shared/lib/accounts';
-import { useAccountStore } from '../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useScope } from '../composables/useScope';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppField from '@/shared/ui/AppField.vue';

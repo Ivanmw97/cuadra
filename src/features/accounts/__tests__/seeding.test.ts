@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
-import { useAccountStore } from '../../store/accounts';
+import { useAccountStore } from '../store/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));

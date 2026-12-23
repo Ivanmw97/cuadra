@@ -63,7 +63,7 @@ import AppField from '@/shared/ui/AppField.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import AppSelect from '@/shared/ui/AppSelect.vue';
 import Segmented from '@/shared/ui/Segmented.vue';
-import { useAccountChoice } from '../composables/useAccountChoice';
+import { useAccountChoice } from '@/features/accounts';
 import { ACCOUNT, usePayWith } from '@/features/debts';
 import { useCategoryStore } from '@/features/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';

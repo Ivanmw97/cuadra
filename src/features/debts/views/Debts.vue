@@ -272,7 +272,7 @@ import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '../store/debts';
 import { useTransactionStore } from '../../../store/transactions';
-import { useAccountChoice } from '../../../composables/useAccountChoice';
+import { useAccountChoice } from '@/features/accounts';
 import { useToast } from '@/shared/composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '@/shared/lib/dates';
 import { payoff, planPaidCount, planPayment, planRemaining, plansBalance, statementFor, statementsFor, type Statement } from '../lib/statements';

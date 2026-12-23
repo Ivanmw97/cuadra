@@ -17,7 +17,7 @@ import AppButton from '@/shared/ui/AppButton.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import { useOnboarding } from '../composables/useOnboarding';
-import { useAccountStore } from '../../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useTransactionStore } from '../../../store/transactions';
 import { initialFor } from '@/shared/lib/accounts';
 import { today } from '@/shared/lib/dates';

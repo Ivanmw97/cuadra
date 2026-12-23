@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import Chip from '@/shared/ui/Chip.vue';
 import IconBadge from '@/shared/ui/IconBadge.vue';
-import { useAccountStore } from '../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { accountIdOf } from '@/shared/lib/accounts';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';

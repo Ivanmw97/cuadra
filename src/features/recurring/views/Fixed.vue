@@ -77,7 +77,7 @@ import PageHeader from '@/shared/ui/PageHeader.vue';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '../store/recurring';
-import { useAccountChoice } from '../../../composables/useAccountChoice';
+import { useAccountChoice } from '@/features/accounts';
 import { ACCOUNT, usePayWith } from '@/features/debts';
 import { withoutId } from '@/shared/lib/objects';
 import { useToast } from '@/shared/composables/useToast';

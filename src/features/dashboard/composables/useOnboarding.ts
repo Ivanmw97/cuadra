@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useAccountStore } from '../../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '../../../store/transactions';
 import { useProfile } from '@/shared/composables/useProfile';

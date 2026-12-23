@@ -8,6 +8,7 @@ import { FixedView } from '@/features/recurring';
 import { BudgetsView } from '@/features/budgets';
 import { StatsView } from '@/features/stats';
 import { DashboardView } from '@/features/dashboard';
+import { AccountsView } from '@/features/accounts';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -37,7 +38,7 @@ const router = createRouter({
     { path: '/auth', name: 'auth', component: () => import('../../views/Auth.vue'), meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true, title: 'Resumen' } },
     { path: '/transactions', name: 'transactions', component: () => import('../../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
-    { path: '/accounts', name: 'accounts', component: () => import('../../views/Accounts.vue'), meta: { requiresAuth: true, title: 'Cuentas' } },
+    { path: '/accounts', name: 'accounts', component: AccountsView, meta: { requiresAuth: true, title: 'Cuentas' } },
     { path: '/budgets', name: 'budgets', component: BudgetsView, meta: { requiresAuth: true, title: 'Presupuestos' } },
     { path: '/stats', name: 'stats', component: StatsView, meta: { requiresAuth: true, title: 'Estadísticas' } },
     { path: '/fixed', name: 'fixed', component: FixedView, meta: { requiresAuth: true, title: 'Gastos fijos' } },

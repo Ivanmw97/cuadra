@@ -39,7 +39,7 @@ import AppButton from '@/shared/ui/AppButton.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppModal from '@/shared/ui/AppModal.vue';
 import { ImportStatement } from '@/features/import';
-import { useAccountStore } from '../../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useCategoryStore } from '@/features/categories';

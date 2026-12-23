@@ -11,7 +11,7 @@ import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useCategoryRuleStore } from '@/features/categories';
-import { useAccountStore } from '../store/accounts';
+import { useAccountStore } from '@/features/accounts';
 
 interface UserSignUpData {
   email: string;
