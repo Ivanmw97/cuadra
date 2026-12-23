@@ -498,7 +498,7 @@ async function invite() {
   const ok = await spaces.invite(spaceId.value, email);
   inviting.value = false;
   if (ok) {
-    toast.success('Invitación enviada');
+    toast.success('Invitación guardada. No se envía ningún correo: avísale tú.');
     inviteEmail.value = '';
   }
 }

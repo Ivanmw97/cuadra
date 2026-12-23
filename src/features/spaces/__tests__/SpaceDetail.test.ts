@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import SpaceDetail from '../views/SpaceDetail.vue';
 import { useSpaceStore } from '../store/spaces';
+import { useToast } from '@/shared/composables/useToast';
 import { useUserStore } from '@/shared/session/user';
 import type { Space } from '../types/Space';
 
@@ -70,5 +71,21 @@ describe('SpaceDetail', () => {
     await flushPromises();
     expect(document.body.textContent).not.toContain('Eliminar espacio');
     expect(document.body.textContent).toContain('Salir del espacio');
+  });
+
+  it('tras invitar avisa de que la invitación solo se guarda: no se envía ningún correo', async () => {
+    const owner = await mountSpace('ongoing', 'a');
+    useToast().toasts.splice(0);
+    vi.spyOn(useSpaceStore(), 'invite').mockResolvedValue(true);
+    await owner.findAll('button').find(b => b.text() === 'Invitar')!.trigger('click');
+    await flushPromises();
+
+    const input = document.body.querySelector('dialog[open] input[type="email"]') as HTMLInputElement;
+    input.value = 'carla@x.es';
+    input.dispatchEvent(new Event('input'));
+    (document.body.querySelector('dialog[open] form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await flushPromises();
+
+    expect(useToast().toasts.map(t => t.message)).toEqual(['Invitación guardada. No se envía ningún correo: avísale tú.']);
   });
 });
