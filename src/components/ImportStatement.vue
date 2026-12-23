@@ -72,17 +72,17 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { Upload } from '@lucide/vue';
-import AppButton from './ui/AppButton.vue';
-import AppModal from './ui/AppModal.vue';
-import AppSelect from './ui/AppSelect.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useAccountStore } from '../store/accounts';
 import { useCategoryRuleStore } from '../store/categoryRules';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
-import { useToast } from '../composables/useToast';
-import { accountIdOf } from '../lib/accounts';
-import { shortDate } from '../lib/dates';
-import { formatSigned } from '../lib/money';
+import { useToast } from '@/shared/composables/useToast';
+import { accountIdOf } from '@/shared/lib/accounts';
+import { shortDate } from '@/shared/lib/dates';
+import { formatSigned } from '@/shared/lib/money';
 import { categoryFor, csvToRows, guessMapping, isDuplicate, looksLikeN43, normalizeText, parseCsv, parseN43, suggestPattern, type ImportedRow } from '../lib/statementImport';
 
 const open = defineModel<boolean>({ default: false });

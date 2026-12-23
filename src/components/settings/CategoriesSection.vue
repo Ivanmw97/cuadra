@@ -71,24 +71,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Plus, Trash2 } from '@lucide/vue';
-import AppButton from '../ui/AppButton.vue';
-import AppCard from '../ui/AppCard.vue';
-import AppField from '../ui/AppField.vue';
-import AppModal from '../ui/AppModal.vue';
-import AppSelect from '../ui/AppSelect.vue';
-import Chip from '../ui/Chip.vue';
-import IconBadge from '../ui/IconBadge.vue';
-import IconPicker from '../ui/IconPicker.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
+import Chip from '@/shared/ui/Chip.vue';
+import IconBadge from '@/shared/ui/IconBadge.vue';
+import IconPicker from '@/shared/ui/IconPicker.vue';
 import { useCategoryRuleStore } from '../../store/categoryRules';
 import { normalizeText } from '../../lib/statementImport';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useRecurringStore } from '../../store/recurring';
 import { useTransactionStore } from '../../store/transactions';
-import { useToast } from '../../composables/useToast';
-import { iconIdFor } from '../../lib/icons';
-import type { Category } from '../../types/Category';
-import type { TransactionType } from '../../types/Transaction';
+import { useToast } from '@/shared/composables/useToast';
+import { iconIdFor } from '@/shared/lib/icons';
+import type { Category } from '@/shared/types/Category';
+import type { TransactionType } from '@/shared/types/Transaction';
 
 const categories = useCategoryStore();
 const transactions = useTransactionStore();

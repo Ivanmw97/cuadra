@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useSpaceStore } from '../../store/spaces';
-import { useUserStore } from '../../store/user';
+import { useUserStore } from '@/shared/session/user';
 import type { SharedExpense, Space } from '../../types/Space';
 
 const fake = vi.hoisted(() => ({

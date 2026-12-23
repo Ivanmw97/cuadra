@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { dueOccurrences, nextOccurrence } from '../../lib/recurring';
-import type { RecurringRule } from '../../types/Recurring';
+import type { RecurringRule } from '@/shared/types/Recurring';
 
 const rule = (nextDate: string, frequency: RecurringRule['frequency']): RecurringRule => ({
   id: 'r', type: 'expense', description: 'x', categoryId: 'c', amountCents: 100, frequency, nextDate, active: true

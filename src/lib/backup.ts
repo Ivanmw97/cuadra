@@ -1,11 +1,11 @@
-import type { Transaction } from '../types/Transaction';
-import type { Category } from '../types/Category';
-import type { Budget } from '../types/Budget';
-import type { RecurringRule } from '../types/Recurring';
-import type { Goal } from '../types/Goal';
-import type { Debt } from '../types/Debt';
-import type { Account } from '../types/Account';
-import type { CategoryRule } from '../types/CategoryRule';
+import type { Transaction } from '@/shared/types/Transaction';
+import type { Category } from '@/shared/types/Category';
+import type { Budget } from '@/shared/types/Budget';
+import type { RecurringRule } from '@/shared/types/Recurring';
+import type { Goal } from '@/shared/types/Goal';
+import type { Debt } from '@/shared/types/Debt';
+import type { Account } from '@/shared/types/Account';
+import type { CategoryRule } from '@/shared/types/CategoryRule';
 
 // La versión 1 no traía cuentas ni reglas de categorización; se sigue leyendo.
 export interface Backup {

@@ -35,9 +35,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Download, FileSpreadsheet, Landmark, Trash2, Upload } from '@lucide/vue';
-import AppButton from '../ui/AppButton.vue';
-import AppCard from '../ui/AppCard.vue';
-import AppModal from '../ui/AppModal.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
 import ImportStatement from '../ImportStatement.vue';
 import { useAccountStore } from '../../store/accounts';
 import { useBudgetStore } from '../../store/budgets';
@@ -47,14 +47,14 @@ import { useDebtStore } from '../../store/debts';
 import { useGoalStore } from '../../store/goals';
 import { useRecurringStore } from '../../store/recurring';
 import { useTransactionStore } from '../../store/transactions';
-import { useToast } from '../../composables/useToast';
-import { reloadData } from '../../composables/useDataReload';
+import { useToast } from '@/shared/composables/useToast';
+import { reloadData } from '@/shared/composables/useDataReload';
 import { buildBackup, parseBackup } from '../../lib/backup';
 import { restoreBackup } from '../../lib/restore';
 import { wipePersonalData } from '../../lib/wipe';
-import { getRepositories } from '../../repositories';
-import { today } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
+import { getRepositories } from '@/shared/data';
+import { today } from '@/shared/lib/dates';
+import { errorMessage } from '@/shared/lib/errors';
 import { download, transactionsToCsv } from '../../lib/export';
 
 const categories = useCategoryStore();

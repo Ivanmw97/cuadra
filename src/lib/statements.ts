@@ -1,6 +1,6 @@
-import { currentMonth, daysInMonth, shiftMonth } from './dates';
-import type { Debt, FinancingPlan } from '../types/Debt';
-import type { Transaction } from '../types/Transaction';
+import { currentMonth, daysInMonth, shiftMonth } from '@/shared/lib/dates';
+import type { Debt, FinancingPlan } from '@/shared/types/Debt';
+import type { Transaction } from '@/shared/types/Transaction';
 
 export interface Statement {
   month: string;

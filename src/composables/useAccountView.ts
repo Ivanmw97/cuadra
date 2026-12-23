@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 import { useAccountStore } from '../store/accounts';
-import { accountIdOf } from '../lib/accounts';
-import type { Transaction } from '../types/Transaction';
+import { accountIdOf } from '@/shared/lib/accounts';
+import type { Transaction } from '@/shared/types/Transaction';
 
 // La cuenta que se está mirando se comparte entre Resumen y Estadísticas.
 const view = ref('all');

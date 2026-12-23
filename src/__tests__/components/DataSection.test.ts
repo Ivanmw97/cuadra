@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import DataSection from '../../components/settings/DataSection.vue';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
-import { useUserStore } from '../../store/user';
-import { registerDataReload } from '../../composables/useDataReload';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
+import { useUserStore } from '@/shared/session/user';
+import { registerDataReload } from '@/shared/composables/useDataReload';
 import { useAccountStore } from '../../store/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
-vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
 vi.mock('../../services/spaces', () => ({ spacesService: {} }));
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };

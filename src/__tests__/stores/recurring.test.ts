@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useRecurringStore } from '../../store/recurring';
 import { useTransactionStore } from '../../store/transactions';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
-vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
 
 describe('store de recurrentes', () => {
   beforeEach(() => {

@@ -13,15 +13,15 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import AppButton from './ui/AppButton.vue';
-import AppField from './ui/AppField.vue';
-import AppModal from './ui/AppModal.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
 import { useOnboarding } from '../composables/useOnboarding';
 import { useAccountStore } from '../store/accounts';
 import { useTransactionStore } from '../store/transactions';
-import { initialFor } from '../lib/accounts';
-import { today } from '../lib/dates';
-import { parseSignedMoney } from '../lib/money';
+import { initialFor } from '@/shared/lib/accounts';
+import { today } from '@/shared/lib/dates';
+import { parseSignedMoney } from '@/shared/lib/money';
 
 const accounts = useAccountStore();
 const transactions = useTransactionStore();

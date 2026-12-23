@@ -46,23 +46,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Check } from '@lucide/vue';
-import AppButton from './ui/AppButton.vue';
-import AppCard from './ui/AppCard.vue';
-import AppField from './ui/AppField.vue';
-import AppSelect from './ui/AppSelect.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import PaymentFromMember from './PaymentFromMember.vue';
-import Segmented from './ui/Segmented.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
-import { useUserStore } from '../store/user';
-import { useToast } from '../composables/useToast';
-import { today } from '../lib/dates';
-import { parseMoney } from '../lib/money';
-import type { TransactionType } from '../types/Transaction';
+import { useUserStore } from '@/shared/session/user';
+import { useToast } from '@/shared/composables/useToast';
+import { today } from '@/shared/lib/dates';
+import { parseMoney } from '@/shared/lib/money';
+import type { TransactionType } from '@/shared/types/Transaction';
 
 const categories = useCategoryStore();
 const transactions = useTransactionStore();

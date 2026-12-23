@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia';
-import type { RecurringRule } from '../types/Recurring';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
+import type { RecurringRule } from '@/shared/types/Recurring';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
 import { dueOccurrences } from '../lib/recurring';
-import { today } from '../lib/dates';
+import { today } from '@/shared/lib/dates';
 import { useTransactionStore } from './transactions';
 
 export const useRecurringStore = defineStore('recurring', {

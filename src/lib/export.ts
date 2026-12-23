@@ -1,5 +1,5 @@
-import type { Transaction } from '../types/Transaction';
-import type { Category } from '../types/Category';
+import type { Transaction } from '@/shared/types/Transaction';
+import type { Category } from '@/shared/types/Category';
 
 const escape = (value: string) => (/[",\n;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
 

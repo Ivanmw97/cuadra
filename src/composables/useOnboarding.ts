@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import { useAccountStore } from '../store/accounts';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
-import { useProfile } from './useProfile';
+import { useProfile } from '@/shared/composables/useProfile';
 
 const dismissed = ref(false);
 

@@ -1,7 +1,7 @@
 // Lectura de extractos bancarios (CSV y Norma 43) y ayudas para categorizar lo importado.
-import type { Category } from '../types/Category';
-import type { CategoryRule } from '../types/CategoryRule';
-import type { Transaction } from '../types/Transaction';
+import type { Category } from '@/shared/types/Category';
+import type { CategoryRule } from '@/shared/types/CategoryRule';
+import type { Transaction } from '@/shared/types/Transaction';
 
 export interface ImportedRow {
   date: string;

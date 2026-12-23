@@ -45,11 +45,11 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { Lock } from '@lucide/vue';
-import AppButton from '../components/ui/AppButton.vue';
-import AppField from '../components/ui/AppField.vue';
-import BrandLogo from '../components/ui/BrandLogo.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import BrandLogo from '@/shared/ui/BrandLogo.vue';
 import { authService } from '../services/auth';
-import { errorMessage } from '../lib/errors';
+import { errorMessage } from '@/shared/lib/errors';
 
 const route = useRoute();
 const oobCode = typeof route.query.oobCode === 'string' ? route.query.oobCode : '';

@@ -39,10 +39,10 @@
 </template>
 
 <script setup lang="ts">
-import AppCard from '../ui/AppCard.vue';
-import Segmented from '../ui/Segmented.vue';
-import { usePreferences } from '../../composables/usePreferences';
-import { ACCENTS, useTheme, type ThemePreference } from '../../composables/useTheme';
+import AppCard from '@/shared/ui/AppCard.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
+import { usePreferences } from '@/shared/composables/usePreferences';
+import { ACCENTS, useTheme, type ThemePreference } from '@/shared/composables/useTheme';
 
 const theme = useTheme();
 const { preferences } = usePreferences();

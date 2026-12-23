@@ -1,7 +1,7 @@
 import {
   addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDocs, onSnapshot, query, setDoc, updateDoc, where
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '@/shared/data/firebase';
 import type { SharedExpense, Space, SpaceLook, SpaceMember } from '../types/Space';
 
 // Se resuelve al usarla para no tocar Firestore al importar el módulo.

@@ -58,20 +58,20 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { Trash2 } from '@lucide/vue';
-import AppButton from './ui/AppButton.vue';
-import AppField from './ui/AppField.vue';
-import AppModal from './ui/AppModal.vue';
-import AppSelect from './ui/AppSelect.vue';
-import Segmented from './ui/Segmented.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
 import { useAccountChoice } from '../composables/useAccountChoice';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useCategoryStore } from '../store/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
-import { useUserStore } from '../store/user';
-import { useToast } from '../composables/useToast';
-import { today } from '../lib/dates';
-import { formatMoney, parseMoney } from '../lib/money';
+import { useUserStore } from '@/shared/session/user';
+import { useToast } from '@/shared/composables/useToast';
+import { today } from '@/shared/lib/dates';
+import { formatMoney, parseMoney } from '@/shared/lib/money';
 import { equalSplit, splitTotal } from '../lib/split';
 import type { SharedExpense, Space } from '../types/Space';
 

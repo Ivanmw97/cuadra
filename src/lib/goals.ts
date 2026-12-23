@@ -1,5 +1,5 @@
-import { daysInMonth, shiftMonth } from './dates';
-import type { Goal } from '../types/Goal';
+import { daysInMonth, shiftMonth } from '@/shared/lib/dates';
+import type { Goal } from '@/shared/types/Goal';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

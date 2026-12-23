@@ -1,5 +1,5 @@
-import type { Frequency, RecurringRule } from '../types/Recurring';
-import { addDays, addMonthsKeepingDay } from './dates';
+import type { Frequency, RecurringRule } from '@/shared/types/Recurring';
+import { addDays, addMonthsKeepingDay } from '@/shared/lib/dates';
 
 // Para los cobros mensuales y anuales se conserva el día original (31 → 28/29/30 en meses cortos).
 export function nextOccurrence(date: string, frequency: Frequency, anchorDay: number): string {

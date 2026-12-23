@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
-import type { Budget } from '../types/Budget';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
+import type { Budget } from '@/shared/types/Budget';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
 
 export const useBudgetStore = defineStore('budgets', {
   state: () => ({

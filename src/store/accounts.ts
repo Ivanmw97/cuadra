@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import type { Account } from '../types/Account';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
-import { mainAccountId } from '../lib/accounts';
+import type { Account } from '@/shared/types/Account';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
+import { mainAccountId } from '@/shared/lib/accounts';
 
 export const useAccountStore = defineStore('accounts', {
   state: () => ({

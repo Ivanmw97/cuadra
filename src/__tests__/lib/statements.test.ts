@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cardSpent, chargeDate, planPayment, planRemaining, plansBalance, statementFor, statementsFor } from '../../lib/statements';
 import { dueContributions, goalReachedMonth } from '../../lib/goals';
-import { balanceSeries, expensesByCategory, totals } from '../../lib/summary';
-import type { Debt } from '../../types/Debt';
-import type { Goal } from '../../types/Goal';
-import type { Transaction } from '../../types/Transaction';
+import { balanceSeries, expensesByCategory, totals } from '@/shared/lib/summary';
+import type { Debt } from '@/shared/types/Debt';
+import type { Goal } from '@/shared/types/Goal';
+import type { Transaction } from '@/shared/types/Transaction';
 
 const card: Debt = { id: 'visa', name: 'Visa', kind: 'card', balanceCents: 340000, limitCents: 600000, aprPercent: 0, minPaymentCents: 30000, dueDay: 5, closedThrough: '2026-11' };
 

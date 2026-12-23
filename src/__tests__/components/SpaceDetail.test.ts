@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import SpaceDetail from '../../views/SpaceDetail.vue';
 import { useSpaceStore } from '../../store/spaces';
-import { useUserStore } from '../../store/user';
+import { useUserStore } from '@/shared/session/user';
 import type { Space } from '../../types/Space';
 
 vi.mock('../../services/spaces', () => ({ spacesService: {} }));
@@ -12,7 +12,7 @@ vi.mock('../../services/spaces', () => ({ spacesService: {} }));
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
 
-vi.mock('../../lib/firebase', () => ({ db: {}, auth: {} }));
+vi.mock('@/shared/data/firebase', () => ({ db: {}, auth: {} }));
 
 async function mountSpace(kind: Space['kind'], userId = 'a') {
   const pinia = createPinia();

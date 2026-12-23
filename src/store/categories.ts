@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import type { Category } from '../types/Category';
-import type { TransactionType } from '../types/Transaction';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
+import type { Category } from '@/shared/types/Category';
+import type { TransactionType } from '@/shared/types/Transaction';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
 import { DEFAULT_CATEGORIES } from '../lib/defaults';
 
 export const useCategoryStore = defineStore('categories', {

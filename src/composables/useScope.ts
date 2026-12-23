@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { Transaction } from '../types/Transaction';
+import type { Transaction } from '@/shared/types/Transaction';
 
 export type Scope = 'all' | 'mine' | 'spaces';
 

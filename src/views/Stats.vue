@@ -35,23 +35,23 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import AppCard from '../components/ui/AppCard.vue';
-import CategoryDot from '../components/ui/CategoryDot.vue';
-import ChartCanvas from '../components/ui/ChartCanvas.vue';
-import PageHeader from '../components/ui/PageHeader.vue';
-import ProgressBar from '../components/ui/ProgressBar.vue';
-import Segmented from '../components/ui/Segmented.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import CategoryDot from '@/shared/ui/CategoryDot.vue';
+import ChartCanvas from '@/shared/ui/ChartCanvas.vue';
+import PageHeader from '@/shared/ui/PageHeader.vue';
+import ProgressBar from '@/shared/ui/ProgressBar.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { useScope } from '../composables/useScope';
 import { useCategoryStore } from '../store/categories';
-import AppSelect from '../components/ui/AppSelect.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useAccountStore } from '../store/accounts';
 import { useAccountView } from '../composables/useAccountView';
 import { useTransactionStore } from '../store/transactions';
-import { cssVar } from '../lib/chartTheme';
-import { currentMonth, monthLabel, monthOf, shiftMonth } from '../lib/dates';
-import { formatMoney } from '../lib/money';
-import { expensesByCategory, monthlyTotals } from '../lib/summary';
+import { cssVar } from '@/shared/lib/chartTheme';
+import { currentMonth, monthLabel, monthOf, shiftMonth } from '@/shared/lib/dates';
+import { formatMoney } from '@/shared/lib/money';
+import { expensesByCategory, monthlyTotals } from '@/shared/lib/summary';
 
 const transactions = useTransactionStore();
 const { apply: applyScope } = useScope();

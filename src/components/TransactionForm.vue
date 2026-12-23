@@ -46,24 +46,24 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { Trash2 } from '@lucide/vue';
-import AppButton from './ui/AppButton.vue';
-import AppField from './ui/AppField.vue';
-import AppModal from './ui/AppModal.vue';
-import AppSelect from './ui/AppSelect.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import PaymentFromMember from './PaymentFromMember.vue';
-import Segmented from './ui/Segmented.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
 import { useAccountChoice } from '../composables/useAccountChoice';
 import { useCategoryStore } from '../store/categories';
 import { ACCOUNT, usePayWith } from '../composables/usePayWith';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
-import { useUserStore } from '../store/user';
-import { withoutId } from '../lib/objects';
-import { useToast } from '../composables/useToast';
-import { parseMoney } from '../lib/money';
-import { today } from '../lib/dates';
-import type { Transaction, TransactionType } from '../types/Transaction';
+import { useUserStore } from '@/shared/session/user';
+import { withoutId } from '@/shared/lib/objects';
+import { useToast } from '@/shared/composables/useToast';
+import { parseMoney } from '@/shared/lib/money';
+import { today } from '@/shared/lib/dates';
+import type { Transaction, TransactionType } from '@/shared/types/Transaction';
 
 const open = defineModel<boolean>({ default: false });
 const props = defineProps<{ editing?: Transaction | null; initialType?: TransactionType }>();

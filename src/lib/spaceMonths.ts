@@ -1,5 +1,5 @@
 import { balances, settlements, type Transfer } from './split';
-import { monthOf } from './dates';
+import { monthOf } from '@/shared/lib/dates';
 import type { SharedExpense } from '../types/Space';
 
 export interface MonthSummary {

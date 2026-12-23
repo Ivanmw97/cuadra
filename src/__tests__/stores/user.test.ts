@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { useUserStore } from '../../store/user';
+import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '../../composables/useAuth';
 
 const mocks = vi.hoisted(() => ({
@@ -17,9 +17,9 @@ vi.mock('../../services/auth', () => ({
     currentUser: async () => null
   }
 }));
-vi.mock('../../services/profile', () => ({ profileService: { save: mocks.save, ensure: vi.fn() } }));
+vi.mock('@/shared/data/profile', () => ({ profileService: { save: mocks.save, ensure: vi.fn() } }));
 vi.mock('../../services/spaces', () => ({ spacesService: {} }));
-vi.mock('../../repositories', () => ({ getRepositories: () => null }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => null }));
 
 const newUser = { id: 'u1', email: 'ana@test.local', createdAt: null, providers: ['password'], emailVerified: false };
 const data = { email: 'ana@test.local', password: 'secreto-123', first_name: 'Ana', last_name: 'Prueba' };

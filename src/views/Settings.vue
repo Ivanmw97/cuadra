@@ -29,7 +29,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Bell, Database, Info, Palette, Shield, Tags, UserRound } from '@lucide/vue';
-import PageHeader from '../components/ui/PageHeader.vue';
+import PageHeader from '@/shared/ui/PageHeader.vue';
 import AboutSection from '../components/settings/AboutSection.vue';
 import AppearanceSection from '../components/settings/AppearanceSection.vue';
 import CategoriesSection from '../components/settings/CategoriesSection.vue';
@@ -37,7 +37,7 @@ import DataSection from '../components/settings/DataSection.vue';
 import PreferencesSection from '../components/settings/PreferencesSection.vue';
 import ProfileSection from '../components/settings/ProfileSection.vue';
 import SecuritySection from '../components/settings/SecuritySection.vue';
-import { useUserStore } from '../store/user';
+import { useUserStore } from '@/shared/session/user';
 
 const route = useRoute();
 const router = useRouter();

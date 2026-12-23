@@ -13,8 +13,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import Segmented from './ui/Segmented.vue';
-import AppSelect from './ui/AppSelect.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useScope, SCOPE_OPTIONS } from '../composables/useScope';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';

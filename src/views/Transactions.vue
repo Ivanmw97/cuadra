@@ -44,25 +44,25 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { ArrowLeftRight, Download, Plus, Search, Upload } from '@lucide/vue';
-import AppButton from '../components/ui/AppButton.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
 import ImportStatement from '../components/ImportStatement.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
-import { accountIdOf } from '../lib/accounts';
+import { accountIdOf } from '@/shared/lib/accounts';
 import { useAccountStore } from '../store/accounts';
 import { useScope } from '../composables/useScope';
-import AppCard from '../components/ui/AppCard.vue';
-import AppField from '../components/ui/AppField.vue';
-import AppSelect from '../components/ui/AppSelect.vue';
-import EmptyState from '../components/ui/EmptyState.vue';
-import MonthPicker from '../components/ui/MonthPicker.vue';
-import PageHeader from '../components/ui/PageHeader.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
+import EmptyState from '@/shared/ui/EmptyState.vue';
+import MonthPicker from '@/shared/ui/MonthPicker.vue';
+import PageHeader from '@/shared/ui/PageHeader.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import TransactionList from '../components/TransactionList.vue';
 import { useCategoryStore } from '../store/categories';
 import { useTransactionStore } from '../store/transactions';
-import { currentMonth, monthOf } from '../lib/dates';
+import { currentMonth, monthOf } from '@/shared/lib/dates';
 import { download, transactionsToCsv } from '../lib/export';
-import type { Transaction } from '../types/Transaction';
+import type { Transaction } from '@/shared/types/Transaction';
 
 const PAGE_SIZE = 20;
 

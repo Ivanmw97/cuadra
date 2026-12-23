@@ -1,0 +1,63 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useUserStore } from '@/shared/session/user';
+import { useAuth } from '../../composables/useAuth';
+
+// Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
+const rawRedirect = window.location.search;
+if (rawRedirect.startsWith('?/')) {
+  window.history.replaceState(null, '', `${import.meta.env.BASE_URL}${rawRedirect.slice(2)}`);
+}
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+    requiresGuest?: boolean;
+    // Pantallas sin barra lateral (entrar, restablecer contraseña).
+    bare?: boolean;
+    title?: string;
+  }
+}
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior: () => ({ top: 0 }),
+  routes: [
+    {
+      path: '/',
+      // Los enlaces de Firebase llegan a la raíz con mode y oobCode en la query.
+      redirect: to => (to.query.oobCode ? { path: '/reset-password', query: to.query } : '/auth')
+    },
+    { path: '/reset-password', name: 'reset-password', component: () => import('../../views/ResetPassword.vue'), meta: { bare: true, title: 'Nueva contraseña' } },
+    { path: '/auth', name: 'auth', component: () => import('../../views/Auth.vue'), meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
+    { path: '/dashboard', name: 'dashboard', component: () => import('../../views/Dashboard.vue'), meta: { requiresAuth: true, title: 'Resumen' } },
+    { path: '/transactions', name: 'transactions', component: () => import('../../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
+    { path: '/accounts', name: 'accounts', component: () => import('../../views/Accounts.vue'), meta: { requiresAuth: true, title: 'Cuentas' } },
+    { path: '/budgets', name: 'budgets', component: () => import('../../views/Budgets.vue'), meta: { requiresAuth: true, title: 'Presupuestos' } },
+    { path: '/stats', name: 'stats', component: () => import('../../views/Stats.vue'), meta: { requiresAuth: true, title: 'Estadísticas' } },
+    { path: '/fixed', name: 'fixed', component: () => import('../../views/Fixed.vue'), meta: { requiresAuth: true, title: 'Gastos fijos' } },
+    { path: '/savings', name: 'savings', component: () => import('../../views/Savings.vue'), meta: { requiresAuth: true, title: 'Ahorros' } },
+    { path: '/debts', name: 'debts', component: () => import('../../views/Debts.vue'), meta: { requiresAuth: true, title: 'Deudas' } },
+    { path: '/spaces', name: 'spaces', component: () => import('../../views/Spaces.vue'), meta: { requiresAuth: true, title: 'Espacios' } },
+    { path: '/spaces/:id', name: 'space', component: () => import('../../views/SpaceDetail.vue'), meta: { requiresAuth: true, title: 'Espacio' } },
+    { path: '/settings', name: 'settings', component: () => import('../../views/Settings.vue'), meta: { requiresAuth: true, title: 'Ajustes' } },
+    { path: '/profile', redirect: '/settings' },
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
+  ]
+});
+
+router.beforeEach(async to => {
+  const userStore = useUserStore();
+
+  await useAuth().initialize();
+
+  const isAuthenticated = userStore.user !== null || userStore.isGuestMode;
+
+  if (to.meta.requiresAuth && !isAuthenticated) return '/auth';
+  if (to.meta.requiresGuest && isAuthenticated) return '/dashboard';
+});
+
+router.afterEach(to => {
+  document.title = to.meta.title ? `${to.meta.title} · Cuadra` : 'Cuadra';
+});
+
+export default router;

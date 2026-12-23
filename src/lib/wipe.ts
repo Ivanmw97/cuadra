@@ -1,5 +1,5 @@
-import { getRepositories } from '../repositories';
-import type { Repository } from '../repositories/types';
+import { getRepositories } from '@/shared/data';
+import type { Repository } from '@/shared/data/types';
 
 // Vacía todas las colecciones personales (cuenta o invitado). Los espacios compartidos no se tocan: pertenecen a varias personas.
 export async function wipePersonalData() {

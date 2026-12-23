@@ -20,8 +20,8 @@ import {
   verifyPasswordResetCode,
   type User
 } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import type { AppUser } from '../types/AppUser';
+import { auth } from '@/shared/data/firebase';
+import type { AppUser } from '@/shared/types/AppUser';
 
 const EMAIL_LINK_KEY = 'emailForSignIn';
 

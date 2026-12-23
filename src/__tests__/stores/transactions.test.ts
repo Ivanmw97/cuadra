@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useTransactionStore } from '../../store/transactions';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
-vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
 
 const sample = { type: 'expense' as const, description: 'Café', categoryId: 'c1', amountCents: 250, date: '2026-12-01' };
 

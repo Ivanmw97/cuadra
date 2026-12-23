@@ -58,7 +58,7 @@
 
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
-import BrandLogo from './ui/BrandLogo.vue';
+import BrandLogo from '@/shared/ui/BrandLogo.vue';
 
 defineProps<{ points: string[] }>();
 </script>

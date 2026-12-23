@@ -110,16 +110,16 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Eye, EyeOff, Lock, Mail } from '@lucide/vue';
-import AppButton from '../components/ui/AppButton.vue';
-import AppField from '../components/ui/AppField.vue';
-import AppModal from '../components/ui/AppModal.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
 import GoogleIcon from '../components/ui/GoogleIcon.vue';
 import AuthShowcase from '../components/AuthShowcase.vue';
-import BrandLogo from '../components/ui/BrandLogo.vue';
-import Segmented from '../components/ui/Segmented.vue';
+import BrandLogo from '@/shared/ui/BrandLogo.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
 import { authService } from '../services/auth';
 import { useAuth } from '../composables/useAuth';
-import { errorMessage } from '../lib/errors';
+import { errorMessage } from '@/shared/lib/errors';
 
 const router = useRouter();
 const auth = useAuth();

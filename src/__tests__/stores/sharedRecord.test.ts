@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useSharedRecord } from '../../composables/useSharedRecord';
 import { useSpaceStore } from '../../store/spaces';
-import { useUserStore } from '../../store/user';
+import { useUserStore } from '@/shared/session/user';
 import { useTransactionStore } from '../../store/transactions';
-import { totals } from '../../lib/summary';
+import { totals } from '@/shared/lib/summary';
 import type { SharedExpense } from '../../types/Space';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
-vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
-vi.mock('../../lib/firebase', () => ({ db: {}, auth: {} }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('@/shared/data/firebase', () => ({ db: {}, auth: {} }));
 vi.mock('../../services/spaces', () => ({
   spacesService: { addExpense: async (_: string, e: object) => ({ ...e, id: 'new-expense' }), updateExpense: async () => undefined, removeExpense: async () => undefined }
 }));

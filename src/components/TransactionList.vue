@@ -20,17 +20,17 @@
 </template>
 
 <script setup lang="ts">
-import Chip from './ui/Chip.vue';
-import IconBadge from './ui/IconBadge.vue';
+import Chip from '@/shared/ui/Chip.vue';
+import IconBadge from '@/shared/ui/IconBadge.vue';
 import { useAccountStore } from '../store/accounts';
-import { accountIdOf } from '../lib/accounts';
+import { accountIdOf } from '@/shared/lib/accounts';
 import { useCategoryStore } from '../store/categories';
 import { useDebtStore } from '../store/debts';
 import { useSpaceStore } from '../store/spaces';
-import { iconIdFor } from '../lib/icons';
-import { shortDate } from '../lib/dates';
-import { formatMoney } from '../lib/money';
-import type { Transaction } from '../types/Transaction';
+import { iconIdFor } from '@/shared/lib/icons';
+import { shortDate } from '@/shared/lib/dates';
+import { formatMoney } from '@/shared/lib/money';
+import type { Transaction } from '@/shared/types/Transaction';
 
 defineProps<{ items: Transaction[] }>();
 defineEmits<{ (e: 'edit', item: Transaction): void }>();

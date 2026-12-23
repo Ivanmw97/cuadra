@@ -26,10 +26,10 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { LayoutDashboard } from '@lucide/vue';
-import AppButton from '../ui/AppButton.vue';
-import AppCard from '../ui/AppCard.vue';
-import Segmented from '../ui/Segmented.vue';
-import { usePreferences } from '../../composables/usePreferences';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import Segmented from '@/shared/ui/Segmented.vue';
+import { usePreferences } from '@/shared/composables/usePreferences';
 import { SCOPE_OPTIONS, useScope, type Scope } from '../../composables/useScope';
 
 const router = useRouter();

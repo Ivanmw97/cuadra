@@ -1,8 +1,8 @@
 import { getActivePinia } from 'pinia';
 import { authService } from '../services/auth';
-import { profileService } from '../services/profile';
-import { errorMessage } from '../lib/errors';
-import { useUserStore } from '../store/user';
+import { profileService } from '@/shared/data/profile';
+import { errorMessage } from '@/shared/lib/errors';
+import { useUserStore } from '@/shared/session/user';
 import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';

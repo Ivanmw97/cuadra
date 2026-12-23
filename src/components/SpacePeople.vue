@@ -39,8 +39,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { ArrowRight } from '@lucide/vue';
-import UserAvatar from './ui/Avatar.vue';
-import { formatMoney } from '../lib/money';
+import UserAvatar from '@/shared/ui/Avatar.vue';
+import { formatMoney } from '@/shared/lib/money';
 import type { PersonRow } from '../lib/spaceMonths';
 import type { Transfer } from '../lib/split';
 import type { Space } from '../types/Space';

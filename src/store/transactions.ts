@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import type { Transaction } from '../types/Transaction';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
-import { inMonth } from '../lib/summary';
+import type { Transaction } from '@/shared/types/Transaction';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
+import { inMonth } from '@/shared/lib/summary';
 
 const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
 

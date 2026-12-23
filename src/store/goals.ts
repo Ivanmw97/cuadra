@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import type { Goal } from '../types/Goal';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
-import { currentMonth, today } from '../lib/dates';
+import type { Goal } from '@/shared/types/Goal';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
+import { currentMonth, today } from '@/shared/lib/dates';
 import { dueContributions } from '../lib/goals';
 import { useCategoryStore } from './categories';
 import { useTransactionStore } from './transactions';

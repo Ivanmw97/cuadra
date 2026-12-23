@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildBackup, parseBackup } from '../../lib/backup';
 import { restoreBackup } from '../../lib/restore';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 
 describe('copia de seguridad', () => {
   it('ida y vuelta: lo exportado se restaura igual en otra cuenta', () => {

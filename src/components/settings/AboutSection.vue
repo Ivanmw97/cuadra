@@ -18,9 +18,9 @@
 
 <script setup lang="ts">
 import { Landmark } from '@lucide/vue';
-import AppCard from '../ui/AppCard.vue';
-import Chip from '../ui/Chip.vue';
-import { useUserStore } from '../../store/user';
+import AppCard from '@/shared/ui/AppCard.vue';
+import Chip from '@/shared/ui/Chip.vue';
+import { useUserStore } from '@/shared/session/user';
 import pkg from '../../../package.json';
 
 const userStore = useUserStore();

@@ -1,4 +1,4 @@
-import type { Category } from '../types/Category';
+import type { Category } from '@/shared/types/Category';
 
 export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
   { name: 'Vivienda', type: 'expense', color: 3 },

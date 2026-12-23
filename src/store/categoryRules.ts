@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
-import type { CategoryRule } from '../types/CategoryRule';
-import { getRepositories } from '../repositories';
-import { attempt } from '../lib/attempt';
+import type { CategoryRule } from '@/shared/types/CategoryRule';
+import { getRepositories } from '@/shared/data';
+import { attempt } from '@/shared/lib/attempt';
 
 export const useCategoryRuleStore = defineStore('categoryRules', {
   state: () => ({

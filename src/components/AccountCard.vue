@@ -32,10 +32,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { bankGradient } from '../lib/bankThemes';
-import { kindLabel } from '../lib/accounts';
-import { iconComponent } from '../lib/icons';
-import { formatMoney } from '../lib/money';
-import type { Account } from '../types/Account';
+import { kindLabel } from '@/shared/lib/accounts';
+import { iconComponent } from '@/shared/lib/icons';
+import { formatMoney } from '@/shared/lib/money';
+import type { Account } from '@/shared/types/Account';
 
 const props = defineProps<{ account: Account; balance: number }>();
 

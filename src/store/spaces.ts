@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { spacesService } from '../services/spaces';
-import { attempt } from '../lib/attempt';
-import { useUserStore } from './user';
+import { attempt } from '@/shared/lib/attempt';
+import { useUserStore } from '@/shared/session/user';
 import type { SharedExpense, Space, SpaceLook, SpaceMember } from '../types/Space';
 
 function me(): { id: string; member: SpaceMember } | null {

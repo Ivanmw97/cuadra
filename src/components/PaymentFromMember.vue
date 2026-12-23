@@ -8,9 +8,9 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import AppSelect from './ui/AppSelect.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useSpaceStore } from '../store/spaces';
-import { useUserStore } from '../store/user';
+import { useUserStore } from '@/shared/session/user';
 
 const spaceId = defineModel<string>('space', { default: '' });
 const personId = defineModel<string>('person', { default: '' });

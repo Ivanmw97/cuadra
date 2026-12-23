@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
+import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useAccountStore } from '../../store/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
-vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
+vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));
 
 describe('sembrado de la cuenta principal', () => {
   beforeEach(() => {

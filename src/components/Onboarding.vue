@@ -86,19 +86,19 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import AppButton from './ui/AppButton.vue';
-import AppField from './ui/AppField.vue';
-import AppModal from './ui/AppModal.vue';
-import AppSelect from './ui/AppSelect.vue';
-import Avatar from './ui/Avatar.vue';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import AppModal from '@/shared/ui/AppModal.vue';
+import AppSelect from '@/shared/ui/AppSelect.vue';
+import Avatar from '@/shared/ui/Avatar.vue';
 import { useOnboarding } from '../composables/useOnboarding';
-import { useProfile } from '../composables/useProfile';
+import { useProfile } from '@/shared/composables/useProfile';
 import { useAccountStore } from '../store/accounts';
 import { useCategoryStore } from '../store/categories';
-import { AVATARS } from '../lib/avatars';
-import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '../lib/banks';
-import { parseSignedMoney } from '../lib/money';
-import type { TransactionType } from '../types/Transaction';
+import { AVATARS } from '@/shared/lib/avatars';
+import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '@/shared/lib/banks';
+import { parseSignedMoney } from '@/shared/lib/money';
+import type { TransactionType } from '@/shared/types/Transaction';
 
 const { needed, dismiss } = useOnboarding();
 const { displayName, avatarColor: color, save } = useProfile();

@@ -27,14 +27,14 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { LogOut } from '@lucide/vue';
-import AppButton from '../ui/AppButton.vue';
-import AppCard from '../ui/AppCard.vue';
-import AppField from '../ui/AppField.vue';
-import { useToast } from '../../composables/useToast';
-import { useUserStore } from '../../store/user';
+import AppButton from '@/shared/ui/AppButton.vue';
+import AppCard from '@/shared/ui/AppCard.vue';
+import AppField from '@/shared/ui/AppField.vue';
+import { useToast } from '@/shared/composables/useToast';
+import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '../../composables/useAuth';
 import { authService } from '../../services/auth';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage } from '@/shared/lib/errors';
 
 const router = useRouter();
 const userStore = useUserStore();
