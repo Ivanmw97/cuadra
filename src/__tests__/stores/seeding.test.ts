@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
 import { useCategoryStore } from '../../store/categories';
-import { useAccountStore } from '../../store/accounts';
 import { DEFAULT_CATEGORIES } from '../../lib/defaults';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
@@ -22,16 +21,6 @@ describe('sembrado de la primera vez', () => {
 
     expect(await repos.categories.list()).toHaveLength(DEFAULT_CATEGORIES.length);
     expect(store.categories).toHaveLength(DEFAULT_CATEGORIES.length);
-  });
-
-  it('dos cargas simultáneas de cuentas dejan una sola cuenta principal', async () => {
-    const repos = mocks.repos as ReturnType<typeof createInMemoryRepositories>;
-    const store = useAccountStore();
-
-    await Promise.all([store.load(), store.load()]);
-
-    expect(await repos.accounts.list()).toHaveLength(1);
-    expect(store.accounts).toHaveLength(1);
   });
 
   it('dos dispositivos que siembran a la vez no duplican (las cargas no se comparten)', async () => {

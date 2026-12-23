@@ -4,7 +4,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import DataSection from '../../components/settings/DataSection.vue';
 import { createInMemoryRepositories } from '../helpers/inMemoryRepositories';
 import { useUserStore } from '../../store/user';
-import { useAppData } from '../../composables/useAppData';
+import { registerDataReload } from '../../composables/useDataReload';
+import { useAccountStore } from '../../store/accounts';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('../../repositories', () => ({ getRepositories: () => mocks.repos }));
@@ -54,7 +55,9 @@ describe('restaurar la copia de seguridad', () => {
     repos = createInMemoryRepositories();
     mocks.repos = repos;
     useUserStore().isGuestMode = true;
-    useAppData();
+    registerDataReload(async () => {
+      await useAccountStore().load();
+    });
     wrapper = mount(DataSection, { attachTo: document.body, global: { plugins: [pinia], stubs: { ImportStatement: true } } });
   });
 
