@@ -45,4 +45,14 @@ describe('local repository', () => {
 
     expect(await repo.list()).toEqual([{ id: 'fixed', name: 'second' }]);
   });
+
+  it('modify aplica el cambio sobre lo guardado y no escribe si no hay cambio', async () => {
+    const repo = createLocalRepository<Item & { qty?: number }>('items');
+    await repo.set('a', { name: 'a', qty: 1 });
+
+    expect(await repo.modify('a', current => ({ name: current.name, qty: (current.qty ?? 0) + 2 }))).toEqual({ id: 'a', name: 'a', qty: 3 });
+    expect(await repo.modify('a', () => null)).toBeNull();
+    expect(await repo.modify('no-existe', () => ({ name: 'x' }))).toBeNull();
+    expect(await repo.list()).toEqual([{ id: 'a', name: 'a', qty: 3 }]);
+  });
 });
