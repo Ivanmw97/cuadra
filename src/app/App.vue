@@ -38,7 +38,7 @@ import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '../composables/useAuth';
 import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '@/features/budgets';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../store/spaces';

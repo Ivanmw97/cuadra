@@ -5,12 +5,12 @@ import { errorMessage } from '@/shared/lib/errors';
 import { useUserStore } from '@/shared/session/user';
 import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '@/features/budgets';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../store/spaces';
-import { useCategoryRuleStore } from '../store/categoryRules';
+import { useCategoryRuleStore } from '@/features/categories';
 import { useAccountStore } from '../store/accounts';
 
 interface UserSignUpData {

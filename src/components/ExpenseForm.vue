@@ -65,7 +65,7 @@ import AppSelect from '@/shared/ui/AppSelect.vue';
 import Segmented from '@/shared/ui/Segmented.vue';
 import { useAccountChoice } from '../composables/useAccountChoice';
 import { ACCOUNT, usePayWith } from '@/features/debts';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';

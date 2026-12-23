@@ -4,7 +4,7 @@ import { getRepositories } from '@/shared/data';
 import { attempt } from '@/shared/lib/attempt';
 import { currentMonth, today } from '@/shared/lib/dates';
 import { dueContributions } from '../lib/goals';
-import { useCategoryStore } from '../../../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '../../../store/transactions';
 
 export const useGoalStore = defineStore('goals', {

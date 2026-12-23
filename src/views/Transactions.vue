@@ -58,7 +58,7 @@ import MonthPicker from '@/shared/ui/MonthPicker.vue';
 import PageHeader from '@/shared/ui/PageHeader.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import TransactionList from '../components/TransactionList.vue';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '../store/transactions';
 import { currentMonth, monthOf } from '@/shared/lib/dates';
 import { download, transactionsToCsv } from '../lib/export';

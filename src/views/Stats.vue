@@ -43,7 +43,7 @@ import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import Segmented from '@/shared/ui/Segmented.vue';
 import ScopeFilter from '../components/ScopeFilter.vue';
 import { useScope } from '../composables/useScope';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useAccountStore } from '../store/accounts';
 import { useAccountView } from '../composables/useAccountView';

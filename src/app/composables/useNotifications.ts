@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { useBudgetStore } from '@/features/budgets';
-import { useCategoryStore } from '../../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../../store/spaces';

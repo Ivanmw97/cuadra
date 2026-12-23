@@ -99,7 +99,7 @@ import IconPicker from '@/shared/ui/IconPicker.vue';
 import PageHeader from '@/shared/ui/PageHeader.vue';
 import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import SkinPicker from '@/shared/ui/SkinPicker.vue';
-import { useCategoryStore } from '../../../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '../store/goals';
 import { useTransactionStore } from '../../../store/transactions';
 import { useToast } from '@/shared/composables/useToast';

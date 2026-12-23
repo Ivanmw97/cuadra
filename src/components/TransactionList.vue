@@ -24,7 +24,7 @@ import Chip from '@/shared/ui/Chip.vue';
 import IconBadge from '@/shared/ui/IconBadge.vue';
 import { useAccountStore } from '../store/accounts';
 import { accountIdOf } from '@/shared/lib/accounts';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useSpaceStore } from '../store/spaces';
 import { iconIdFor } from '@/shared/lib/icons';

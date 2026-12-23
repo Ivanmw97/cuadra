@@ -258,7 +258,7 @@ import UserAvatar from '@/shared/ui/Avatar.vue';
 import QuickAdd from '../components/QuickAdd.vue';
 import TransactionForm from '../components/TransactionForm.vue';
 import { useBudgetStore } from '@/features/budgets';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';

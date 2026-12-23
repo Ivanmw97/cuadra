@@ -74,7 +74,7 @@ import IconBadge from '@/shared/ui/IconBadge.vue';
 import IconPicker from '@/shared/ui/IconPicker.vue';
 import EmptyState from '@/shared/ui/EmptyState.vue';
 import PageHeader from '@/shared/ui/PageHeader.vue';
-import { useCategoryStore } from '../../../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '../store/recurring';
 import { useAccountChoice } from '../../../composables/useAccountChoice';

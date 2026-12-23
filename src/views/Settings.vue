@@ -32,7 +32,7 @@ import { Bell, Database, Info, Palette, Shield, Tags, UserRound } from '@lucide/
 import PageHeader from '@/shared/ui/PageHeader.vue';
 import AboutSection from '../components/settings/AboutSection.vue';
 import AppearanceSection from '../components/settings/AppearanceSection.vue';
-import CategoriesSection from '../components/settings/CategoriesSection.vue';
+import { CategoriesSection } from '@/features/categories';
 import DataSection from '../components/settings/DataSection.vue';
 import PreferencesSection from '../components/settings/PreferencesSection.vue';
 import ProfileSection from '../components/settings/ProfileSection.vue';

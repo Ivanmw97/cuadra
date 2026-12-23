@@ -269,7 +269,7 @@ import CardArt from '@/shared/ui/CardArt.vue';
 import IconPicker from '@/shared/ui/IconPicker.vue';
 import SkinPicker from '@/shared/ui/SkinPicker.vue';
 import ProgressBar from '@/shared/ui/ProgressBar.vue';
-import { useCategoryStore } from '../../../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '../store/debts';
 import { useTransactionStore } from '../../../store/transactions';
 import { useAccountChoice } from '../../../composables/useAccountChoice';

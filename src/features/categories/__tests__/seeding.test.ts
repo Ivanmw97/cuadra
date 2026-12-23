@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
-import { useCategoryStore } from '../../store/categories';
-import { DEFAULT_CATEGORIES } from '../../lib/defaults';
+import { useCategoryStore } from '../store/categories';
+import { DEFAULT_CATEGORIES } from '../lib/defaults';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));

@@ -94,7 +94,7 @@ import Avatar from '@/shared/ui/Avatar.vue';
 import { useOnboarding } from '../composables/useOnboarding';
 import { useProfile } from '@/shared/composables/useProfile';
 import { useAccountStore } from '../store/accounts';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { AVATARS } from '@/shared/lib/avatars';
 import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '@/shared/lib/banks';
 import { parseSignedMoney } from '@/shared/lib/money';

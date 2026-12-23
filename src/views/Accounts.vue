@@ -88,7 +88,7 @@ import AppSelect from '@/shared/ui/AppSelect.vue';
 import IconPicker from '@/shared/ui/IconPicker.vue';
 import PageHeader from '@/shared/ui/PageHeader.vue';
 import { useAccountStore } from '../store/accounts';
-import { useCategoryStore } from '../store/categories';
+import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '../store/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, totalBalance } from '@/shared/lib/accounts';
