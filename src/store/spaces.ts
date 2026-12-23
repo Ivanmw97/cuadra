@@ -200,7 +200,8 @@ export const useSpaceStore = defineStore('spaces', {
 
     async addExpense(spaceId: string, expense: Omit<SharedExpense, 'id'>) {
       const created = await attempt(m => (this.error = m), 'No se pudo guardar el gasto', () => spacesService.addExpense(spaceId, expense));
-      if (created) this.expenses[spaceId] = [created, ...(this.expenses[spaceId] ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+      // El listener en directo puede haber entregado ya el documento antes de que termine la escritura.
+      if (created) this.expenses[spaceId] = [created, ...(this.expenses[spaceId] ?? []).filter(e => e.id !== created.id)].sort((a, b) => b.date.localeCompare(a.date));
       return created;
     },
 
