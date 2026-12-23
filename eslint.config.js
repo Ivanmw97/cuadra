@@ -1,56 +1,30 @@
 import js from '@eslint/js';
-import typescript from '@typescript-eslint/eslint-plugin';
-import typescriptParser from '@typescript-eslint/parser';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import tseslint from 'typescript-eslint';
 import vue from 'eslint-plugin-vue';
 import globals from 'globals';
-import vueParser from 'vue-eslint-parser';
+import boundaries from './eslint.boundaries.js';
 
-export default [
+export default defineConfig([
+  globalIgnores(['dist/**', 'coverage/**', 'node_modules/**']),
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  vue.configs['flat/essential'],
   {
-    ignores: ['dist/**', 'node_modules/**']
-  },
-  {
-    files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,vue}'],
+    files: ['**/*.vue'],
     languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.es2021,
-        ...globals.node
-      }
+      parserOptions: { parser: tseslint.parser }
     }
   },
   {
-    files: ['**/*.vue'],
-    plugins: {
-      'vue': vue
-    },
-    languageOptions: {
-      parser: vueParser,
-      parserOptions: {
-        parser: {
-          ts: typescriptParser,
-          js: 'espree',
-          '<template>': 'espree'
-        },
-        extraFileExtensions: ['.vue'],
-        ecmaVersion: 'latest',
-        sourceType: 'module'
-      }
-    },
-    rules: vue.configs.recommended?.rules || {}
+    rules: {
+      'vue/multi-word-component-names': ['error', { ignores: ['Sidebar', 'Fixed', 'Splash', 'Sparkline', 'Auth', 'Debts', 'Savings', 'Budgets', 'Dashboard', 'Stats', 'Transactions', 'Settings', 'Spaces', 'Avatar', 'Chip', 'Segmented', 'Accounts', 'Onboarding'] }]
+    }
   },
   {
-    files: ['**/*.{ts,tsx}'],
-    plugins: {
-      '@typescript-eslint': typescript
-    },
     languageOptions: {
-      parser: typescriptParser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module'
-      }
-    },
-    rules: typescript.configs.recommended?.rules || {}
-  }
-];
+      globals: { ...globals.browser }
+    }
+  },
+  ...boundaries
+]);

@@ -1,4 +1,4 @@
-# Financial Manager — Technical Context
+# Cuadra — Technical Context
 
 > Intended audience: developers onboarding to this codebase.  
 > Last updated: April 2026 | Version: 1.3.0
@@ -7,15 +7,15 @@
 
 ## 1. Project Overview
 
-**Financial Manager** is a personal finance SPA (Single Page Application) that allows users to:
+**Cuadra** is a personal finance SPA (Single Page Application) that allows users to:
 
 - Record and categorise income/expense transactions
 - Define monthly spending budgets per category
 - Visualise financial stats (totals, category breakdown, net savings)
 - Operate in **Guest Mode** (localStorage only, no account required)
-- Operate as an **Authenticated User** (data persisted in Supabase)
+- Operate as an **Authenticated User** (data persisted in Firestore)
 
-Deployed to **GitHub Pages**: `https://ivanmw97.github.io/financial-manager`
+Deployed to **GitHub Pages**: `https://ivanmw97.github.io/cuadra`
 
 ---
 
@@ -32,7 +32,7 @@ Deployed to **GitHub Pages**: `https://ivanmw97.github.io/financial-manager`
 | Styling | Tailwind CSS | `^3.4.17` |
 | Icons | lucide-vue-next | `^0.511.0` |
 | Charts | Chart.js | `^4.4.9` |
-| Backend / Auth | Supabase (`@supabase/supabase-js`) | `^2.49.4` |
+| Backend / Auth | Firebase (Auth + Firestore, `firebase` SDK) | see `package.json` |
 | Testing | Vitest + @vue/test-utils + jsdom | `^3.2.0` |
 | Linting | ESLint 9 + eslint-plugin-vue + typescript-eslint | `^9.x` |
 | CI/CD | GitHub Actions | — |
@@ -42,50 +42,32 @@ Deployed to **GitHub Pages**: `https://ivanmw97.github.io/financial-manager`
 
 ## 3. Project Structure
 
+Organised by feature. Each feature owns its views, components, store, services, composables and tests, and exposes what other features need through its `index.ts`. Dependency rules and the file-by-file split are in `documentacion/estructura.md`; the rules are enforced by `eslint.boundaries.js`.
+
 ```
 src/
-├── main.ts                   # App bootstrap (Pinia + Router mount)
-├── App.vue                   # Root component: layout, auth guard watcher, global loading overlay
-├── router/
-│   └── index.ts              # Vue Router config + navigation guards
-├── store/
-│   ├── user.ts               # Auth state: sign in, sign up, sign out, guest mode
-│   ├── transactions.ts       # CRUD for transactions (Supabase or localStorage)
-│   ├── budgets.ts            # CRUD for budgets (Supabase or localStorage)
-│   └── modal.ts              # Lightweight modal open/close flag store
-├── views/
-│   ├── Auth.vue              # Sign in / Sign up split-panel page
-│   ├── AuthCallback.vue      # OAuth callback handler (session exchange + redirect)
-│   ├── ResetPassword.vue     # Password reset form (deep-linked via Supabase token)
-│   ├── Dashboard.vue         # Overview: today's spend, monthly spend, budget bars, recent transactions
-│   ├── Transactions.vue      # Full transaction list with filters, add/edit/delete modals
-│   ├── Budgets.vue           # Budget cards with progress bars, add/edit/delete
-│   └── Stats.vue             # Aggregate stats: income, expenses, net savings, category breakdown
-├── components/
-│   ├── Sidebar.vue           # Responsive sidebar (collapsible on mobile via `provide/inject`)
-│   ├── SidebarItem.vue       # Single nav item with active state
-│   ├── UserProfile.vue       # Avatar + dropdown (display name, sign out)
-│   └── auth/
-│       ├── SignInForm.vue     # Email/password form + forgot password + guest access trigger
-│       ├── SignUpForm.vue     # Registration form (first name, last name, email, password)
-│       ├── ForgotPasswordModal.vue
-│       ├── TermsModal.vue
-│       └── PrivacyModal.vue
-├── lib/
-│   ├── supabaseClient.ts     # Supabase client singleton (reads VITE_SUPABASE_URL/KEY from env)
-│   └── database.types.ts     # Manual TypeScript typings for Supabase DB schema
-├── types/
-│   ├── Transaction.ts        # `Transaction` interface + `TransactionType` union
-│   └── Budget.ts             # `Budget` + `BudgetWithSpent` interfaces
-├── styles/
-│   └── main.css              # Tailwind directives + global resets
-└── __tests__/
-    ├── __mocks__/            # Supabase client mock
-    ├── stores/
-    │   ├── transactions.test.ts
-    │   ├── budgets.test.ts
-    │   └── modal.test.ts
-    └── components/           # Component-level tests
+├── app/                      # App shell (may import from anything)
+│   ├── main.ts               # Bootstrap (Pinia + Router mount)
+│   ├── App.vue               # Root component: layout, splash, data loading
+│   ├── router/index.ts       # Vue Router config + navigation guards
+│   ├── components/           # Sidebar, SidebarItem, UserProfile, NotificationBell, PaymentNotices, Splash
+│   └── composables/          # useAppData (wires every store), useNotifications
+├── shared/                   # Used by several features; never imports from features or app
+│   ├── ui/                   # Generic components (AppButton, AppModal, charts…)
+│   ├── composables/          # Toast, preferences, theme, profile, useDataReload…
+│   ├── lib/                  # Money (cents), dates, errors, summaries…
+│   ├── data/                 # Repositories (localStorage / Firestore), Firebase client, profile service
+│   ├── session/user.ts       # Session state: user, guest mode
+│   ├── types/                # Domain types
+│   ├── styles/main.css       # Tailwind + design tokens
+│   └── testing/              # In-memory repositories for tests
+└── features/
+    ├── auth/                 # Sign in / up, reset password, `useAuth` (session actions), `authService`
+    ├── dashboard/            # Home (Resumen), onboarding and first-balance prompt
+    ├── transactions/         # Store, list, forms, quick add, scope filter, CSV export
+    ├── accounts/             # Accounts, transfers, account selector and per-account view
+    ├── budgets/  goals/  debts/  recurring/  categories/  import/  spaces/  stats/  settings/
+    │                         # each: views/ components/ store/ services/ composables/ lib/ __tests__/ index.ts
 ```
 
 ---
@@ -95,7 +77,7 @@ src/
 ### `Transaction`
 ```ts
 interface Transaction {
-  id: string;            // UUID (generated by Supabase or crypto.randomUUID in guest mode)
+  id: string;            // UUID (Firestore document id or crypto.randomUUID in guest mode)
   type: 'income' | 'expense';
   description: string;
   category: string;      // Free text; loosely matched against Budget.category
@@ -116,12 +98,19 @@ interface Budget {
 }
 ```
 
-> **Important:** The Supabase DB column is named `budget_limit` (not `limit`). `database.types.ts` reflects this. The `month` field in `budgets` defaults to the current month (`budgetStore.currentMonth`).
 
-### Supabase Tables
+### Firestore Data Model
 
-| Table | Key Columns |
+| Path | Key Fields |
 |---|---|
+| `users/{uid}` | `email`, `first_name`, `last_name`, `currency`, `avatar_url` |
+| `users/{uid}/transactions/{id}` | `type`, `amount`, `date`, `category`, `description` |
+| `users/{uid}/budgets/{id}` | `category`, `budget_limit`, `month` |
+| `users/{uid}/categories/{id}` | reserved, not used in the UI yet |
+
+Security rules allow read/write only when `request.auth.uid == uid`. Data access goes through `Repository<T>` (`src/shared/data`): a localStorage implementation for guest mode and a Firestore one for signed-in users.
+
+---|---|
 | `transactions` | `id`, `user_id`, `type`, `amount`, `date`, `category`, `description` |
 | `budgets` | `id`, `user_id`, `category`, `budget_limit`, `month` |
 | `profiles` | `id` (= auth.users.id), `email`, `first_name`, `last_name`, `currency`, `theme` |
@@ -139,11 +128,11 @@ Row Level Security (RLS) is enforced on all tables via `user_id = auth.uid()`.
 App mount (App.vue onMounted)
   └─ userStore.initialize()
        ├─ Check localStorage for 'guestMode' === 'true' → set isGuestMode = true
-       └─ supabase.auth.getUser() → set user if session exists
+       └─ authService.onChange → set user when Firebase restores the session
            └─ if user OR isGuestMode → load transactions + budgets in parallel
 ```
 
-Navigation guards in `router/index.ts` wait for `isLoading` to resolve before evaluating auth state. Routes are tagged with `meta.requiresAuth` or `meta.requiresGuest`.
+Navigation guards in `src/app/router/index.ts` wait for `isLoading` to resolve before evaluating auth state. Routes are tagged with `meta.requiresAuth` or `meta.requiresGuest`.
 
 ### Guest Mode
 
@@ -158,7 +147,7 @@ Every store action (`addTransaction`, `updateBudget`, `removeTransaction`, etc.)
 
 ```
 isGuestMode === true  → read/write localStorage
-isGuestMode === false → read/write Supabase (requires userStore.user.id)
+isGuestMode === false → read/write Firestore under `users/{uid}` (requires userStore.user.id)
 ```
 
 ### Budget Spending Calculation
@@ -179,35 +168,35 @@ Budgets are **not deleted** at month end. The `currentMonth` state in `budgetSto
 
 ### Password Reset Flow
 
-Supabase sends an email with a deep-link containing `type=recovery` in the URL hash. The router guard allows access to `/reset-password` when this hash is present. `ResetPassword.vue` handles the actual `supabase.auth.updateUser({ password })` call.
+`authService.sendPasswordReset` sends Firebase's reset email; the new password is set on Firebase's hosted page, so the app has no reset route.
 
 ---
 
 ## 6. State Management (Pinia Stores)
 
-### `useUserStore` (`store/user.ts`)
+### `useUserStore` (`src/shared/session/user.ts`)
 | State | Type | Description |
 |---|---|---|
-| `user` | `User \| null` | Supabase auth user object |
+| `user` | `User \| null` | Firebase auth user mapped to `AppUser` |
 | `isLoading` | `boolean` | True during async auth operations |
 | `isGuestMode` | `boolean` | Whether running in offline guest mode |
 
-Key actions: `initialize()`, `signIn()`, `signUp()`, `signOut()`, `setGuestMode()`.
+Session actions (`initialize()`, `signIn()`, `signUp()`, `signOut()`, `setGuestMode()`) live in `useAuth` (`src/features/auth/composables/useAuth.ts`).
 
-### `useTransactionStore` (`store/transactions.ts`)
+### `useTransactionStore` (`src/features/transactions/store/transactions.ts`)
 | State | Type | Description |
 |---|---|---|
 | `transactions` | `Transaction[]` | Full list (current user or guest) |
-| `isLoading` | `boolean` | True during Supabase fetches |
+| `isLoading` | `boolean` | True during fetches |
 
 Getters: `getTransactionsByMonth(month)`, `availableMonths`, `currentMonthTransactions`.
 
-### `useBudgetStore` (`store/budgets.ts`)
+### `useBudgetStore` (`src/features/budgets/store/budgets.ts`)
 | State | Type | Description |
 |---|---|---|
 | `budgets` | `Budget[]` | All budgets for current user |
 | `currentMonth` | `string` | `YYYY-MM` of the current month |
-| `isLoading` | `boolean` | True during Supabase fetches |
+| `isLoading` | `boolean` | True during fetches |
 
 ### `useModalStore` (`store/modal.ts`)
 Simple boolean store (`isOpen`) used for add-transaction modal visibility. Currently lightly used.
@@ -219,16 +208,14 @@ Simple boolean store (`isOpen`) used for add-transaction modal visibility. Curre
 | Path | Component | Guard |
 |---|---|---|
 | `/` | — | Redirects to `/auth` |
-| `/auth` | `Auth.vue` | `requiresGuest` (redirects to `/dashboard` if already auth'd) |
-| `/auth/callback` | `AuthCallback.vue` | Public |
-| `/reset-password` | `Auth.vue` + `ResetPassword.vue` (child) | Public (special-cased for recovery hash) |
-| `/dashboard` | `Dashboard.vue` | `requiresAuth` |
-| `/transactions` | `Transactions.vue` | `requiresAuth` |
-| `/budgets` | `Budgets.vue` | `requiresAuth` |
-| `/stats` | `Stats.vue` | `requiresAuth` |
+| `/auth` | `features/auth/views/Auth.vue` | `requiresGuest` (redirects to `/dashboard` if already auth'd) |
+| `/dashboard` | `features/dashboard/views/Dashboard.vue` | `requiresAuth` |
+| `/transactions` | `features/transactions/views/Transactions.vue` | `requiresAuth` |
+| `/budgets` | `features/budgets/views/Budgets.vue` | `requiresAuth` |
+| `/stats` | `features/stats/views/Stats.vue` | `requiresAuth` |
 | `/:pathMatch(.*)` | — | Redirects to `/dashboard` |
 
-Router uses `createWebHistory` with base `/financial-manager/` (GitHub Pages subdirectory). A `404.html` in `/public` handles SPA deep-link redirects on GitHub Pages.
+Router uses `createWebHistory` with base `/cuadra/` (GitHub Pages subdirectory). A `404.html` in `/public` handles SPA deep-link redirects on GitHub Pages.
 
 ---
 
@@ -236,12 +223,14 @@ Router uses `createWebHistory` with base `/financial-manager/` (GitHub Pages sub
 
 | Variable | Required | Description |
 |---|---|---|
-| `VITE_SUPABASE_URL` | Yes | Supabase project URL (`https://<id>.supabase.co`) |
-| `VITE_SUPABASE_ANON_KEY` | Yes | Supabase anonymous/public key |
+| `VITE_FIREBASE_API_KEY` | Yes | Firebase web API key |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Yes | `<project>.firebaseapp.com` |
+| `VITE_FIREBASE_PROJECT_ID` | Yes | Firebase project id |
+| `VITE_FIREBASE_APP_ID` | Yes | Firebase web app id |
 
 Copy `.env.example` to `.env` to get started. Variables are exposed to the client via Vite's `import.meta.env`.
 
-> **Security note:** The anon key is intentionally public-facing. Supabase RLS policies enforce data isolation per `user_id`. Never put the `service_role` key in a frontend env file.
+> **Security note:** The Firebase web config is public by design. Data isolation is enforced by the Firestore security rules (owner-only access to `users/{uid}` and its subcollections).
 
 ---
 
@@ -253,16 +242,10 @@ Copy `.env.example` to `.env` to get started. Variables are exposed to the clien
 |---|---|---|
 | `ci-cd.yml` | Push/PR to `develop`, `release` | Type-check → Lint → Test (with coverage) → Build |
 | `deploy.yml` | Push to `release` | Build + deploy to GitHub Pages via `gh-pages` |
-| `supabase-keepalive.yml` | Schedule every 5 days + manual | Ping Supabase REST endpoint to prevent free-tier project pausing |
 
 ### Branch Strategy
 - `develop` — active development
 - `release` — production-ready; triggers auto-deploy on push
-
-### Keep-Alive Setup
-For `supabase-keepalive.yml` to work, add these as **GitHub Repository Secrets**:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
 
 ---
 
@@ -275,11 +258,11 @@ npm run test:ui           # Vitest UI
 ```
 
 - Environment: `jsdom`
-- Supabase client is mocked via `vi.mock('../../lib/supabaseClient', ...)`
+- Stores are tested against in-memory repositories (`vi.mock('@/shared/data', ...)`, helpers in `src/shared/testing`); tests never hit real services
 - `useUserStore` is mocked to return `isGuestMode: true` by default in store tests
 - `localStorage` is mocked manually per test file
 
-Test files are under `src/__tests__/stores/` and `src/__tests__/components/`.
+Test files live in the `__tests__/` folder of the feature (or of `shared` / `app`) they cover.
 
 ---
 
@@ -288,9 +271,9 @@ Test files are under `src/__tests__/stores/` and `src/__tests__/components/`.
 | Area | Issue / Opportunity |
 |---|---|
 | `Stats.vue` | "Daily Spending Trend" chart is a placeholder (random bar heights, not real data) |
-| `categories` table | Table exists in Supabase but not wired to the UI — categories are currently free text strings in `Transaction` and `Budget`. Intended for a future feature letting users define custom categories with color and icon. |
-| `profiles` table | Created on sign-up, read in `UserProfile.vue`, but `currency` and `theme` preferences are not applied to the UI |
+| `categories` table | Collection `users/{uid}/categories` is reserved but not wired to the UI — categories are currently free text strings in `Transaction` and `Budget`. Intended for a future feature letting users define custom categories with color and icon. |
+| Profile doc | Created on sign-up, read in `UserProfile.vue`, but `currency` and `theme` preferences are not applied to the UI |
 | Guest → Auth migration | Logging in from guest mode silently drops guest data instead of offering to import it |
-| Error handling | No global error boundary; Supabase failures surface only via `console.error` |
+| Error handling | No global error boundary; Failures are stored in the stores' `error` state; the UI does not show them yet |
 | Chart.js | Imported as a dependency but only used in `Stats.vue` placeholder — real charts not implemented yet |
 | `modal.ts` store | Exists but the add-transaction modal in `Transactions.vue` uses a local `ref` instead |
