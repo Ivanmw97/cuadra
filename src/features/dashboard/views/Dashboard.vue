@@ -112,19 +112,19 @@
     <p v-else class="text-sm text-muted">No tienes pagos recurrentes en los próximos días.</p>
   </AppCard>
 
-  <section :class="['grid items-start gap-4', isVisible('movimientos') ? 'lg:grid-cols-[3fr_2fr]' : '']" :style="{ order: orderOf('movimientos') }">
+  <section :class="['grid grid-cols-[minmax(0,1fr)] items-start gap-4', isVisible('movimientos') ? 'lg:grid-cols-[3fr_2fr]' : '']" :style="{ order: orderOf('movimientos') }">
     <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Últimos movimientos</h2>
         <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline">Ver movimientos</RouterLink>
       </div>
       <div v-if="recent.length" class="overflow-x-auto">
-        <table class="w-full min-w-120 border-collapse text-sm">
+        <table class="w-full border-collapse text-sm sm:min-w-120">
           <thead>
             <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted">
               <th scope="col" class="pb-3 pr-3">Fecha</th>
               <th scope="col" class="pb-3 px-3">Descripción</th>
-              <th scope="col" class="pb-3 px-3">Categoría</th>
+              <th scope="col" class="hidden pb-3 px-3 sm:table-cell">Categoría</th>
               <th scope="col" class="pb-3 pl-3 text-right">Importe</th>
             </tr>
           </thead>
@@ -132,7 +132,7 @@
             <tr v-for="item in recent" :key="item.id" class="cursor-pointer border-t border-line hover:bg-hover" @click="edit(item)">
               <td class="whitespace-nowrap py-3.5 pr-3 text-[13px] text-muted">{{ shortDate(item.date) }}</td>
               <td class="px-3 py-3.5 font-medium">{{ item.description }}</td>
-              <td class="px-3 py-3.5">
+              <td class="hidden px-3 py-3.5 sm:table-cell">
                 <span class="inline-flex items-center gap-2 text-muted"><IconBadge size="sm" :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" />{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }}</span>
               </td>
               <td :class="['whitespace-nowrap py-3.5 pl-3 text-right font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : '']">
