@@ -48,7 +48,7 @@ import { useGoalStore } from '../../store/goals';
 import { useRecurringStore } from '../../store/recurring';
 import { useTransactionStore } from '../../store/transactions';
 import { useToast } from '../../composables/useToast';
-import { useAppData } from '../../composables/useAppData';
+import { reloadData } from '../../composables/useDataReload';
 import { buildBackup, parseBackup } from '../../lib/backup';
 import { restoreBackup } from '../../lib/restore';
 import { wipePersonalData } from '../../lib/wipe';
@@ -88,7 +88,6 @@ function exportBackup() {
   );
 }
 
-const { loadAll } = useAppData();
 const wipeOpen = ref(false);
 const wipeConfirmed = ref(false);
 const wiping = ref(false);
@@ -102,7 +101,7 @@ async function wipeAll() {
   wiping.value = true;
   try {
     await wipePersonalData();
-    await loadAll();
+    await reloadData();
     wipeOpen.value = false;
     toast.success('Se han borrado todos tus datos');
   } catch (error) {
@@ -125,7 +124,7 @@ async function importBackup(event: Event) {
     const repos = getRepositories();
     if (!repos) throw new Error('No hay sesión activa');
     const result = await restoreBackup(backup, repos);
-    await loadAll();
+    await reloadData();
 
     toast.success(`Importados ${result.transactions} movimientos`);
   } catch (error) {

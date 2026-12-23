@@ -8,6 +8,7 @@ import { useRecurringStore } from '../store/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useTransactionStore } from '../store/transactions';
 import { useUserStore } from '../store/user';
+import { registerDataReload } from './useDataReload';
 import { useToast } from './useToast';
 
 // Mientras una carga sigue en marcha, quien la pida de nuevo recibe la misma: dos cargas a la vez generaban los movimientos vencidos dos veces.
@@ -44,6 +45,8 @@ export function useAppData() {
     inFlight = { key, run };
     return run;
   }
+
+  registerDataReload(loadAll);
 
   return { loadAll };
 }
