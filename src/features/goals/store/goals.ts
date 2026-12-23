@@ -3,7 +3,8 @@ import type { Goal } from '@/shared/types/Goal';
 import { getRepositories } from '@/shared/data';
 import { attempt } from '@/shared/lib/attempt';
 import { currentMonth, today } from '@/shared/lib/dates';
-import { dueContributions } from '../lib/goals';
+import { dueContributions, type Contribution } from '../lib/goals';
+import { withoutId as strip } from '@/shared/lib/objects';
 import { useCategoryStore } from '@/features/categories';
 import { useTransactionStore } from '@/features/transactions';
 
@@ -49,29 +50,38 @@ export const useGoalStore = defineStore('goals', {
 
     // Aplica las aportaciones fijas mensuales que ya tocaban.
     async applyDue() {
+      const repos = getRepositories();
+      if (!repos) return 0;
       const transactions = useTransactionStore();
       const categories = useCategoryStore();
       let created = 0;
 
-      for (const goal of [...this.goals]) {
-        const { list, closedThrough } = dueContributions(goal, today(), currentMonth());
-        if (!closedThrough) continue;
-        const added = list.reduce((sum, c) => sum + c.cents, 0);
-
-        if (!(await this.update({ ...goal, savedCents: goal.savedCents + added, closedThrough }))) continue;
-        if (list.length === 0) continue;
+      for (const loaded of [...this.goals]) {
+        // Se calcula sobre lo guardado, no sobre lo cargado: otra pestaña pudo cambiar la meta, y la lectura y la escritura son atómicas.
+        let due: Contribution[] = [];
+        const applied = await attempt(m => (this.error = m), 'No se pudo actualizar la meta', () =>
+          repos.goals.modify(loaded.id, current => {
+            const { list, closedThrough } = dueContributions(current, today(), currentMonth());
+            if (!closedThrough) return null;
+            due = list;
+            return { ...strip(current), savedCents: current.savedCents + list.reduce((sum, c) => sum + c.cents, 0), closedThrough };
+          })
+        );
+        if (!applied) continue;
+        this.goals = this.goals.map(g => (g.id === applied.id ? applied : g));
+        if (due.length === 0) continue;
 
         const category = await categories.ensure('Ahorro', 'expense', 0);
         if (!category) continue;
-        for (const contribution of list) {
+        for (const contribution of due) {
           const saved = await transactions.add({
             type: 'expense',
-            description: `Aportación mensual a ${goal.name}`,
+            description: `Aportación mensual a ${loaded.name}`,
             categoryId: category.id,
             amountCents: contribution.cents,
             date: contribution.date,
-            goalId: goal.id
-          }, `goal-${goal.id}-${contribution.date}`);
+            goalId: loaded.id
+          }, `goal-${loaded.id}-${contribution.date}`);
           if (saved) created++;
         }
       }

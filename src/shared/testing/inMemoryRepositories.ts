@@ -36,6 +36,16 @@ export function createInMemoryRepository<T extends { id?: string }>(): Repositor
       items = items.some(existing => existing.id === id) ? items.map(existing => (existing.id === id ? created : existing)) : [...items, created];
       return created;
     },
+    async modify(id, change) {
+      guard();
+      const current = items.find(existing => existing.id === id);
+      if (!current) return null;
+      const next = change(current);
+      if (!next) return null;
+      const updated = { ...next, id } as T;
+      items = items.map(existing => (existing.id === id ? updated : existing));
+      return updated;
+    },
     async update(item) {
       guard();
       items = items.map(existing => (existing.id === item.id ? item : existing));

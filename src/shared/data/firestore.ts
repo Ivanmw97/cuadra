@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Repository } from './types';
 
@@ -20,6 +20,17 @@ export function createFirestoreRepository<T extends { id?: string }>(
     async set(id, item) {
       await setDoc(doc(col, id), item);
       return { ...item, id } as T;
+    },
+    async modify(id, change) {
+      const ref = doc(col, id);
+      return runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(ref);
+        if (!snapshot.exists()) return null;
+        const next = change({ ...snapshot.data(), id } as T);
+        if (!next) return null;
+        transaction.set(ref, next);
+        return { ...next, id } as T;
+      });
     },
     async update(item) {
       const { id, ...data } = item;
