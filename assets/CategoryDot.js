@@ -1,0 +1,1 @@
+import{Gt as e,Yt as t,en as n,hn as r}from"./index.js";var i=t({__name:`CategoryDot`,props:{color:{}},setup(t){return(i,a)=>(n(),e(`span`,{class:`inline-block size-2.5 shrink-0 rounded-full`,style:r({background:`var(--cat-${t.color%8})`}),"aria-hidden":`true`},null,4))}});export{i as t};

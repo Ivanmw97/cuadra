@@ -1,0 +1,1 @@
+var e=`otro`,t=[`Santander`,`BBVA`,`CaixaBank`,`Banco Sabadell`,`Bankinter`,`Unicaja`,`Abanca`,`Ibercaja`,`Kutxabank`,`Cajasiete`,`Caja Rural`,`ING`,`Openbank`,`EVO Banco`,`Cetelem`,`Cofidis`,`Santander Consumer`],n=[...t.map(e=>({value:e,label:e})),{value:e,label:`Otro (escribirlo)`}];export{n,e as r,t};

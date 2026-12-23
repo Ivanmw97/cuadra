@@ -1,0 +1,2 @@
+var e=e=>/[",\n;]/.test(e)?`"${e.replace(/"/g,`""`)}"`:e;function t(t,n){let r=e=>n.find(t=>t.id===e)?.name??`Sin categoría`;return[`fecha;tipo;descripcion;categoria;importe`,...t.map(t=>[t.date,t.type===`income`?`ingreso`:`gasto`,e(t.description),e(r(t.categoryId)),(t.amountCents/100).toFixed(2)].join(`;`))].join(`
+`)}function n(e,t,n){let r=URL.createObjectURL(new Blob([t],{type:`${n};charset=utf-8`})),i=document.createElement(`a`);i.href=r,i.download=e,i.click(),URL.revokeObjectURL(r)}export{t as n,n as t};

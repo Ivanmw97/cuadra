@@ -1,0 +1,1 @@
+import{P as e,Vt as t}from"./index.js";var n=`account`;function r(){let r=e(),i=t(()=>r.debts.filter(e=>e.kind===`card`));return{cards:i,options:t(()=>[{value:n,label:`Mi cuenta`},...i.value.map(e=>({value:e.id,label:e.name}))]),cardIdOf:e=>e===`account`?{}:{cardId:e}}}export{r as n,n as t};
