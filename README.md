@@ -72,6 +72,29 @@ GitHub Pages: https://ivanmw97.github.io/financial-manager
 
 ---
 
+## 🗂️ Project structure
+
+```
+src/
+  app/        App shell: App.vue, main.ts, router, sidebar, notifications, useAppData
+  shared/     ui/ composables/ lib/ data/ session/ types/ styles/ testing/
+  features/   auth dashboard transactions accounts budgets goals debts recurring
+              categories import spaces stats settings
+```
+
+Each feature owns its views, components, store, services, composables and tests (`__tests__/`), and exposes only what other features need through its `index.ts`.
+
+Dependency rules, enforced by `make lint`:
+
+- A feature imports another feature only through `@/features/<name>` (its `index.ts`).
+- `shared` never imports from `features` or `app`; features never import from `app`.
+- Code used by one feature lives inside it; code used by several goes to `shared`.
+- Ten circular pairs between features already existed when the structure was introduced; they are listed in `eslint.boundaries.js` as debt to reduce, and new ones fail the lint.
+
+More detail in `documentacion/estructura.md`.
+
+---
+
 ## 🌳 Branch Strategy
 
 This project uses a simplified Git flow:

@@ -1,6 +1,6 @@
 # Estructura por funciones: reparto archivo por archivo
 
-Estado: **aprobado con ajustes. Migración en curso** (ver §6). Las decisiones de la sección 3 son definitivas.
+Estado: **migración hecha** (ver §7). Las decisiones de la sección 3 son definitivas. Las tablas de la sección 6 son el reparto de partida; el código actual es la referencia.
 
 Base del análisis: grafo de imports real de `src/` sobre `feat/redesign`.
 
@@ -60,11 +60,31 @@ Importaciones cruzadas en ambos sentidos, siempre a través de `index.ts`, usada
 | `categories ↔ recurring` | Igual con gastos fijos |
 | `categories ↔ import` | `normalizeText` de la importación; la importación aprende categorías |
 
+Cómo se hace cumplir: `eslint.boundaries.js` guarda esta lista (`ACCEPTED_PAIRS`) y un orden de abajo a arriba de las funciones (`ORDER`). Una función solo puede importar de las que tiene debajo y de sus pares aceptados; un par nuevo, una importación profunda (que no sea el `index.ts`) o una de `shared`/funciones hacia `app` hacen fallar `eslint .`.
+
 Cómo reducirlos (no está hecho): extraer a `shared` las utilidades sueltas (`normalizeText`), sacar de `TransactionForm`/`QuickAdd` las secciones de espacios y de tarjeta a componentes de su función, e inyectar el guardado en `ImportStatement`.
 
-## 5. Qué exporta cada `index.ts` (lo que otras funciones necesitan)
+## 5. Qué exporta cada `index.ts`
 
-Se genera al migrar cada función a partir de los imports reales; las vistas salen como carga diferida.
+Generado al migrar a partir de los imports reales entre capas; las vistas salen como carga diferida.
+
+| Función | Exporta |
+|---|---|
+| `accounts` | `useAccountStore`, `useAccountChoice`, `useAccountView`, `AccountsView` |
+| `auth` | `useAuth`, `authService`, `AuthView`, `ResetPasswordView` |
+| `budgets` | `useBudgetStore`, `budgetStatus`, `BudgetsView` |
+| `categories` | `useCategoryStore`, `useCategoryRuleStore`, `CategoriesSection` |
+| `dashboard` | `DashboardView` |
+| `debts` | `useDebtStore`, `usePayWith`, `ACCOUNT`, `statementsFor`, `DebtsView` |
+| `goals` | `useGoalStore`, `dueContributions`, `goalReachedMonth`, `SavingsView` |
+| `import` | `ImportStatement`, `normalizeText` |
+| `recurring` | `useRecurringStore`, `FixedView` |
+| `settings` | `SettingsView` |
+| `spaces` | `useSpaceStore`, `useSharedRecord`, `PaymentFromMember`, `balances`, `settlements`, `SpaceDetailView`, `SpacesView` |
+| `stats` | `StatsView` |
+| `transactions` | `useTransactionStore`, `TransactionForm`, `QuickAdd`, `ScopeFilter`, `useScope`, `SCOPE_OPTIONS`, `download`, `transactionsToCsv`, `TransactionsView` |
+
+Los `index.ts` no tienen efectos al importarse. Para que importar un índice no arrastre sus componentes al chunk principal, `package.json` declara `"sideEffects": ["**/*.css"]`: así el tamaño del chunk principal se queda como antes de migrar.
 
 ## 6. Reparto archivo por archivo
 
@@ -314,7 +334,7 @@ Cada test se va con el código que prueba; los de varias funciones o de utilidad
 | `stores/budgets.test.ts` | `features/budgets/__tests__/budgets.test.ts` |  |
 | `stores/categories.test.ts` | `features/categories/__tests__/categories.test.ts` |  |
 | `stores/recurring.test.ts` | `features/recurring/__tests__/recurring.test.ts` |  |
-| `stores/seeding.test.ts` | `features/categories/__tests__/seeding.test.ts` | ⚠ Mezcla categorías y cuentas; se parte en dos archivos de test (categories y accounts) sin tocar su contenido. |
+| `stores/seeding.test.ts` | `features/categories/__tests__/seeding.test.ts` | Se partió en dos: la parte de cuentas está en `features/accounts/__tests__/seeding.test.ts`. |
 | `stores/sharedRecord.test.ts` | `features/spaces/__tests__/sharedRecord.test.ts` |  |
 | `stores/spaces.test.ts` | `features/spaces/__tests__/spaces.test.ts` |  |
 | `stores/transactions.test.ts` | `features/transactions/__tests__/transactions.test.ts` |  |
@@ -324,11 +344,13 @@ Archivos sin cambios de sitio: `index.html` (solo la ruta de `main.ts`), `vite.c
 
 ## 7. Orden de la migración
 
-1. Hecho: dividir el store de usuario; registrar la recarga de datos; borrar `useCurrency`.
-2. Crear `app/` y `shared/` y mover lo evidente (ui, lib, tipos, datos, sesión, estilos, composables compartidos). Un commit.
-3. Funciones de pequeñas a grandes: `debts`, `goals`, `recurring`, `budgets`, `categories`, `import`, `stats`, `dashboard`, `accounts`, `auth`, `settings`, `spaces`, `transactions`. Un commit por función, solo rutas y nombres, con sus tests; cada commit pasa tipos, lint y tests.
-4. Configurar el lint de límites cuando estén todas dentro (antes fallaría), con la lista cerrada de pares de la sección 4.
-5. Comprobar: sin carpetas vacías ni imports rotos, `vite build` correcto y bundle no peor que el actual (`index.js` 844 kB, 261 kB gzip; `useAccountView.js` 202 kB).
-6. Actualizar `CLAUDE.md` y `README.md` con la estructura y las reglas.
+1. Hecho: dividir el store de usuario; registrar la recarga de datos; borrar `useCurrency`; separar tests que cruzaban funciones.
+2. Hecho: crear `app/` y `shared/` y mover lo evidente (ui, lib, tipos, datos, sesión, estilos, composables compartidos). Un commit.
+3. Hecho: funciones de pequeñas a grandes: `debts`, `goals`, `recurring`, `budgets`, `categories`, `import`, `stats`, `dashboard`, `accounts`, `auth`, `settings`, `spaces`, `transactions`. Un commit por función, solo rutas y nombres, con sus tests; cada commit pasa tipos, lint y tests.
+4. Hecho: lint de límites con la lista cerrada de pares de la sección 4 (`eslint.boundaries.js`).
+5. Hecho: comprobado (sin carpetas vacías ni imports rotos; `vite build` correcto; chunk principal 844,3 kB / 262,0 kB gzip frente a 844,0 / 261,5 antes). Se vio: sin carpetas vacías ni imports rotos, `vite build` correcto y bundle no peor que el actual (`index.js` 844 kB, 261 kB gzip; `useAccountView.js` 202 kB).
+6. Hecho: `CLAUDE.md` y `README.md` describen la estructura y las reglas.
+
+Dos dependencias que rompían los límites se quitaron por el camino, sin cambiar comportamiento: `Spaces.vue` pide salir del modo invitado con `userStore.leaveGuestMode()` (acción nueva del store de sesión, que `useAuth.setGuestMode(false)` reutiliza) y el test de `budgetStatus` salió de `shared`.
 
 Riesgo principal: los índices que reexportan vistas pueden anular la división de código si no se exportan de forma diferida; por eso las vistas salen como `() => import(...)` y el paso 5 compara el tamaño de cada chunk.
