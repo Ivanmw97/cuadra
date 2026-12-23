@@ -83,7 +83,7 @@ import { useCategoryRuleStore } from '../../store/categoryRules';
 import { normalizeText } from '../../lib/statementImport';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
-import { useRecurringStore } from '../../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useTransactionStore } from '../../store/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { iconIdFor } from '@/shared/lib/icons';

@@ -45,7 +45,7 @@ import { useCategoryRuleStore } from '../../store/categoryRules';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
-import { useRecurringStore } from '../../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useTransactionStore } from '../../store/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { reloadData } from '@/shared/composables/useDataReload';

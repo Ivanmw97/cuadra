@@ -93,7 +93,7 @@ import { useTransactionStore } from '../store/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { ACCOUNT_KINDS, accountIdOf, balanceOf as accountBalance, initialFor, totalBalance } from '@/shared/lib/accounts';
 import { BANKS, LENDER_OPTIONS, OTHER_LENDER } from '@/shared/lib/banks';
-import { useRecurringStore } from '../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useDebtStore } from '@/features/debts';
 import { today } from '@/shared/lib/dates';
 import { formatMoney, parseMoney, parseSignedMoney } from '@/shared/lib/money';

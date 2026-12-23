@@ -4,7 +4,7 @@ import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
-import { useRecurringStore } from '../../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { useUserStore } from '@/shared/session/user';

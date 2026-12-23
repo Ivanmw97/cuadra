@@ -4,7 +4,7 @@ import { getRepositories } from '@/shared/data';
 import { attempt } from '@/shared/lib/attempt';
 import { dueOccurrences } from '../lib/recurring';
 import { today } from '@/shared/lib/dates';
-import { useTransactionStore } from './transactions';
+import { useTransactionStore } from '../../../store/transactions';
 
 export const useRecurringStore = defineStore('recurring', {
   state: () => ({

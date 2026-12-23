@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import { useBudgetStore } from '../../store/budgets';
 import { useCategoryStore } from '../../store/categories';
 import { useDebtStore } from '@/features/debts';
-import { useRecurringStore } from '../../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../../store/spaces';
 import { useTransactionStore } from '../../store/transactions';
 import { usePreferences } from '@/shared/composables/usePreferences';

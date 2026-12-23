@@ -40,7 +40,7 @@ import { useTransactionStore } from '../store/transactions';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useGoalStore } from '@/features/goals';
-import { useRecurringStore } from '../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '../store/spaces';
 import { useAppData } from './composables/useAppData';
 import { useToast } from '@/shared/composables/useToast';

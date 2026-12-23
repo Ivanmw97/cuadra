@@ -3,7 +3,7 @@ import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useAppData } from '../composables/useAppData';
 import { useTransactionStore } from '../../store/transactions';
-import { useRecurringStore } from '../../store/recurring';
+import { useRecurringStore } from '@/features/recurring';
 import { useUserStore } from '@/shared/session/user';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
