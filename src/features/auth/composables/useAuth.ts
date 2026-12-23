@@ -3,7 +3,7 @@ import { authService } from '../services/auth';
 import { profileService } from '@/shared/data/profile';
 import { errorMessage } from '@/shared/lib/errors';
 import { useUserStore } from '@/shared/session/user';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';

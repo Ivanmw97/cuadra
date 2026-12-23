@@ -36,7 +36,7 @@ import Splash from './components/Splash.vue';
 import ToastHost from '@/shared/ui/ToastHost.vue';
 import { useUserStore } from '@/shared/session/user';
 import { useAuth } from '@/features/auth';
-import { useTransactionStore } from '../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '@/features/goals';

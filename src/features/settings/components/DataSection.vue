@@ -46,7 +46,7 @@ import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { reloadData } from '@/shared/composables/useDataReload';
 import { buildBackup, parseBackup } from '../lib/backup';
@@ -55,7 +55,7 @@ import { wipePersonalData } from '../lib/wipe';
 import { getRepositories } from '@/shared/data';
 import { today } from '@/shared/lib/dates';
 import { errorMessage } from '@/shared/lib/errors';
-import { download, transactionsToCsv } from '../../../lib/export';
+import { download, transactionsToCsv } from '@/features/transactions';
 
 const categories = useCategoryStore();
 const transactions = useTransactionStore();

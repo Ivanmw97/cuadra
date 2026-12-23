@@ -271,7 +271,7 @@ import SkinPicker from '@/shared/ui/SkinPicker.vue';
 import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '../store/debts';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useAccountChoice } from '@/features/accounts';
 import { useToast } from '@/shared/composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '@/shared/lib/dates';

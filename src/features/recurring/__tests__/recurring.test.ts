@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useRecurringStore } from '../store/recurring';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 
 const mocks = vi.hoisted(() => ({ repos: null as unknown }));
 vi.mock('@/shared/data', () => ({ getRepositories: () => mocks.repos }));

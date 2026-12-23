@@ -4,7 +4,7 @@ import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositorie
 import { useSharedRecord } from '../composables/useSharedRecord';
 import { useSpaceStore } from '../store/spaces';
 import { useUserStore } from '@/shared/session/user';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { totals } from '@/shared/lib/summary';
 import type { SharedExpense } from '../types/Space';
 

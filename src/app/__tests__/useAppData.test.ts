@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { createInMemoryRepositories } from '@/shared/testing/inMemoryRepositories';
 import { useAppData } from '../composables/useAppData';
-import { useTransactionStore } from '../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useRecurringStore } from '@/features/recurring';
 import { useUserStore } from '@/shared/session/user';
 

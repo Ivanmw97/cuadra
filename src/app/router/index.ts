@@ -12,6 +12,7 @@ import { AccountsView } from '@/features/accounts';
 import { AuthView, ResetPasswordView } from '@/features/auth';
 import { SettingsView } from '@/features/settings';
 import { SpaceDetailView, SpacesView } from '@/features/spaces';
+import { TransactionsView } from '@/features/transactions';
 // Compatibilidad con la redirección de 404.html en GitHub Pages (?/ruta).
 const rawRedirect = window.location.search;
 if (rawRedirect.startsWith('?/')) {
@@ -40,7 +41,7 @@ const router = createRouter({
     { path: '/reset-password', name: 'reset-password', component: ResetPasswordView, meta: { bare: true, title: 'Nueva contraseña' } },
     { path: '/auth', name: 'auth', component: AuthView, meta: { requiresGuest: true, bare: true, title: 'Entrar' } },
     { path: '/dashboard', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true, title: 'Resumen' } },
-    { path: '/transactions', name: 'transactions', component: () => import('../../views/Transactions.vue'), meta: { requiresAuth: true, title: 'Movimientos' } },
+    { path: '/transactions', name: 'transactions', component: TransactionsView, meta: { requiresAuth: true, title: 'Movimientos' } },
     { path: '/accounts', name: 'accounts', component: AccountsView, meta: { requiresAuth: true, title: 'Cuentas' } },
     { path: '/budgets', name: 'budgets', component: BudgetsView, meta: { requiresAuth: true, title: 'Presupuestos' } },
     { path: '/stats', name: 'stats', component: StatsView, meta: { requiresAuth: true, title: 'Estadísticas' } },

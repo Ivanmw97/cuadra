@@ -78,7 +78,7 @@ import AppSelect from '@/shared/ui/AppSelect.vue';
 import { useAccountStore } from '@/features/accounts';
 import { useCategoryRuleStore } from '@/features/categories';
 import { useCategoryStore } from '@/features/categories';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { accountIdOf } from '@/shared/lib/accounts';
 import { shortDate } from '@/shared/lib/dates';

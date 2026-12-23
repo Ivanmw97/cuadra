@@ -84,7 +84,7 @@ import { normalizeText } from '@/features/import';
 import { useBudgetStore } from '@/features/budgets';
 import { useCategoryStore } from '../store/categories';
 import { useRecurringStore } from '@/features/recurring';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { iconIdFor } from '@/shared/lib/icons';
 import type { Category } from '@/shared/types/Category';

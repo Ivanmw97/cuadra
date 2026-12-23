@@ -5,7 +5,7 @@ import { attempt } from '@/shared/lib/attempt';
 import { currentMonth, monthLabel, shiftMonth, today } from '@/shared/lib/dates';
 import { statementsFor } from '../lib/statements';
 import { useCategoryStore } from '@/features/categories';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 
 export const useDebtStore = defineStore('debts', {
   state: () => ({

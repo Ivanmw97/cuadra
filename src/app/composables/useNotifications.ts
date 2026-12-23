@@ -4,7 +4,7 @@ import { useCategoryStore } from '@/features/categories';
 import { useDebtStore } from '@/features/debts';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '@/features/spaces';
-import { useTransactionStore } from '../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { usePreferences } from '@/shared/composables/usePreferences';
 import { budgetStatus } from '@/features/budgets';
 import { addDays, currentMonth, daysBetween, shortDate, today } from '@/shared/lib/dates';

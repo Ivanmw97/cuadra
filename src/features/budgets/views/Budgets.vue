@@ -66,7 +66,7 @@ import PageHeader from '@/shared/ui/PageHeader.vue';
 import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import { useBudgetStore } from '../store/budgets';
 import { useCategoryStore } from '@/features/categories';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { withoutId } from '@/shared/lib/objects';
 import { useToast } from '@/shared/composables/useToast';
 import { budgetStatus } from '../lib/budgets';

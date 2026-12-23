@@ -6,7 +6,7 @@ import { useDebtStore } from '@/features/debts';
 import { useGoalStore } from '@/features/goals';
 import { useRecurringStore } from '@/features/recurring';
 import { useSpaceStore } from '@/features/spaces';
-import { useTransactionStore } from '../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useUserStore } from '@/shared/session/user';
 import { registerDataReload } from '@/shared/composables/useDataReload';
 import { useToast } from '@/shared/composables/useToast';

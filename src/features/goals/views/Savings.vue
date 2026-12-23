@@ -101,7 +101,7 @@ import ProgressBar from '@/shared/ui/ProgressBar.vue';
 import SkinPicker from '@/shared/ui/SkinPicker.vue';
 import { useCategoryStore } from '@/features/categories';
 import { useGoalStore } from '../store/goals';
-import { useTransactionStore } from '../../../store/transactions';
+import { useTransactionStore } from '@/features/transactions';
 import { useToast } from '@/shared/composables/useToast';
 import { currentMonth, monthLabel, shiftMonth, today, shortDate } from '@/shared/lib/dates';
 import { ART_SETS, artByKey } from '@/shared/lib/artSets';
