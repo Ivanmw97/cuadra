@@ -11,7 +11,7 @@
     <div class="flex items-center gap-2.5 px-2 pt-2">
       <BrandLogo :size="32" />
       <span class="flex-1 font-display text-xl font-bold">Cuadra</span>
-      <NotificationBell />
+      <div class="max-lg:hidden"><NotificationBell /></div>
     </div>
 
     <nav aria-label="Principal" class="flex flex-1 flex-col gap-1 overflow-y-auto">
