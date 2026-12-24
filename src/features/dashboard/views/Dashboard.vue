@@ -28,7 +28,7 @@
     <QuickAdd />
   </section>
 
-  <section v-if="isVisible('kpis')" class="grid gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
+  <section v-if="isVisible('kpis')" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
     <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5!">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
@@ -57,7 +57,7 @@
     </ul>
   </AppCard>
 
-  <section v-if="isVisible('gasto')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
+  <section v-if="isVisible('gasto')" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
     <AppCard class="flex flex-col gap-4.5">
       <h2 class="font-display text-base font-semibold">Gasto por categoría</h2>
       <div v-if="byCategory.length" class="flex flex-wrap items-center gap-6">
