@@ -78,6 +78,9 @@ const categoryRows = computed(() =>
   expensesByCategory(scopedTransactions.value.filter(t => months.value.includes(monthOf(t.date))), categories.categories)
 );
 
+// Con los céntimos en cada marca del eje, en un móvil el eje se come la mitad del gráfico.
+const narrow = () => !!window.matchMedia?.('(max-width: 767px)').matches;
+
 function barChart() {
   const muted = cssVar('--muted');
   const money = (value: number | null) => formatMoney(Math.round((value ?? 0) * 100));
@@ -99,7 +102,7 @@ function barChart() {
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: muted } },
-        y: { grid: { color: cssVar('--line') }, ticks: { color: muted, callback: (v: string | number) => formatMoney(Number(v) * 100) } }
+        y: { grid: { color: cssVar('--line') }, ticks: { color: muted, callback: (v: string | number) => (narrow() ? `${Math.round(Number(v)).toLocaleString('es-ES')} €` : formatMoney(Number(v) * 100)) } }
       }
     }
   };

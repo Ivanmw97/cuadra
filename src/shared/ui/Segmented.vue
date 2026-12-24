@@ -6,7 +6,7 @@
       type="button"
       :aria-pressed="model === option.value"
       :class="[
-        'min-h-9 rounded-lg px-3.5 text-[13px] font-semibold transition',
+        'min-h-9 rounded-lg px-3.5 text-[13px] font-semibold transition max-md:min-h-11',
         block ? 'flex-1' : '',
         model === option.value ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink'
       ]"

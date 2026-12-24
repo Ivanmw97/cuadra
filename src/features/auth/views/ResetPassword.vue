@@ -1,5 +1,5 @@
 <template>
-  <main class="flex min-h-screen items-center justify-center px-4 py-10">
+  <main class="flex min-h-dvh items-center justify-center px-4 py-10">
     <div class="flex w-full max-w-md flex-col gap-6 rounded-2xl border border-line bg-surface p-6 sm:p-8">
       <div class="flex items-center gap-2.5">
         <BrandLogo :size="32" />

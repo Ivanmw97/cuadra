@@ -21,7 +21,7 @@
         :aria-invalid="error ? true : undefined"
         :aria-describedby="error || hint ? `${id}-help` : undefined"
         :class="[
-          'min-h-11.5 w-full rounded-xl border bg-bg px-3.5 text-[15px] text-ink placeholder:text-muted/70',
+          'min-h-11.5 w-full rounded-xl border bg-bg px-3.5 text-[15px] text-ink placeholder:text-muted/70 max-md:text-base',
           icon ? 'pl-10' : '',
           $slots.suffix ? 'pr-11' : '',
           error ? 'border-neg' : 'border-line'

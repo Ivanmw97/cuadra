@@ -16,12 +16,12 @@
           <li v-for="member in memberList" :key="member.id" class="flex min-h-12 items-center gap-3 px-3.5">
             <template v-if="mode === 'equal'">
               <input :id="`in-${member.id}`" v-model="included" type="checkbox" :value="member.id" class="size-4 accent-(--accent)" />
-              <label :for="`in-${member.id}`" class="flex-1 text-sm">{{ member.name }}</label>
+              <label :for="`in-${member.id}`" class="flex min-h-11 flex-1 items-center text-sm">{{ member.name }}</label>
               <span class="text-sm tabular-nums text-muted">{{ included.includes(member.id) ? formatMoney(preview[member.id] ?? 0) : '—' }}</span>
             </template>
             <template v-else>
               <label :for="`am-${member.id}`" class="flex-1 text-sm">{{ member.name }}</label>
-              <input :id="`am-${member.id}`" v-model="custom[member.id]" inputmode="decimal" placeholder="0,00" :aria-label="`Importe de ${member.name}`" class="min-h-10 w-28 rounded-lg border border-line bg-bg px-3 text-right text-sm tabular-nums" />
+              <input :id="`am-${member.id}`" v-model="custom[member.id]" inputmode="decimal" placeholder="0,00" :aria-label="`Importe de ${member.name}`" class="min-h-10 w-28 rounded-lg border border-line bg-bg px-3 text-right text-sm tabular-nums max-md:text-base" />
             </template>
           </li>
         </ul>

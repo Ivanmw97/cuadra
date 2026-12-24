@@ -24,18 +24,7 @@
       <AppField v-model="balance" :label="editing ? 'Saldo actual (€)' : 'Saldo inicial (€)'" inputmode="decimal" placeholder="0,00" :error="errors.balance" :hint="editing ? 'Si no cuadra con tu banco, cámbialo y se ajusta el saldo inicial.' : undefined" />
       <fieldset class="flex flex-col gap-2">
         <legend class="text-[13px] font-medium text-ink">Color</legend>
-        <div class="flex flex-wrap gap-3.5 p-2">
-          <button
-            v-for="index in 8"
-            :key="index"
-            type="button"
-            :aria-pressed="color === index - 1"
-            :aria-label="`Color ${index}`"
-            :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', color === index - 1 ? 'ring-ink' : 'ring-transparent hover:ring-line']"
-            :style="{ background: `var(--cat-${index - 1})` }"
-            @click="color = index - 1"
-          />
-        </div>
+        <ColorSwatches v-model="color" class="gap-1.5 p-1" />
       </fieldset>
       <IconPicker v-model="icon" />
       <label v-if="editing && !editing.main" class="flex items-start gap-2.5 text-sm">
@@ -81,6 +70,7 @@ import { computed, reactive, ref } from 'vue';
 import { ArrowLeftRight, Plus, Trash2 } from '@lucide/vue';
 import AccountCard from '../components/AccountCard.vue';
 import AppButton from '@/shared/ui/AppButton.vue';
+import ColorSwatches from '@/shared/ui/ColorSwatches.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import AppModal from '@/shared/ui/AppModal.vue';

@@ -3,7 +3,7 @@
 
   <aside
     :class="[
-      'shell-in fixed z-40 flex h-screen w-64 flex-col gap-6 border-r border-line bg-surface p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0',
+      'shell-in fixed z-40 flex h-dvh w-64 flex-col gap-6 border-r border-line bg-surface p-4 transition-transform duration-300 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] lg:sticky lg:top-0 lg:translate-x-0',
       isOpen ? 'translate-x-0' : '-translate-x-full'
     ]"
     aria-label="Barra lateral"
@@ -11,7 +11,7 @@
     <div class="flex items-center gap-2.5 px-2 pt-2">
       <BrandLogo :size="32" />
       <span class="flex-1 font-display text-xl font-bold">Cuadra</span>
-      <NotificationBell />
+      <div class="max-lg:hidden"><NotificationBell /></div>
     </div>
 
     <nav aria-label="Principal" class="flex flex-1 flex-col gap-1 overflow-y-auto">

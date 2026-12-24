@@ -1,18 +1,18 @@
 <template>
   <PageHeader :title="greeting" :subtitle="`Resumen de ${monthLabel(month).toLowerCase()}${viewAccount ? ` · ${viewAccount.name}` : ''}${scopeHint}`">
-    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" label="Cuenta" hide-label :options="accountOptions" />
+    <AppSelect v-if="accounts.active.length > 1" v-model="accountView" class="max-sm:min-w-32 max-sm:flex-1" label="Cuenta" hide-label :options="accountOptions" />
     <ScopeFilter />
     <MonthPicker v-model="month" />
-    <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true">Personalizar</AppButton>
-    <AppButton :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
+    <AppButton variant="ghost" :icon="SlidersHorizontal" @click="customizeOpen = true"><span class="max-sm:sr-only">Personalizar</span></AppButton>
+    <AppButton class="max-sm:flex-1" :icon="Plus" @click="openNew">Nuevo movimiento</AppButton>
   </PageHeader>
 
-  <section v-if="isVisible('saldo')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
+  <section v-if="isVisible('saldo')" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('saldo') }">
     <AppCard class="flex flex-col gap-4.5 sm:p-6">
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex min-w-52 flex-1 flex-col gap-2">
           <span class="text-[13px] font-medium text-muted">{{ viewAccount ? `Saldo de ${viewAccount.name}` : "Saldo disponible" }}</span>
-          <span :class="['font-display text-[40px] font-bold leading-none tabular-nums', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
+          <span :class="['font-display text-[clamp(1.875rem,10.3vw,2.5rem)] font-bold leading-none tabular-nums', balanceNow < 0 ? 'text-neg' : '']"><AnimatedMoney :cents="balanceNow" /></span>
         </div>
         <div class="flex flex-wrap gap-2">
           <Chip :tone="realSummary.balance >= 0 ? 'good' : 'bad'">{{ formatSigned(realSummary.balance) }} {{ isCurrentMonth ? 'este mes' : 'ese mes' }}</Chip>
@@ -28,7 +28,7 @@
     <QuickAdd />
   </section>
 
-  <section v-if="isVisible('kpis')" class="grid gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
+  <section v-if="isVisible('kpis')" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3" aria-label="Resumen del mes" :style="{ order: orderOf('kpis') }">
     <AppCard v-for="kpi in kpis" :key="kpi.label" class="flex items-center gap-3 p-5!">
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span class="text-[13px] font-medium text-muted">{{ kpi.label }}</span>
@@ -42,7 +42,7 @@
   <AppCard v-if="isVisible('tarjetas') && cardPlan.length && isCurrentMonth" class="flex flex-col gap-4" :style="{ order: orderOf('tarjetas') }">
     <div class="flex items-center">
       <h2 class="flex-1 font-display text-base font-semibold">Tarjetas: lo que saldrá de tu cuenta</h2>
-      <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Gestionar</RouterLink>
+      <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Gestionar</RouterLink>
     </div>
     <ul class="grid gap-3 md:grid-cols-2">
       <li v-for="s in cardPlan" :key="`${s.card.id}-${s.month}`" class="flex flex-col gap-2 rounded-xl bg-hover p-4 text-sm">
@@ -57,7 +57,7 @@
     </ul>
   </AppCard>
 
-  <section v-if="isVisible('gasto')" class="grid gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
+  <section v-if="isVisible('gasto')" class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[3fr_2fr]" :style="{ order: orderOf('gasto') }">
     <AppCard class="flex flex-col gap-4.5">
       <h2 class="font-display text-base font-semibold">Gasto por categoría</h2>
       <div v-if="byCategory.length" class="flex flex-wrap items-center gap-6">
@@ -77,7 +77,7 @@
     <AppCard class="flex flex-col gap-4.5">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Presupuestos</h2>
-        <RouterLink to="/budgets" class="text-[13px] font-semibold text-accent hover:underline">Ver todos</RouterLink>
+        <RouterLink to="/budgets" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Ver todos</RouterLink>
       </div>
       <ul v-if="budgetRows.length" class="flex flex-col gap-4.5">
         <li v-for="row in budgetRows.slice(0, 4)" :key="row.id" class="flex flex-col gap-2">
@@ -96,7 +96,7 @@
   <AppCard v-if="isVisible('proximos')" class="flex flex-col gap-3.5" :style="{ order: orderOf('proximos') }">
     <div class="flex items-center">
       <h2 class="flex-1 font-display text-base font-semibold">Próximos 14 días</h2>
-      <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline">Gastos fijos</RouterLink>
+      <RouterLink to="/fixed" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Gastos fijos</RouterLink>
     </div>
     <ul v-if="upcoming.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <li v-for="rule in upcoming" :key="rule.id" class="flex flex-col gap-2.5 rounded-xl bg-hover p-3.5">
@@ -116,7 +116,7 @@
     <AppCard v-if="isVisible('movimientos')" class="flex flex-col gap-3">
       <div class="flex items-center">
         <h2 class="flex-1 font-display text-base font-semibold">Últimos movimientos</h2>
-        <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline">Ver movimientos</RouterLink>
+        <RouterLink to="/transactions" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Ver movimientos</RouterLink>
       </div>
       <div v-if="recent.length" class="overflow-x-auto">
         <table class="w-full border-collapse text-sm sm:min-w-120">
@@ -149,7 +149,7 @@
       <AppCard v-if="isVisible('cuentas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('cuentas') }">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Mis cuentas</h2>
-          <RouterLink to="/accounts" class="text-[13px] font-semibold text-accent hover:underline">Ver cuentas</RouterLink>
+          <RouterLink to="/accounts" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Ver cuentas</RouterLink>
         </div>
         <ul class="flex flex-col gap-2.5">
           <li v-for="account in accounts.active" :key="account.id" class="flex items-center gap-3">
@@ -180,7 +180,7 @@
       <AppCard v-if="isVisible('deudas')" class="flex flex-col gap-3.5" :style="{ order: orderOf('deudas') }">
         <div class="flex items-center">
           <h2 class="flex-1 font-display text-base font-semibold">Deudas</h2>
-          <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline">Ver todas</RouterLink>
+          <RouterLink to="/debts" class="text-[13px] font-semibold text-accent hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Ver todas</RouterLink>
         </div>
         <template v-if="debts.debts.length">
           <p class="font-display text-2xl font-bold tabular-nums text-neg">{{ formatMoney(debtTotal) }}</p>

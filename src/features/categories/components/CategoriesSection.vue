@@ -47,18 +47,7 @@
       <IconPicker v-model="categoryIcon" />
       <fieldset class="flex flex-col gap-2">
         <legend class="text-[13px] font-medium text-ink">Color</legend>
-        <div class="flex flex-wrap gap-2.5">
-          <button
-            v-for="index in 8"
-            :key="index"
-            type="button"
-            :aria-pressed="categoryColor === index - 1"
-            :aria-label="`Color ${index}`"
-            :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', categoryColor === index - 1 ? 'ring-ink' : 'ring-transparent hover:ring-line']"
-            :style="{ background: `var(--cat-${index - 1})` }"
-            @click="categoryColor = index - 1"
-          />
-        </div>
+        <ColorSwatches v-model="categoryColor" class="-m-1 gap-0.5" />
       </fieldset>
       <div class="modal-actions">
         <AppButton variant="ghost" @click="categoryOpen = false">Cancelar</AppButton>
@@ -72,6 +61,7 @@
 import { computed, ref } from 'vue';
 import { Plus, Trash2 } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
+import ColorSwatches from '@/shared/ui/ColorSwatches.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import AppModal from '@/shared/ui/AppModal.vue';

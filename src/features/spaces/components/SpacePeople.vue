@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col gap-3">
     <div class="overflow-x-auto">
-      <table class="w-full min-w-96 border-collapse text-sm">
-        <thead>
+      <table class="w-full border-collapse text-sm max-sm:block sm:min-w-96">
+        <thead class="max-sm:sr-only">
           <tr class="text-left text-xs font-semibold uppercase tracking-wide text-muted">
             <th scope="col" class="pb-2 pr-3">Persona</th>
             <th scope="col" class="pb-2 px-3 text-right">Ha puesto</th>
@@ -10,12 +10,12 @@
             <th scope="col" class="pb-2 pl-3 text-right">Por pagar</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="(row, index) in rows" :key="row.id" class="border-t border-line">
-            <td class="py-2.5 pr-3"><span class="flex items-center gap-2"><UserAvatar :name="nameOf(row.id)" :size="24" :color-index="index" />{{ nameOf(row.id) }}</span></td>
-            <td class="px-3 py-2.5 text-right tabular-nums">{{ formatMoney(row.paidCents) }}</td>
-            <td class="px-3 py-2.5 text-right tabular-nums">{{ formatMoney(row.shareCents) }}</td>
-            <td :class="['py-2.5 pl-3 text-right font-semibold tabular-nums', row.balanceCents > 0 ? 'text-accent' : row.balanceCents < 0 ? 'text-neg' : 'text-muted']">{{ row.balanceCents > 0 ? '+' : '' }}{{ formatMoney(row.balanceCents) }}</td>
+        <tbody class="max-sm:block">
+          <tr v-for="(row, index) in rows" :key="row.id" class="border-t border-line max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:py-3">
+            <td class="py-2.5 pr-3 max-sm:p-0"><span class="flex items-center gap-2"><UserAvatar :name="nameOf(row.id)" :size="24" :color-index="index" />{{ nameOf(row.id) }}</span></td>
+            <td data-label="Ha puesto" class="px-3 py-2.5 text-right tabular-nums max-sm:flex max-sm:items-center max-sm:justify-between max-sm:p-0 max-sm:before:text-xs max-sm:before:font-normal max-sm:before:uppercase max-sm:before:tracking-wide max-sm:before:text-muted max-sm:before:content-[attr(data-label)]">{{ formatMoney(row.paidCents) }}</td>
+            <td data-label="Le corresponde" class="px-3 py-2.5 text-right tabular-nums max-sm:flex max-sm:items-center max-sm:justify-between max-sm:p-0 max-sm:before:text-xs max-sm:before:font-normal max-sm:before:uppercase max-sm:before:tracking-wide max-sm:before:text-muted max-sm:before:content-[attr(data-label)]">{{ formatMoney(row.shareCents) }}</td>
+            <td data-label="Por pagar" :class="['py-2.5 pl-3 text-right font-semibold tabular-nums max-sm:flex max-sm:items-center max-sm:justify-between max-sm:p-0 max-sm:before:text-xs max-sm:before:font-normal max-sm:before:uppercase max-sm:before:tracking-wide max-sm:before:text-muted max-sm:before:content-[attr(data-label)]', row.balanceCents > 0 ? 'text-accent' : row.balanceCents < 0 ? 'text-neg' : 'text-muted']">{{ row.balanceCents > 0 ? '+' : '' }}{{ formatMoney(row.balanceCents) }}</td>
           </tr>
         </tbody>
       </table>
