@@ -47,7 +47,7 @@
       <IconPicker v-model="categoryIcon" />
       <fieldset class="flex flex-col gap-2">
         <legend class="text-[13px] font-medium text-ink">Color</legend>
-        <ColorSwatches v-model="categoryColor" class="-ml-1 gap-0.5" />
+        <ColorSwatches v-model="categoryColor" class="-m-1 gap-0.5" />
       </fieldset>
       <div class="modal-actions">
         <AppButton variant="ghost" @click="categoryOpen = false">Cancelar</AppButton>
