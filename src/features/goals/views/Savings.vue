@@ -11,14 +11,17 @@
 
   <section v-if="goals.goals.length" class="grid gap-4 md:grid-cols-2">
     <AppCard v-for="goal in goals.goals" :key="goal.id" class="flex flex-col gap-3">
-      <CardArt :skin-id="skinIdOf(goal)" set="goal" compact class="min-h-28">
+      <CardArt :skin-id="skinIdOf(goal)" set="goal" compact class="min-h-28 max-md:min-h-44">
+        <!-- En móvil el texto va arriba, junto al icono: abajo lo tapan las ilustraciones de la portada. -->
+        <div class="contents max-md:flex max-md:items-start max-md:gap-3">
         <div class="flex items-start justify-between gap-3">
           <span class="flex size-10 items-center justify-center rounded-xl bg-current/15"><component :is="iconComponent(goal.icon ?? 'hucha')" :size="20" aria-hidden="true" /></span>
           <Chip v-if="goal.savedCents >= goal.targetCents" tone="good">Conseguida</Chip>
         </div>
-        <div>
+        <div class="max-md:min-w-0">
           <h2 class="truncate font-semibold">{{ goal.name }}</h2>
           <p class="font-display text-3xl font-bold tabular-nums">{{ Math.round(percentOf(goal)) }} %</p>
+        </div>
         </div>
       </CardArt>
       <ProgressBar :percent="percentOf(goal)" :label="`Meta ${goal.name}`" />
@@ -35,10 +38,10 @@
           <span :class="['tabular-nums', item.type === 'expense' ? 'text-accent' : '']">{{ item.type === 'expense' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}</span>
         </li>
       </ul>
-      <div class="flex flex-wrap justify-end gap-1">
+      <div class="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:justify-end">
         <AppButton variant="ghost" :icon="Pencil" @click="edit(goal)">Editar</AppButton>
         <AppButton variant="ghost" :icon="Minus" :disabled="goal.savedCents === 0" @click="openMove(goal, 'withdraw')">Retirar</AppButton>
-        <AppButton variant="secondary" :icon="Plus" @click="openMove(goal, 'deposit')">Aportar</AppButton>
+        <AppButton class="max-sm:order-first max-sm:col-span-2" variant="secondary" :icon="Plus" @click="openMove(goal, 'deposit')">Aportar</AppButton>
       </div>
     </AppCard>
   </section>
