@@ -46,7 +46,7 @@
     </fieldset>
     <fieldset v-if="!photo && !avatarId" class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">Color de tus iniciales</legend>
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex flex-wrap gap-1.5 p-1">
         <button
           v-for="index in 8"
           :key="index"
