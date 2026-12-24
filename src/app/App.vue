@@ -3,11 +3,11 @@
 
   <Splash v-if="showSplash" :ready="ready && !dataLoading" :name="firstName" :audience="audience" @leave="splashActive = false" @done="finishSplash" />
 
-  <div v-if="userStore.isLoading && !ready" class="flex min-h-screen items-center justify-center bg-bg" />
+  <div v-if="userStore.isLoading && !ready" class="flex min-h-dvh items-center justify-center bg-bg" />
 
   <RouterView v-else-if="route.meta.bare" />
 
-  <div v-else class="flex min-h-screen">
+  <div v-else class="flex min-h-dvh">
     <Sidebar :is-open="menuOpen" @close="menuOpen = false" />
 
     <div class="flex min-w-0 flex-1 flex-col">
