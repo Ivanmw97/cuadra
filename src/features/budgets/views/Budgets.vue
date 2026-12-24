@@ -25,7 +25,7 @@
         </span>
       </div>
       <div class="flex justify-end gap-1">
-        <AppButton variant="ghost" :icon="Pencil" @click="edit(row.budget)">Editar</AppButton>
+        <AppButton variant="ghost" :icon="Pencil" class="max-sm:w-full max-sm:border-line" @click="edit(row.budget)">Editar</AppButton>
       </div>
     </AppCard>
   </section>
