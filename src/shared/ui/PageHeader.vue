@@ -4,7 +4,7 @@
       <h1 class="font-display text-3xl font-bold leading-tight text-ink">{{ title }}</h1>
       <p v-if="subtitle" class="text-sm text-muted">{{ subtitle }}</p>
     </div>
-    <div class="flex flex-wrap items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2.5 max-sm:w-full">
       <slot />
     </div>
   </header>
