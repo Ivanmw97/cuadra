@@ -46,22 +46,7 @@
     </fieldset>
     <fieldset v-if="!photo && !avatarId" class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">Color de tus iniciales</legend>
-      <div class="flex flex-wrap gap-1.5 p-1">
-        <button
-          v-for="index in 8"
-          :key="index"
-          type="button"
-          :aria-pressed="color === index - 1"
-          :aria-label="`Color ${index}`"
-          class="group flex size-11 items-center justify-center rounded-full"
-          @click="setColor(index - 1)"
-        >
-          <span
-            :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', color === index - 1 ? 'ring-ink' : 'ring-transparent group-hover:ring-line']"
-            :style="{ background: `var(--cat-${index - 1})` }"
-          />
-        </button>
-      </div>
+      <ColorSwatches :model-value="color" class="gap-1.5 p-1" @update:model-value="setColor" />
     </fieldset>
   </AppCard>
 
@@ -94,6 +79,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ImagePlus, Trash2 } from '@lucide/vue';
 import AppButton from '@/shared/ui/AppButton.vue';
+import ColorSwatches from '@/shared/ui/ColorSwatches.vue';
 import AppCard from '@/shared/ui/AppCard.vue';
 import AppField from '@/shared/ui/AppField.vue';
 import Avatar from '@/shared/ui/Avatar.vue';
