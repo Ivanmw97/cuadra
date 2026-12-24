@@ -4,14 +4,14 @@
       <button type="button" class="flex min-h-14 w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-hover sm:px-6" @click="$emit('edit', item)">
         <IconBadge :icon="iconIdFor(categories.byId(item.categoryId))" :color="categories.byId(item.categoryId)?.color ?? 4" />
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="flex items-center gap-2">
-            <span class="truncate text-sm font-medium">{{ item.description }}</span>
+          <span class="flex items-center gap-2 max-sm:flex-wrap">
+            <span class="truncate text-sm font-medium max-sm:whitespace-normal max-sm:break-words">{{ item.description }}</span>
             <Chip v-if="item.transferId" tone="neutral">Traspaso</Chip>
             <Chip v-if="item.spaceId" :tone="spaceTag(item).pending ? 'warn' : 'neutral'">{{ spaceTag(item).label }}</Chip>
           </span>
-          <span class="truncate text-xs text-muted">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}<template v-if="item.cardId"> · con {{ debts.debts.find(d => d.id === item.cardId)?.name ?? 'tarjeta' }}</template><template v-else-if="accounts.active.length > 1"> · {{ accountName(item) }}</template></span>
+          <span class="truncate text-xs text-muted max-sm:whitespace-normal">{{ categories.byId(item.categoryId)?.name ?? 'Sin categoría' }} · {{ shortDate(item.date) }}<template v-if="item.cardId"> · con {{ debts.debts.find(d => d.id === item.cardId)?.name ?? 'tarjeta' }}</template><template v-else-if="accounts.active.length > 1"> · {{ accountName(item) }}</template></span>
         </span>
-        <span :class="['text-sm font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : 'text-ink']">
+        <span :class="['shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums', item.type === 'income' ? 'text-accent' : 'text-ink']">
           {{ item.type === 'income' ? '+' : '−' }}{{ formatMoney(item.amountCents) }}
         </span>
       </button>

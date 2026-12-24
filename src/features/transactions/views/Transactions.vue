@@ -8,11 +8,11 @@
 
   <AppCard class="relative z-20 flex flex-col gap-4">
     <AppField v-model="search" label="Buscar" :icon="Search" placeholder="Descripción" inputmode="search" />
-    <div :class="['grid grid-cols-1 gap-3 sm:grid-cols-2', accounts.active.length > 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']">
+    <div :class="['grid grid-cols-2 gap-3', accounts.active.length > 1 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']">
       <AppSelect v-model="typeFilter" label="Tipo" :options="[{ value: 'all', label: 'Todos' }, { value: 'expense', label: 'Gastos' }, { value: 'income', label: 'Ingresos' }, { value: 'transfer', label: 'Traspasos' }]" />
       <AppSelect v-if="accounts.active.length > 1" v-model="accountFilter" label="Cuenta" :options="[{ value: 'all', label: 'Todas' }, ...accounts.accounts.map(a => ({ value: a.id, label: a.name }))]" />
-      <AppSelect v-model="categoryFilter" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
-      <div class="flex flex-col gap-1.5">
+      <AppSelect v-model="categoryFilter" :class="accounts.active.length > 1 ? 'max-sm:col-span-2' : ''" label="Categoría" :options="[{ value: 'all', label: 'Todas' }, ...categories.categories.map(c => ({ value: c.id, label: c.name }))]" />
+      <div class="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
         <span class="text-[13px] font-medium">Mes</span>
         <MonthPicker v-model="month" />
       </div>
