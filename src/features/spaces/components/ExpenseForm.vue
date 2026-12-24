@@ -21,7 +21,7 @@
             </template>
             <template v-else>
               <label :for="`am-${member.id}`" class="flex-1 text-sm">{{ member.name }}</label>
-              <input :id="`am-${member.id}`" v-model="custom[member.id]" inputmode="decimal" placeholder="0,00" :aria-label="`Importe de ${member.name}`" class="min-h-10 w-28 rounded-lg border border-line bg-bg px-3 text-right text-sm tabular-nums" />
+              <input :id="`am-${member.id}`" v-model="custom[member.id]" inputmode="decimal" placeholder="0,00" :aria-label="`Importe de ${member.name}`" class="min-h-10 w-28 rounded-lg border border-line bg-bg px-3 text-right text-sm tabular-nums max-md:text-base" />
             </template>
           </li>
         </ul>

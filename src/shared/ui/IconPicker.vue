@@ -1,7 +1,7 @@
 <template>
   <fieldset class="flex flex-col gap-2">
     <legend class="text-[13px] font-medium text-ink">{{ label }}</legend>
-    <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-9">
+    <div class="grid grid-cols-5 gap-1.5 min-[360px]:grid-cols-6 sm:grid-cols-9">
       <button
         v-for="option in ICON_LIST"
         :key="option.id"

@@ -46,17 +46,21 @@
     </fieldset>
     <fieldset v-if="!photo && !avatarId" class="flex flex-col gap-2">
       <legend class="text-[13px] font-medium text-ink">Color de tus iniciales</legend>
-      <div class="flex flex-wrap gap-3.5 p-2">
+      <div class="flex flex-wrap gap-1.5">
         <button
           v-for="index in 8"
           :key="index"
           type="button"
           :aria-pressed="color === index - 1"
           :aria-label="`Color ${index}`"
-          :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', color === index - 1 ? 'ring-ink' : 'ring-transparent hover:ring-line']"
-          :style="{ background: `var(--cat-${index - 1})` }"
+          class="group flex size-11 items-center justify-center rounded-full"
           @click="setColor(index - 1)"
-        />
+        >
+          <span
+            :class="['size-9 rounded-full ring-2 ring-offset-2 ring-offset-surface transition', color === index - 1 ? 'ring-ink' : 'ring-transparent group-hover:ring-line']"
+            :style="{ background: `var(--cat-${index - 1})` }"
+          />
+        </button>
       </div>
     </fieldset>
   </AppCard>
